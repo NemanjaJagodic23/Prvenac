@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CitiesController;
+use App\Http\Controllers\GeocodeController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -31,6 +32,8 @@ Route::post('/ads/{ad}/track', [AdController::class, 'track'])->middleware('thro
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [LogoutController::class, 'logout']);
     Route::get('/user', [UserController::class, 'show']);
+
+    Route::get('/geocode', [GeocodeController::class, 'search'])->middleware('throttle:geocode');
 
     Route::get('/ads', [AdController::class, 'index']);
     Route::post('/ads', [AdController::class, 'store']);

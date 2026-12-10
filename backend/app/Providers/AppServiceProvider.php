@@ -37,6 +37,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('verification', fn (Request $request) => Limit::perMinute(6)->by($request->ip()));
 
+        RateLimiter::for('geocode', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->id ?: $request->ip()));
+
         RateLimiter::for('track', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
     }
 }

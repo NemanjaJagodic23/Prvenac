@@ -1,15 +1,23 @@
-import { useRef } from 'react'
-
-const MAX_IMAGES = 10
-const MAX_VIDEO_DURATION = 60 // sekundi
+import { useRef, useState } from 'react'
+import {
+  MAX_IMAGES, MAX_VIDEOS, IMAGE_MAX_MB, VIDEO_MAX_MB, MAX_VIDEO_DURATION,
+  IMAGE_ACCEPT, VIDEO_ACCEPT, validateMediaFile, serverUploadError,
+} from '../constants/media'
 
 // Modovi:
 //   adId postoji → fajl se odmah uploaduje na server (edit mode)
 //   adId === null → fajl se kešira lokalno u `pending` (create mode)
-export default function MediaUpload({ adId, media = [], pending = [], setPending, onUploaded, onDeleted }) {
+// Greške (provera pri izboru + odgovor servera) prikazuju se u samoj formi, po fajlu.
+export default function MediaUpload({
+  adId, adType = 'venue', media = [], pending = [], setPending, onUploaded, onDeleted, externalErrors = [],
+}) {
   const imageInput = useRef()
   const videoInput = useRef()
   const isLocal = !adId
+  const isBand = adType === 'band'
+  const [errors, setErrors] = useState([])
+  const [uploading, setUploading] = useState(0)
+  const [confirmDelete, setConfirmDelete] = useState(null)
 
   const serverImages  = media.filter(m => m.type === 'image')
   const serverVideo   = media.find(m => m.type === 'video')
@@ -17,7 +25,8 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
   const pendingVideo  = pending.find(p => p.type === 'video')
 
   const totalImages = serverImages.length + pendingImages.length
-  const hasVideo    = !!serverVideo || !!pendingVideo
+  const totalVideos = (serverVideo ? 1 : 0) + (pendingVideo ? 1 : 0)
+  const hasVideo    = totalVideos >= MAX_VIDEOS
 
   const uploadToServer = async (file, type) => {
     const formData = new FormData()
@@ -27,14 +36,11 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
     const token = localStorage.getItem('token')
     const res = await fetch(`/api/ads/${adId}/media`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       body: formData,
     })
 
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}))
-      throw new Error(data.message || 'Greška pri uploadu.')
-    }
+    if (!res.ok) throw new Error(`${file.name} – ${await serverUploadError(res)}`)
 
     const data = await res.json()
     onUploaded(data.media)
@@ -51,23 +57,34 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
 
   const handleImages = async (e) => {
     const files = Array.from(e.target.files)
-    const remaining = MAX_IMAGES - totalImages
-    const toProcess = files.slice(0, remaining)
+    e.target.value = ''
+    const found = []
+    let free = MAX_IMAGES - totalImages
 
-    for (const file of toProcess) {
+    setUploading(u => u + 1)
+    for (const file of files) {
+      const err = await validateMediaFile(file, 'image')
+      if (err) { found.push(err); continue }
+      if (free <= 0) { found.push(`${file.name} – dozvoljeno je najviše ${MAX_IMAGES} slika`); continue }
       try {
         if (isLocal) addLocal(file, 'image')
         else await uploadToServer(file, 'image')
+        free--
       } catch (err) {
-        alert(err.message)
+        found.push(err.message)
       }
     }
-    e.target.value = ''
+    setUploading(u => u - 1)
+    setErrors(found)
   }
 
   const handleVideo = async (e) => {
     const file = e.target.files[0]
+    e.target.value = ''
     if (!file) return
+
+    const err = await validateMediaFile(file, 'video')
+    if (err) { setErrors([err]); return }
 
     // Provera trajanja na klijentu
     const url = URL.createObjectURL(file)
@@ -80,31 +97,37 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
 
     if (videoEl.duration > MAX_VIDEO_DURATION) {
       URL.revokeObjectURL(url)
-      alert(`Video ne sme biti duži od ${MAX_VIDEO_DURATION} sekundi (1 minut).`)
-      e.target.value = ''
+      setErrors([`${file.name} – video ne sme biti duži od ${MAX_VIDEO_DURATION} sekundi`])
       return
     }
 
+    setErrors([])
     if (isLocal) {
       addLocal(file, 'video', url)  // reuse preview URL
     } else {
       URL.revokeObjectURL(url)
+      setUploading(u => u + 1)
       try {
         await uploadToServer(file, 'video')
       } catch (err) {
-        alert(err.message)
+        setErrors([err.message])
+      } finally {
+        setUploading(u => u - 1)
       }
     }
-    e.target.value = ''
   }
 
   const deleteServerMedia = async (mediaId) => {
-    if (!confirm('Obrisati fajl?')) return
+    setConfirmDelete(null)
     const token = localStorage.getItem('token')
-    await fetch(`/api/ads/${adId}/media/${mediaId}`, {
+    const res = await fetch(`/api/ads/${adId}/media/${mediaId}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    })
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    }).catch(() => null)
+    if (!res || !res.ok) {
+      setErrors(['Brisanje fajla nije uspelo. Pokušajte ponovo.'])
+      return
+    }
     onDeleted(mediaId)
   }
 
@@ -116,8 +139,46 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
     })
   }
 
+  // Dugme za brisanje sa potvrdom u samoj kartici (bez sistemskog confirm-a)
+  const DeleteButton = ({ id, small }) => confirmDelete === id ? (
+    <div className="absolute inset-0 bg-black/60 rounded-lg flex flex-col items-center justify-center gap-1.5 p-1">
+      <span className="text-white text-[11px] font-medium">Obrisati?</span>
+      <div className="flex gap-1">
+        <button type="button" onClick={() => deleteServerMedia(id)}
+          className="px-2 py-0.5 bg-red-500 text-white rounded text-[11px] font-semibold">Da</button>
+        <button type="button" onClick={() => setConfirmDelete(null)}
+          className="px-2 py-0.5 bg-white text-gray-700 rounded text-[11px]">Ne</button>
+      </div>
+    </div>
+  ) : (
+    <button
+      type="button"
+      onClick={() => setConfirmDelete(id)}
+      className={small
+        ? 'absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full text-xs hidden group-hover:flex items-center justify-center'
+        : 'absolute top-2 right-2 px-2 py-1 bg-red-500 text-white rounded-lg text-xs hidden group-hover:block'}
+    >
+      {small ? '×' : 'Obriši video'}
+    </button>
+  )
+
+  const allErrors = [...externalErrors, ...errors]
+
   return (
     <div className="space-y-4">
+      {allErrors.length > 0 && (
+        <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+          <p className="font-semibold mb-1">Neki fajlovi nisu dodati:</p>
+          <ul className="list-disc list-inside space-y-0.5">
+            {allErrors.map((err, i) => <li key={i}>{err}</li>)}
+          </ul>
+        </div>
+      )}
+
+      {uploading > 0 && (
+        <p className="text-xs text-blue-600">Otpremanje u toku…</p>
+      )}
+
       {/* Slike */}
       <div>
         <div className="flex items-center justify-between mb-2">
@@ -137,7 +198,7 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
         <input
           ref={imageInput}
           type="file"
-          accept="image/jpeg,image/jpg,image/png,image/webp"
+          accept={IMAGE_ACCEPT}
           multiple
           className="hidden"
           onChange={handleImages}
@@ -148,13 +209,7 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
             {serverImages.map(img => (
               <div key={`s-${img.id}`} className="relative group aspect-square">
                 <img src={img.url} alt="" className="w-full h-full object-cover rounded-lg border border-gray-100" />
-                <button
-                  type="button"
-                  onClick={() => deleteServerMedia(img.id)}
-                  className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full text-xs hidden group-hover:flex items-center justify-center"
-                >
-                  ×
-                </button>
+                <DeleteButton id={img.id} small />
               </div>
             ))}
             {pendingImages.map(img => (
@@ -189,8 +244,8 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
             className="w-full py-8 border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 hover:border-blue-300 hover:text-blue-500 transition-colors"
           >
             <span className="text-2xl">🖼</span>
-            <span className="text-sm">Dodajte slike sale (do 10)</span>
-            <span className="text-xs text-gray-300">JPG, PNG, WebP · max 10MB po slici</span>
+            <span className="text-sm">{isBand ? 'Dodajte slike benda' : 'Dodajte slike sale'} (do {MAX_IMAGES})</span>
+            <span className="text-xs text-gray-300">JPG, PNG, WEBP · max {IMAGE_MAX_MB} MB po slici</span>
           </button>
         )}
       </div>
@@ -199,13 +254,13 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
       <div>
         <div className="flex items-center justify-between mb-2">
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            Video {hasVideo ? '(1/1)' : '(0/1)'}
+            Video ({totalVideos}/{MAX_VIDEOS})
           </label>
         </div>
         <input
           ref={videoInput}
           type="file"
-          accept="video/mp4,video/webm,video/quicktime"
+          accept={VIDEO_ACCEPT}
           className="hidden"
           onChange={handleVideo}
         />
@@ -213,13 +268,7 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
         {serverVideo && (
           <div className="relative group rounded-xl overflow-hidden border border-gray-100">
             <video src={serverVideo.url} controls className="w-full max-h-48 object-cover bg-black" />
-            <button
-              type="button"
-              onClick={() => deleteServerMedia(serverVideo.id)}
-              className="absolute top-2 right-2 px-2 py-1 bg-red-500 text-white rounded-lg text-xs hidden group-hover:block"
-            >
-              Obriši video
-            </button>
+            <DeleteButton id={serverVideo.id} />
           </div>
         )}
 
@@ -246,15 +295,15 @@ export default function MediaUpload({ adId, media = [], pending = [], setPending
             className="w-full py-8 border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 hover:border-blue-300 hover:text-blue-500 transition-colors"
           >
             <span className="text-2xl">🎬</span>
-            <span className="text-sm">Dodajte video tour sale (opciono)</span>
-            <span className="text-xs text-gray-300">MP4, WebM · max 1 minut · max 200MB</span>
+            <span className="text-sm">{isBand ? 'Dodajte video nastupa (opciono)' : 'Dodajte video tour sale (opciono)'}</span>
+            <span className="text-xs text-gray-300">MP4, WEBM, MOV · max 1 minut · max {VIDEO_MAX_MB} MB</span>
           </button>
         )}
       </div>
 
       {isLocal && pending.length > 0 && (
         <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-700">
-          ℹ Ovi fajlovi će biti uploadovani kada kreirate oglas.
+          ℹ Ovi fajlovi će biti otpremljeni kada kreirate oglas.
         </div>
       )}
     </div>

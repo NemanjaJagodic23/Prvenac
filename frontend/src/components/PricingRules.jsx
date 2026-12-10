@@ -21,14 +21,16 @@ function isEmptyTier(t) {
   return minEmpty && maxEmpty
 }
 
-// Da li se dva tier-a preklapaju (granice se dele — npr. 20-50 i 50-100 NIJE preklapanje)
+// Da li se dva tier-a preklapaju. Broj gostiju je ceo broj i granice su uključive:
+// 20–50 i 50–100 SE preklapaju (50 pripada obema), 30–80 i 81–150 se ne preklapaju.
+// Isto pravilo proverava i backend (AdController::validatePricingRuleRanges).
 export function tiersOverlap(a, b) {
   if (isEmptyTier(a) || isEmptyTier(b)) return false
   const aMin = a.guest_min !== '' && a.guest_min != null ? parseInt(a.guest_min) : 0
   const aMax = a.guest_max !== '' && a.guest_max != null ? parseInt(a.guest_max) : Number.MAX_SAFE_INTEGER
   const bMin = b.guest_min !== '' && b.guest_min != null ? parseInt(b.guest_min) : 0
   const bMax = b.guest_max !== '' && b.guest_max != null ? parseInt(b.guest_max) : Number.MAX_SAFE_INTEGER
-  return aMin < bMax && bMin < aMax
+  return aMin <= bMax && bMin <= aMax
 }
 
 // Vraća listu indeksa tier-ova sa kojima se ovaj tier preklapa
@@ -64,8 +66,19 @@ function tierOutOfBounds(tier, range) {
 export function getPricingErrors(sections, minGuests, capacity) {
   const errors = []
   const range = getReferenceRange(minGuests, capacity)
+
+  // Bar jedna cena (isto pravilo i na backendu)
+  const hasAnyPrice = sections.some(s => s.tiers.some(t => t.price !== '' && t.price != null))
+  if (!hasAnyPrice) {
+    errors.push('Dodajte bar jednu cenu.')
+  }
+
   sections.forEach((section, sIdx) => {
     section.tiers.forEach((tier, tIdx) => {
+      const price = tier.price !== '' && tier.price != null ? parseFloat(tier.price) : null
+      if (hasAnyPrice && (price === null || !(price > 0))) {
+        errors.push(`Sekcija ${sIdx + 1}: unesite cenu veću od 0.`)
+      }
       const min = tier.guest_min !== '' && tier.guest_min != null ? parseInt(tier.guest_min) : null
       const max = tier.guest_max !== '' && tier.guest_max != null ? parseInt(tier.guest_max) : null
       if (min !== null && max !== null && min > max) {
@@ -79,9 +92,9 @@ export function getPricingErrors(sections, minGuests, capacity) {
       if (range) {
         const oob = tierOutOfBounds(tier, range)
         if (oob === 'min') {
-          errors.push(`Sekcija ${sIdx + 1}: minimum gostiju ne može biti manji od ${range.min} (kapacitet sale).`)
+          errors.push(`Sekcija ${sIdx + 1}: minimum gostiju ne može biti manji od ${range.min} (minimum oglasa).`)
         } else if (oob === 'max') {
-          errors.push(`Sekcija ${sIdx + 1}: maksimum gostiju ne može biti veći od ${range.max} (kapacitet sale).`)
+          errors.push(`Sekcija ${sIdx + 1}: maksimum gostiju ne može biti veći od ${range.max} (kapacitet).`)
         }
       }
     })
@@ -129,23 +142,26 @@ export function getPricingWarnings(sections, minGuests, capacity) {
 
     if (tiers.length === 0) return
 
-    // Donja ivica — ako prvi tier počinje iznad min kapaciteta sale
+    // Broj gostiju je ceo broj: posle 80 sledi 81, pa 30–80 i 81–150 nemaju rupu
+    const gap = (from, to) => from === to ? `${from}` : `${from}–${to}`
+
+    // Donja ivica — ako prvi tier počinje iznad minimuma oglasa
     if (range && range.min !== null && tiers[0].min > range.min) {
-      warnings.push(`${sectionLabel}: nema cene za ${range.min}–${tiers[0].min} gostiju.`)
+      warnings.push(`${sectionLabel}: nema cene za ${gap(range.min, tiers[0].min - 1)} gostiju.`)
     }
 
     // Rupe unutar sekcije
     for (let i = 1; i < tiers.length; i++) {
       const prev = tiers[i - 1]
       const curr = tiers[i]
-      if (curr.min > prev.max) {
-        warnings.push(`${sectionLabel}: nema cene za ${prev.max}–${curr.min} gostiju.`)
+      if (curr.min > prev.max + 1) {
+        warnings.push(`${sectionLabel}: nema cene za ${gap(prev.max + 1, curr.min - 1)} gostiju.`)
       }
     }
 
-    // Gornja ivica — ako poslednji tier ne ide do kapaciteta sale
+    // Gornja ivica — ako poslednji tier ne ide do kapaciteta
     if (range && range.max !== null && tiers[tiers.length - 1].max < range.max) {
-      warnings.push(`${sectionLabel}: nema cene za ${tiers[tiers.length - 1].max}–${range.max} gostiju.`)
+      warnings.push(`${sectionLabel}: nema cene za ${gap(tiers[tiers.length - 1].max + 1, range.max)} gostiju.`)
     }
   })
 
@@ -182,15 +198,22 @@ function autoLabelForDays(days) {
   return formatDays(sorted) || ''
 }
 
-const emptyTier = () => ({
+// Naziv preseta kad su neki njegovi dani već zauzeti u drugim sekcijama:
+// "Svaki dan" bez Pon–Čet i Pet postaje "Ostali dani (Sub, Ned)"
+function presetLabel(preset, cleanDays) {
+  if (cleanDays.length === preset.days.length) return preset.label
+  return `Ostali dani (${formatDays(cleanDays) || cleanDays.map(d => FULL_DAY_NAMES[d]).join(', ')})`
+}
+
+const emptyTier = (isBand = false) => ({
   _key: Math.random(),
   guest_min: '',
   guest_max: '',
-  price_type: 'per_guest',
+  price_type: isBand ? 'flat' : 'per_guest',
   price: '',
 })
 
-const emptySection = () => ({
+const emptySection = (isBand = false) => ({
   _key: Math.random(),
   _labelTouched: false,
   mode: 'weekdays',
@@ -199,10 +222,11 @@ const emptySection = () => ({
   date_to: '',
   label: '',
   is_promotion: false,
-  tiers: [emptyTier()],
+  tiers: [emptyTier(isBand)],
 })
 
-export default function PricingRules({ sections, onChange, minGuests, capacity }) {
+// isBand: bend se plaća po nastupu — bez broja gostiju i cene po gostu
+export default function PricingRules({ sections, onChange, minGuests, capacity, isBand = false }) {
   // Debouncing — validation se proverava 700ms posle poslednje izmene,
   // da ne iskače upozorenje dok korisnik još kuca
   const [validated, setValidated] = useState(sections)
@@ -212,7 +236,7 @@ export default function PricingRules({ sections, onChange, minGuests, capacity }
   }, [sections])
 
   const addSection = (preset) => {
-    const s = emptySection()
+    const s = emptySection(isBand)
     if (preset) {
       s.days = preset.days
       s.label = preset.label
@@ -239,7 +263,7 @@ export default function PricingRules({ sections, onChange, minGuests, capacity }
 
   const addTier = (idx) => {
     const s = sections[idx]
-    updateSection(idx, { tiers: [...s.tiers, emptyTier()] })
+    updateSection(idx, { tiers: [...s.tiers, emptyTier(isBand)] })
   }
 
   const removeTier = (sIdx, tIdx) => {
@@ -256,7 +280,9 @@ export default function PricingRules({ sections, onChange, minGuests, capacity }
   return (
     <div className="space-y-4">
       <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-800 leading-relaxed">
-        💡 Kreirajte <strong>sekciju</strong> za grupu dana (npr. radni dani, subota, specifičan datum), pa unutar nje dodajte različite cene za različite brojeve gostiju.
+        {isBand
+          ? <>💡 Kreirajte <strong>sekciju</strong> za grupu dana (npr. radni dani, vikend, specifičan datum) i unesite cenu nastupa za te dane.</>
+          : <>💡 Kreirajte <strong>sekciju</strong> za grupu dana (npr. radni dani, subota, specifičan datum), pa unutar nje dodajte različite cene za različite brojeve gostiju.</>}
       </div>
 
       {sections.length === 0 && (
@@ -350,18 +376,22 @@ export default function PricingRules({ sections, onChange, minGuests, capacity }
                       key={p.label}
                       type="button"
                       disabled={allBlocked}
-                      onClick={() => updateSection(sIdx, { days: cleanDays, label: p.label, _labelTouched: false })}
+                      title={cleanDays.length < p.days.length ? `Dani iz drugih sekcija se preskaču — ostaje: ${formatDays(cleanDays) || ''}` : ''}
+                      onClick={() => updateSection(sIdx, { days: cleanDays, label: presetLabel(p, cleanDays), _labelTouched: false })}
                       className={`px-2 py-1 text-[11px] border rounded-md transition-colors ${
                         allBlocked
                           ? 'border-gray-100 text-gray-300 cursor-not-allowed'
                           : 'text-gray-500 hover:text-blue-600 border-gray-200 hover:border-blue-300'
                       }`}
                     >
-                      {p.label}
+                      {cleanDays.length < p.days.length && !allBlocked ? presetLabel(p, cleanDays) : p.label}
                     </button>
                   )
                 })}
               </div>
+              <p className="text-[11px] text-gray-400">
+                Svaki dan može biti samo u jednoj sekciji — dani zauzeti u drugim sekcijama su precrtani.
+              </p>
             </div>
           )}
 
@@ -401,7 +431,7 @@ export default function PricingRules({ sections, onChange, minGuests, capacity }
 
           {/* Tiers */}
           <div className="bg-gray-50 rounded-xl p-3 space-y-2">
-            <div className="text-xs font-semibold text-gray-500 mb-1">Cene za broj gostiju:</div>
+            <div className="text-xs font-semibold text-gray-500 mb-1">{isBand ? 'Cena nastupa:' : 'Cene za broj gostiju:'}</div>
             {section.tiers.map((tier, tIdx) => {
               // Validacija koristi debounced (validated) verziju da ne treperi dok korisnik kuca
               const validatedSection = validated[sIdx]
@@ -423,6 +453,7 @@ export default function PricingRules({ sections, onChange, minGuests, capacity }
                   <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${
                     hasError ? 'border-red-300 ring-1 ring-red-200' : 'border-gray-100'
                   }`}>
+                    {!isBand && (<>
                     <input
                       type="number"
                       min="1"
@@ -445,25 +476,31 @@ export default function PricingRules({ sections, onChange, minGuests, capacity }
                     <span className="text-xs text-gray-400 shrink-0">gostiju</span>
 
                     <span className="text-xs text-gray-300 mx-1">→</span>
+                    </>)}
 
                     <input
                       type="number"
-                      min="0"
+                      min="0.01"
                       step="any"
+                      placeholder="Cena"
                       value={tier.price}
                       onChange={e => updateTier(sIdx, tIdx, { price: e.target.value })}
                       required
                       className="flex-1 min-w-0 px-2 py-1.5 border border-gray-200 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                     <span className="text-xs text-gray-500 px-1">EUR</span>
-                    <select
-                      value={tier.price_type}
-                      onChange={e => updateTier(sIdx, tIdx, { price_type: e.target.value })}
-                      className="px-2 py-1.5 border border-gray-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="per_guest">/ gost</option>
-                      <option value="flat">ukupno</option>
-                    </select>
+                    {isBand ? (
+                      <span className="text-xs text-gray-500 shrink-0">po nastupu</span>
+                    ) : (
+                      <select
+                        value={tier.price_type}
+                        onChange={e => updateTier(sIdx, tIdx, { price_type: e.target.value })}
+                        className="px-2 py-1.5 border border-gray-200 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="per_guest">/ gost</option>
+                        <option value="flat">ukupno</option>
+                      </select>
+                    )}
 
                     {section.tiers.length > 1 && (
                       <button
@@ -489,25 +526,27 @@ export default function PricingRules({ sections, onChange, minGuests, capacity }
                   )}
                   {!invalidRange && conflicts.length === 0 && oob === 'min' && refRange && (
                     <p className="text-[11px] text-red-500 mt-1 ml-1">
-                      ⚠ Minimum ne može biti manji od {refRange.min} (kapacitet sale).
+                      ⚠ Minimum ne može biti manji od {refRange.min} (minimum oglasa).
                     </p>
                   )}
                   {!invalidRange && conflicts.length === 0 && oob === 'max' && refRange && (
                     <p className="text-[11px] text-red-500 mt-1 ml-1">
-                      ⚠ Maksimum ne može biti veći od {refRange.max} (kapacitet sale).
+                      ⚠ Maksimum ne može biti veći od {refRange.max} (kapacitet).
                     </p>
                   )}
                 </div>
               )
             })}
 
-            <button
-              type="button"
-              onClick={() => addTier(sIdx)}
-              className="text-xs text-blue-600 hover:text-blue-700 font-medium"
-            >
-              + Dodaj cenu za drugi broj gostiju
-            </button>
+            {!isBand && (
+              <button
+                type="button"
+                onClick={() => addTier(sIdx)}
+                className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+              >
+                + Dodaj cenu za drugi broj gostiju
+              </button>
+            )}
           </div>
 
           {/* Promo */}

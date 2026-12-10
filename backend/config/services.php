@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Geokodiranje adresa (OpenStreetMap Nominatim) — poziva se samo preko backenda (GeocodeController),
+    // uz identifikaciju aplikacije, najviše 1 zahtev u sekundi i keš (https://operations.osmfoundation.org/policies/nominatim/)
+    'nominatim' => [
+        'url'        => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
+        'user_agent' => env('NOMINATIM_USER_AGENT', 'NadjiSalu/1.0 (+https://nadjisalu.rs; info@nadjisalu.rs)'),
+    ],
+
 ];

@@ -65,11 +65,12 @@ class AdController extends Controller
             'contact_phone' => 'nullable|string|max:50',
             'contact_email' => 'nullable|email|max:255',
             ...self::pricingRuleValidation(),
-        ]);
+        ], self::pricingRuleMessages());
 
         $rules = $data['pricing_rules'] ?? [];
         unset($data['pricing_rules']);
-        self::validatePricingRuleRanges($rules);
+        $data = self::normalizeForType($data, $data['type'] ?? 'venue');
+        self::validatePricingRuleRanges($rules, $data);
 
         $ad = $request->user()->ads()->create($data);
 
@@ -102,11 +103,12 @@ class AdController extends Controller
             'contact_phone' => 'nullable|string|max:50',
             'contact_email' => 'nullable|email|max:255',
             ...self::pricingRuleValidation(),
-        ]);
+        ], self::pricingRuleMessages());
 
         $rules = $data['pricing_rules'] ?? [];
         unset($data['pricing_rules']);
-        self::validatePricingRuleRanges($rules);
+        $data = self::normalizeForType($data, $data['type'] ?? $ad->type);
+        self::validatePricingRuleRanges($rules, $data);
 
         // Ako je oglas bio odbijen, izmena ga vraća na ponovno razmatranje
         if ($ad->status === Ad::STATUS_REJECTED) {
@@ -199,24 +201,35 @@ class AdController extends Controller
         $request->validate([
             'file' => 'required|file',
             'type' => ['required', Rule::in(['image', 'video'])],
+        ], [
+            'file.required' => 'Fajl nije poslat.',
+            'file.file'     => 'Fajl nije ispravno otpremljen.',
+            'file.uploaded' => 'Fajl nije otpremljen — verovatno je prevelik.',
         ]);
 
         $imageCount = $ad->media()->where('type', 'image')->count();
         $videoCount = $ad->media()->where('type', 'video')->count();
 
         if ($request->type === 'image') {
-            if ($imageCount >= 10) {
-                return response()->json(['message' => 'Maksimalan broj slika je 10.'], 422);
+            if ($imageCount >= AdMedia::MAX_IMAGES) {
+                throw ValidationException::withMessages(['file' => 'Dozvoljeno je najviše ' . AdMedia::MAX_IMAGES . ' slika.']);
             }
             $request->validate([
-                'file' => 'image|mimes:jpeg,jpg,png,webp|max:10240',
+                'file' => ['bail', 'image', 'mimes:' . implode(',', AdMedia::IMAGE_MIMES), 'max:' . AdMedia::IMAGE_MAX_KB],
+            ], [
+                'file.image' => 'Fajl nije ispravna slika. Dozvoljeni su JPG, PNG, WEBP.',
+                'file.mimes' => 'Dozvoljeni su JPG, PNG, WEBP.',
+                'file.max'   => 'Slika je veća od ' . (AdMedia::IMAGE_MAX_KB / 1024) . ' MB.',
             ]);
         } else {
-            if ($videoCount >= 1) {
-                return response()->json(['message' => 'Dozvoljeno je samo 1 video.'], 422);
+            if ($videoCount >= AdMedia::MAX_VIDEOS) {
+                throw ValidationException::withMessages(['file' => 'Dozvoljen je samo ' . AdMedia::MAX_VIDEOS . ' video.']);
             }
             $request->validate([
-                'file' => 'mimetypes:video/mp4,video/webm,video/quicktime|max:204800',
+                'file' => ['bail', 'mimetypes:' . implode(',', AdMedia::VIDEO_MIMETYPES), 'max:' . AdMedia::VIDEO_MAX_KB],
+            ], [
+                'file.mimetypes' => 'Dozvoljeni su MP4, WEBM, MOV.',
+                'file.max'       => 'Video je veći od ' . (AdMedia::VIDEO_MAX_KB / 1024) . ' MB.',
             ]);
         }
 
@@ -540,9 +553,9 @@ class AdController extends Controller
     private static function pricingRuleValidation(): array
     {
         return [
-            'pricing_rules'                  => 'nullable|array|max:50',
+            'pricing_rules'                  => 'required|array|min:1|max:50',
             'pricing_rules.*.label'          => 'nullable|string|max:255',
-            'pricing_rules.*.price'          => 'required|numeric|min:0|max:10000000',
+            'pricing_rules.*.price'          => 'required|numeric|gt:0|max:10000000',
             'pricing_rules.*.price_type'     => ['nullable', Rule::in(['flat', 'per_guest'])],
             'pricing_rules.*.days_of_week'   => 'nullable|array|max:7',
             'pricing_rules.*.days_of_week.*' => 'integer|between:0,6',
@@ -554,22 +567,89 @@ class AdController extends Controller
         ];
     }
 
-    // Opsezi se proveravaju samo kad su obe granice popunjene
-    // (Laravelovi gte/after_or_equal padaju kad je jedna granica prazna)
-    private static function validatePricingRuleRanges(array $rules): void
+    private static function pricingRuleMessages(): array
     {
-        $errors = [];
+        return [
+            'pricing_rules.required' => 'Dodajte bar jednu cenu.',
+            'pricing_rules.min'      => 'Dodajte bar jednu cenu.',
+            'pricing_rules.*.price.required' => 'Unesite cenu.',
+            'pricing_rules.*.price.gt'       => 'Cena mora biti veća od 0.',
+        ];
+    }
+
+    // Bend nema kapacitet ni minimum gostiju — ta polja se za bend ignorišu
+    private static function normalizeForType(array $data, ?string $type): array
+    {
+        if ($type === 'band') {
+            $data['capacity']   = null;
+            $data['min_guests'] = null;
+        }
+        return $data;
+    }
+
+    // Ista pravila kao getPricingErrors() u frontend/src/components/PricingRules.jsx:
+    //  - min ≤ max, datum do ≥ datum od
+    //  - nivo u okviru [min_guests, capacity] oglasa
+    //  - nivoi u istoj sekciji se ne preklapaju (celi brojevi: 30–80 i 81–150 je OK, 20–50 i 50–100 nije)
+    //  - bend: cena po nastupu, bez broja gostiju
+    private static function validatePricingRuleRanges(array $rules, array $ad): void
+    {
+        $errors   = [];
+        $isBand   = ($ad['type'] ?? null) === 'band';
+        $adMin    = isset($ad['min_guests']) ? (int) $ad['min_guests'] : null;
+        $adMax    = isset($ad['capacity'])   ? (int) $ad['capacity']   : null;
+        $sections = [];
+
         foreach ($rules as $i => $rule) {
-            $min = $rule['guest_min'] ?? null;
-            $max = $rule['guest_max'] ?? null;
-            if ($min !== null && $max !== null && (int) $max < (int) $min) {
+            $min = isset($rule['guest_min']) ? (int) $rule['guest_min'] : null;
+            $max = isset($rule['guest_max']) ? (int) $rule['guest_max'] : null;
+
+            if ($isBand) {
+                if (($rule['price_type'] ?? 'flat') !== 'flat') {
+                    $errors["pricing_rules.{$i}.price_type"] = 'Cena benda se zadaje po nastupu, ne po gostu.';
+                }
+                if ($min !== null || $max !== null) {
+                    $errors["pricing_rules.{$i}.guest_min"] = 'Cena benda ne zavisi od broja gostiju.';
+                }
+            }
+
+            if ($min !== null && $max !== null && $max < $min) {
                 $errors["pricing_rules.{$i}.guest_max"] = 'Maksimalan broj gostiju mora biti veći ili jednak minimalnom.';
+            }
+            if ($adMin !== null && $min !== null && $min < $adMin) {
+                $errors["pricing_rules.{$i}.guest_min"] = "Minimum gostiju ne može biti manji od {$adMin} (minimum oglasa).";
+            }
+            if ($adMax !== null && $max !== null && $max > $adMax) {
+                $errors["pricing_rules.{$i}.guest_max"] = "Maksimum gostiju ne može biti veći od {$adMax} (kapacitet).";
             }
 
             $from = $rule['date_from'] ?? null;
             $to   = $rule['date_to'] ?? null;
             if ($from && $to && strtotime($to) < strtotime($from)) {
                 $errors["pricing_rules.{$i}.date_to"] = 'Krajnji datum ne može biti pre početnog.';
+            }
+
+            // Preklapanje sa prethodnim nivoima iste sekcije (isti dani / datumi / naziv / promo)
+            if ($min !== null || $max !== null) {
+                $days = array_map('intval', $rule['days_of_week'] ?? []);
+                sort($days);
+                $sig = json_encode([
+                    $days,
+                    $from ? substr((string) $from, 0, 10) : '',
+                    $to ? substr((string) $to, 0, 10) : '',
+                    (string) ($rule['label'] ?? ''),
+                    !empty($rule['is_promotion']),
+                ]);
+                $lo = $min ?? 0;
+                $hi = $max ?? PHP_INT_MAX;
+                foreach ($sections[$sig] ?? [] as [$pLo, $pHi]) {
+                    if ($lo <= $pHi && $pLo <= $hi) {
+                        $errors["pricing_rules.{$i}.guest_min"] = 'Opseg ' . ($min ?? 0) . '–' . ($max ?? '∞')
+                            . ' se preklapa sa drugom cenom u istoj sekciji.';
+                        break;
+                    }
+                }
+                $sections[$sig][] = [$lo, $hi];
             }
         }
 

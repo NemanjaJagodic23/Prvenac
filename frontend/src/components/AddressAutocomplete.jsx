@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import api from '../api/axios'
 
 // Vraća skraćenu adresu iz Nominatim rezultata: "Knez Mihailova 25" umesto pune lokacije
 function formatShortAddress(item) {
@@ -11,22 +12,28 @@ function formatShortAddress(item) {
   return a.tourism || a.amenity || a.building || (item.display_name || '').split(',')[0]
 }
 
-// Koristi OpenStreetMap Nominatim za autocomplete adresa.
-// Nominatim API: besplatan, bez API key-a, ograničen na 1 req/sec — koristimo debounce.
+// Keš rezultata u okviru sesije — isti upit se ne šalje ponovo
+const cache = new Map()
+
+// Pretraga adresa (OpenStreetMap Nominatim preko backenda /api/geocode).
+// Po pravilima Nominatim-a nema autocomplete-a na svaki taster: pretraga se pokreće
+// dugmetom "Pronađi" ili Enter-om; backend identifikuje aplikaciju, ograničava na
+// 1 zahtev u sekundi i kešira rezultate.
 //
 // Props:
 //   value         — trenutna adresa (string)
 //   onChange      — callback ({address, latitude, longitude})
-//   city          — opciono, koristi se kao bias za pretragu (npr. "Beograd")
+//   city          — opciono, dodaje se upitu (npr. "Beograd")
 //   placeholder, hasError
 export default function AddressAutocomplete({ value, onChange, city, placeholder = 'npr. Knez Mihailova 25', hasError = false }) {
   const [query, setQuery] = useState(value || '')
   const [suggestions, setSuggestions] = useState([])
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [searched, setSearched] = useState('')
+  const [searchError, setSearchError] = useState('')
   const [highlighted, setHighlighted] = useState(0)
   const wrapRef = useRef(null)
-  const debounceRef = useRef(null)
 
   useEffect(() => { setQuery(value || '') }, [value])
 
@@ -41,32 +48,33 @@ export default function AddressAutocomplete({ value, onChange, city, placeholder
     return () => document.removeEventListener('mousedown', onClickOutside)
   }, [])
 
-  // Debounced pretraga
-  useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current)
-    if (!query || query.trim().length < 3) {
-      setSuggestions([])
+  const search = async () => {
+    const q = query.trim()
+    if (q.length < 3 || loading) return
+    const key = `${q}|${city || ''}`.toLowerCase()
+    setSearchError('')
+    setOpen(true)
+    setSearched(q)
+    setHighlighted(0)
+
+    if (cache.has(key)) {
+      setSuggestions(cache.get(key))
       return
     }
 
-    debounceRef.current = setTimeout(async () => {
-      setLoading(true)
-      try {
-        const searchQuery = city ? `${query}, ${city}` : query
-        const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(searchQuery)}&format=json&countrycodes=rs&limit=8&addressdetails=1`
-        const res = await fetch(url, { headers: { 'Accept-Language': 'sr' } })
-        const data = await res.json()
-        setSuggestions(Array.isArray(data) ? data : [])
-        setHighlighted(0)
-      } catch {
-        setSuggestions([])
-      } finally {
-        setLoading(false)
-      }
-    }, 600)
-
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current) }
-  }, [query, city])
+    setLoading(true)
+    try {
+      const res = await api.get('/api/geocode', { params: { q, city: city || undefined } })
+      const results = Array.isArray(res.data.results) ? res.data.results : []
+      cache.set(key, results)
+      setSuggestions(results)
+    } catch (err) {
+      setSuggestions([])
+      setSearchError(err.response?.data?.message || 'Pretraga adresa nije uspela. Pokušajte ponovo.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const select = (item) => {
     const formatted = formatShortAddress(item)
@@ -82,8 +90,8 @@ export default function AddressAutocomplete({ value, onChange, city, placeholder
   const handleChange = (e) => {
     const v = e.target.value
     setQuery(v)
-    setOpen(true)
-    // Tekst se promenio — očisti koordinate dok korisnik ne odabere
+    setOpen(false)
+    // Tekst se promenio — očisti koordinate dok korisnik ne odabere adresu sa liste
     if (v !== value) {
       onChange({ address: v, latitude: null, longitude: null })
     }
@@ -91,36 +99,40 @@ export default function AddressAutocomplete({ value, onChange, city, placeholder
 
   return (
     <div ref={wrapRef} className="relative">
-      <input
-        type="text"
-        value={query}
-        onChange={handleChange}
-        onFocus={() => query.trim().length >= 3 && setOpen(true)}
-        onKeyDown={e => {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault()
-            setOpen(true)
-            setHighlighted(h => Math.min(suggestions.length - 1, h + 1))
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault()
-            setHighlighted(h => Math.max(0, h - 1))
-          } else if (e.key === 'Enter') {
-            if (open && suggestions[highlighted]) {
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={query}
+          onChange={handleChange}
+          onKeyDown={e => {
+            if (e.key === 'ArrowDown') {
               e.preventDefault()
-              select(suggestions[highlighted])
+              setHighlighted(h => Math.min(suggestions.length - 1, h + 1))
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault()
+              setHighlighted(h => Math.max(0, h - 1))
+            } else if (e.key === 'Enter') {
+              e.preventDefault()
+              if (open && suggestions[highlighted] && searched === query.trim()) select(suggestions[highlighted])
+              else search()
+            } else if (e.key === 'Escape') {
+              setOpen(false)
             }
-          } else if (e.key === 'Escape') {
-            setOpen(false)
-          }
-        }}
-        placeholder={placeholder}
-        className={`w-full pr-9 pl-3 py-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
-          hasError ? 'border-red-300 bg-red-50' : 'border-gray-200 focus:border-blue-400'
-        }`}
-      />
-      {loading && (
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin" />
-      )}
+          }}
+          placeholder={placeholder}
+          className={`flex-1 min-w-0 px-3 py-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
+            hasError ? 'border-red-300 bg-red-50' : 'border-gray-200 focus:border-blue-400'
+          }`}
+        />
+        <button
+          type="button"
+          onClick={search}
+          disabled={loading || query.trim().length < 3}
+          className="shrink-0 px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        >
+          {loading ? 'Traži…' : 'Pronađi'}
+        </button>
+      </div>
 
       {open && suggestions.length > 0 && (
         <ul className="absolute z-50 top-full left-0 right-0 mt-1 max-h-72 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-lg">
@@ -130,7 +142,7 @@ export default function AddressAutocomplete({ value, onChange, city, placeholder
             const cityPart = a.city || a.town || a.village || a.municipality
             return (
               <li
-                key={item.place_id}
+                key={item.place_id ?? i}
                 onMouseDown={(e) => { e.preventDefault(); select(item) }}
                 onMouseEnter={() => setHighlighted(i)}
                 className={`px-3 py-2 cursor-pointer ${
@@ -147,9 +159,9 @@ export default function AddressAutocomplete({ value, onChange, city, placeholder
         </ul>
       )}
 
-      {open && !loading && suggestions.length === 0 && query.trim().length >= 3 && (
+      {open && !loading && (searchError || (suggestions.length === 0 && searched)) && (
         <div className="absolute z-50 top-full left-0 right-0 mt-1 p-3 bg-white border border-gray-200 rounded-xl shadow-lg text-xs text-gray-400 text-center">
-          Nema rezultata za "<strong className="text-gray-600">{query}</strong>"
+          {searchError || <>Nema rezultata za "<strong className="text-gray-600">{searched}</strong>"</>}
         </div>
       )}
     </div>
