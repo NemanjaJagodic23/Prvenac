@@ -91,7 +91,12 @@ export default function AvailabilityCalendar({
     }
   }
 
+  // Ne dozvoli odlazak pre tekućeg meseca
+  const atCurrentMonth = year < today.getFullYear()
+    || (year === today.getFullYear() && month <= today.getMonth())
+
   const prevMonth = () => {
+    if (atCurrentMonth) return
     if (month === 0) { setMonth(11); setYear(y => y - 1) }
     else setMonth(m => m - 1)
   }
@@ -118,7 +123,9 @@ export default function AvailabilityCalendar({
         <button
           type="button"
           onClick={prevMonth}
-          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"
+          disabled={atCurrentMonth}
+          aria-label="Prethodni mesec"
+          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         >
           ‹
         </button>

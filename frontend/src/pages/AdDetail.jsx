@@ -63,14 +63,14 @@ function buildSectionMeta(section) {
   return parts.join(' · ')
 }
 
-function tierGuestLabel(tier) {
+function tierGuestLabel(tier, isBand) {
   if (tier.guest_min && tier.guest_max) return `${tier.guest_min}–${tier.guest_max} gostiju`
   if (tier.guest_min) return `od ${tier.guest_min} gostiju`
   if (tier.guest_max) return `do ${tier.guest_max} gostiju`
-  return 'svi gosti'
+  return isBand ? 'Cena nastupa' : 'svi gosti'
 }
 
-function PriceSection({ section }) {
+function PriceSection({ section, isBand }) {
   const meta = buildSectionMeta(section)
   const tiers = [...section.tiers].sort((a, b) => (a.guest_min ?? 0) - (b.guest_min ?? 0))
 
@@ -95,7 +95,7 @@ function PriceSection({ section }) {
       <div className="divide-y divide-gray-50">
         {tiers.map(tier => (
           <div key={tier.id} className="flex items-center justify-between px-4 py-2.5">
-            <p className="text-xs text-gray-600">{tierGuestLabel(tier)}</p>
+            <p className="text-xs text-gray-600">{tierGuestLabel(tier, isBand)}</p>
             <div className="text-right shrink-0 ml-4">
               <p className="text-sm font-bold text-gray-900">
                 {Number(tier.price).toLocaleString('sr-Latn-RS')}
@@ -116,6 +116,7 @@ function ContactCard({ ad, onPhoneClick, onEmailClick }) {
   const name  = ad.contact_name  || ad.user?.name
   const phone = ad.contact_phone
   const email = ad.contact_email || ad.user?.email
+  const isBand = ad.type === 'band'
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
@@ -127,14 +128,14 @@ function ContactCard({ ad, onPhoneClick, onEmailClick }) {
         </div>
         <div>
           <p className="text-sm font-semibold text-gray-900">{name}</p>
-          <p className="text-xs text-gray-400">Vlasnik sale</p>
+          <p className="text-xs text-gray-400">{isBand ? 'Kontakt' : 'Vlasnik sale'}</p>
         </div>
       </div>
 
       <div className="space-y-2">
         {phone && (
           <a
-            href={`tel:${phone}`}
+            href={`tel:${phone.replace(/[^\d+]/g, '')}`}
             onClick={onPhoneClick}
             className="flex items-center gap-3 w-full px-4 py-3 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
           >
@@ -148,7 +149,7 @@ function ContactCard({ ad, onPhoneClick, onEmailClick }) {
 
         {email && (
           <a
-            href={`mailto:${email}?subject=Rezervacija sale - ${ad.title}`}
+            href={`mailto:${email}?subject=${encodeURIComponent(`${isBand ? 'Upit za nastup' : 'Rezervacija sale'} - ${ad.title}`)}`}
             onClick={onEmailClick}
             className="flex items-center gap-3 w-full px-4 py-3 border border-gray-200 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
           >
@@ -174,12 +175,25 @@ export default function AdDetail() {
   const [searchParams] = useSearchParams()
   const [ad, setAd] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
   const [videoOpen, setVideoOpen] = useState(false)
   // Inicijalne vrednosti iz URL query-ja (filteri sa početne strane)
   const [selectedDate, setSelectedDate] = useState(searchParams.get('date') || '')
   const initialGuests = parseInt(searchParams.get('guests')) || null
 
+  // Naslov taba — vrati podrazumevani kad se strana napusti
   useEffect(() => {
+    const defaultTitle = document.title
+    return () => { document.title = defaultTitle }
+  }, [])
+
+  useEffect(() => {
+    if (ad?.title) document.title = `${ad.title} — Nađi salu`
+  }, [ad])
+
+  useEffect(() => {
+    setLoading(true)
+    setNotFound(false)
     fetch(`/api/ads/${id}/public`)
       .then(res => {
         if (!res.ok) throw new Error()
@@ -194,7 +208,7 @@ export default function AdDetail() {
           body: JSON.stringify({ event: 'view' }),
         }).catch(() => {})
       })
-      .catch(() => navigate('/'))
+      .catch(() => { setAd(null); setNotFound(true) })
       .finally(() => setLoading(false))
   }, [id])
 
@@ -215,8 +229,25 @@ export default function AdDetail() {
     </div>
   )
 
+  if (notFound) return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-6">
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 max-w-md w-full text-center">
+        <p className="text-4xl mb-3">🔍</p>
+        <h1 className="text-lg font-semibold text-gray-900 mb-2">Oglas nije pronađen ili više nije aktivan</h1>
+        <p className="text-sm text-gray-500 mb-6">Možda je uklonjen ili je link neispravan.</p>
+        <button
+          onClick={() => navigate('/')}
+          className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
+        >
+          Nazad na oglase
+        </button>
+      </div>
+    </div>
+  )
+
   if (!ad) return null
 
+  const isBand = ad.type === 'band'
   const images = (ad.media || []).filter(m => m.type === 'image')
   const video  = (ad.media || []).find(m => m.type === 'video')
   const prices = ad.pricing_rules || []
@@ -308,15 +339,17 @@ export default function AdDetail() {
 
             {/* Description */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-4">O sali</h2>
+              <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-4">{isBand ? 'O bendu' : 'O sali'}</h2>
               <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{ad.content}</p>
             </div>
 
             {/* Amenities */}
             {(ad.amenities || []).length > 0 && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Uključeno u cenu</h2>
-                <p className="text-xs text-gray-400 mb-4">Sve sledeće stavke su deo osnovne cene zakupa.</p>
+                <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{isBand ? 'Cena uključuje' : 'Uključeno u cenu'}</h2>
+                <p className="text-xs text-gray-400 mb-4">
+                  {isBand ? 'Sve sledeće stavke su deo cene nastupa.' : 'Sve sledeće stavke su deo osnovne cene zakupa.'}
+                </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {ad.amenities.map(key => {
                     const a = AMENITIES[key]
@@ -339,7 +372,7 @@ export default function AdDetail() {
             {video && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="px-6 pt-5 pb-4">
-                  <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide">Video tour</h2>
+                  <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide">{isBand ? 'Video nastupa' : 'Video tour'}</h2>
                 </div>
                 {videoOpen ? (
                   <video
@@ -367,7 +400,7 @@ export default function AdDetail() {
                       </div>
                     </div>
                     <div className="absolute bottom-4 left-4 px-3 py-1 bg-black/50 rounded-full text-white text-xs">
-                      Video tour sale
+                      {isBand ? 'Video nastupa' : 'Video tour sale'}
                     </div>
                   </div>
                 )}
@@ -381,7 +414,7 @@ export default function AdDetail() {
                 <p className="text-xs text-gray-400 mb-4">Kontaktirajte nas za tačnu ponudu.</p>
                 <div>
                   {groupRules(prices).map((section, i) => (
-                    <PriceSection key={i} section={section} />
+                    <PriceSection key={i} section={section} isBand={isBand} />
                   ))}
                 </div>
               </div>
@@ -398,8 +431,17 @@ export default function AdDetail() {
               onEmailClick={() => trackEvent('email_click')}
             />
 
+            {/* Bend — samo grad, bez mape */}
+            {isBand && ad.location && (
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+                <p className="text-sm text-gray-800">
+                  <span className="text-gray-500">Nastupa u:</span> <strong>{ad.location}</strong>
+                </p>
+              </div>
+            )}
+
             {/* Lokacija + Google Maps */}
-            {(ad.location || ad.address) && (() => {
+            {!isBand && (ad.location || ad.address) && (() => {
               // Ako imamo koordinate — direktno ih koristi za Maps (najpreciznije)
               const mapsUrl = (ad.latitude && ad.longitude)
                 ? `https://www.google.com/maps/search/?api=1&query=${ad.latitude},${ad.longitude}`
@@ -459,6 +501,7 @@ export default function AdDetail() {
                 minGuests={ad.min_guests}
                 date={selectedDate}
                 initialGuests={initialGuests}
+                isBand={isBand}
               />
             )}
 
