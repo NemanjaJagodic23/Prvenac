@@ -105,10 +105,11 @@ class Ad extends Model
         'annual'      => ['label' => '1 godina', 'price' => 8000, 'months' => 12],
     ];
 
-    // Promo akcija — 50% popusta do Nove godine
+    // Promo akcija — 50% popusta do Nove 2027. godine.
+    // Fiksan datum: ranije je bilo "1. januar sledeće godine od danas", pa akcija nikad nije isticala.
     public static function promoEndsAt(): \Carbon\Carbon
     {
-        return \Carbon\Carbon::create(\Carbon\Carbon::now()->year + 1, 1, 1, 0, 0, 0);
+        return \Carbon\Carbon::create(2027, 1, 1, 0, 0, 0);
     }
 
     public static function isPromoActive(): bool

@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { pluralSr } from '../utils/plural'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -42,8 +43,27 @@ function FitBounds({ ads }) {
   return null
 }
 
-export default function MapModal({ ads, onClose, onOpenAd }) {
-  const valid = ads.filter(a => a.latitude && a.longitude)
+// query = isti filteri kao lista (bez paginacije). Mapa učitava SVE sale koje im
+// odgovaraju sa /api/ads/map, nezavisno od toga koliko je strana liste učitano.
+export default function MapModal({ query, onClose, onOpenAd }) {
+  const [data, setData] = useState({ ads: [], without_coordinates: 0 })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setError(false)
+    fetch(`/api/ads/map${query ? '?' + query : ''}`)
+      .then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json() })
+      .then(json => { if (!cancelled) setData(json) })
+      .catch(() => { if (!cancelled) setError(true) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [query])
+
+  const valid = data.ads.filter(a => a.latitude && a.longitude)
+  const missing = data.without_coordinates
 
   // Default centar = Beograd
   const defaultCenter = [44.7866, 20.4489]
@@ -63,9 +83,13 @@ export default function MapModal({ ads, onClose, onOpenAd }) {
           <div>
             <h2 className="text-base font-bold text-gray-900">Sale na mapi</h2>
             <p className="text-xs text-gray-400">
-              {valid.length} {valid.length === 1 ? 'lokacija' : 'lokacija'}
-              {valid.length < ads.length && (
-                <span className="text-gray-300"> · {ads.length - valid.length} bez koordinata</span>
+              {loading ? 'Učitavanje...' : (
+                <>
+                  {valid.length} {pluralSr(valid.length, ['lokacija', 'lokacije', 'lokacija'])}
+                  {missing > 0 && (
+                    <span className="text-gray-300"> · {missing} bez koordinata</span>
+                  )}
+                </>
               )}
             </p>
           </div>
@@ -79,9 +103,13 @@ export default function MapModal({ ads, onClose, onOpenAd }) {
 
         {/* Mapa */}
         <div className="flex-1 relative">
-          {valid.length === 0 ? (
+          {loading || error || valid.length === 0 ? (
             <div className="absolute inset-0 flex items-center justify-center bg-gray-50">
-              <p className="text-gray-400 text-sm">Nema sala sa koordinatama za prikaz.</p>
+              <p className="text-gray-400 text-sm">
+                {loading ? 'Učitavanje mape...'
+                  : error ? 'Greška pri učitavanju sala za mapu.'
+                  : 'Nema sala sa koordinatama za prikaz.'}
+              </p>
             </div>
           ) : (
             <MapContainer
@@ -97,7 +125,7 @@ export default function MapModal({ ads, onClose, onOpenAd }) {
               <FitBounds ads={valid} />
 
               {valid.map(ad => {
-                const thumb = (ad.media || []).find(m => m.type === 'image')?.url
+                const thumb = ad.thumbnail
                 return (
                   <Marker
                     key={ad.id}

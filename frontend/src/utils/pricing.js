@@ -66,50 +66,8 @@ export function formatRange(min, max) {
   return `od ${formatPrice(min)} do ${formatPrice(max)}`
 }
 
-// Računa opseg cene za oglas. Per-guest cene imaju prioritet:
-//   - Ako postoji bilo koje per_guest pravilo, koristi samo njega (flat se ignoriše)
-//   - Ako nema per_guest, koristi flat
-//
-// Vraća: { mode: 'per_guest'|'flat', perGuest: {min,max}|null, total: {min,max}|null, hasGuests }
-export function computeAdPriceRange(rules, { date, guests } = {}) {
-  if (!rules || rules.length === 0) return null
-
-  let applicable = rules
-  if (guests) {
-    const g = parseInt(guests)
-    applicable = applicable.filter(r => {
-      const min = r.guest_min != null ? Number(r.guest_min) : 0
-      const max = r.guest_max != null ? Number(r.guest_max) : Number.MAX_SAFE_INTEGER
-      return g >= min && g <= max
-    })
-  }
-  if (date) applicable = rulesForDate(applicable, date)
-
-  if (applicable.length === 0) return null
-
-  const perGuestRules = applicable.filter(r => r.price_type === 'per_guest')
-  const useRules = perGuestRules.length > 0 ? perGuestRules : applicable
-  const mode = perGuestRules.length > 0 ? 'per_guest' : 'flat'
-
-  const values = useRules.map(r => Number(r.price))
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-
-  if (mode === 'per_guest') {
-    return {
-      mode,
-      perGuest: { min, max },
-      total: guests ? { min: min * parseInt(guests), max: max * parseInt(guests) } : null,
-      hasGuests: !!guests,
-    }
-  }
-  return {
-    mode,
-    perGuest: null,
-    total: { min, max },
-    hasGuests: !!guests,
-  }
-}
+// Cena na kartici oglasa se više ne računa ovde: backend (App\Support\AdPricing) šalje
+// sažetak `price` uz svaki oglas, istom funkcijom kojom filtrira po ceni.
 
 // Formatira [1,2,3,4] → "pon–čet", [5,6,0] → "pet–ned"
 export function formatDays(days) {

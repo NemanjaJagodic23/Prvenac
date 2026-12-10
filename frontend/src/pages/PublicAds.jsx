@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { AMENITIES, TYPE_LABELS } from '../constants/amenities'
-import { ruleAppliesToDate, computeAdPriceRange, formatRange } from '../utils/pricing'
+import { formatRange, formatPrice } from '../utils/pricing'
+import { countAds } from '../utils/plural'
 import CityAutocomplete from '../components/CityAutocomplete'
 import MapModal from '../components/MapModal'
 import Footer from '../components/Footer'
@@ -19,18 +20,75 @@ const EVENT_LABELS = {
   anniversary:    'Godišnjica',
 }
 
-function AdCard({ ad, href, filterDate, filterGuests }) {
+// Cena na kartici. Sažetak `price` računa backend (App\Support\AdPricing) — istom
+// funkcijom kojom filtrira po ceni, pa se kartica i filter ne mogu razići.
+function CardPrice({ price, hasPricing, isBand }) {
+  if (!price) {
+    return hasPricing
+      ? <p className="mt-3 text-xs text-gray-400 italic">Nema cene za izabrane uslove</p>
+      : null
+  }
+
+  const perGuestText = price.per_guest
+    ? `${formatRange(price.per_guest.min, price.per_guest.max)} / gost` +
+      (price.per_guest.from_guests ? ` za ${price.per_guest.from_guests}+ gostiju` : '')
+    : null
+
+  // Sa brojem gostiju: ukupna cena za taj broj gostiju.
+  // Ne za bendove: njihova cena ne zavisi od broja gostiju, pa ostaje "/ veče".
+  if (price.guests && price.total && !isBand) {
+    return (
+      <div className="mt-3 space-y-0.5">
+        <p className="text-sm font-bold text-gray-900">
+          {formatFrom(price.total)}
+          <span className="text-xs font-normal text-gray-400 ml-1">ukupno za {price.guests} gostiju</span>
+        </p>
+        {perGuestText && <p className="text-[11px] text-gray-400">{perGuestText}</p>}
+      </div>
+    )
+  }
+
+  // Bez broja gostiju: cena za veče je glavna, cena po gostu samo dodatna informacija
+  if (price.flat) {
+    return (
+      <div className="mt-3 space-y-0.5">
+        <p className="text-sm font-bold text-gray-900">
+          {formatFrom(price.flat)}
+          <span className="text-xs font-normal text-gray-400 ml-1">/ veče</span>
+        </p>
+        {perGuestText && <p className="text-[11px] text-gray-400">ili {perGuestText}</p>}
+      </div>
+    )
+  }
+
+  // Samo cene po gostu
+  return (
+    <div className="mt-3">
+      <p className="text-sm font-bold text-gray-900">
+        {formatFrom(price.per_guest)}
+        <span className="text-xs font-normal text-gray-400 ml-1">
+          / gost{price.per_guest.from_guests ? ` za ${price.per_guest.from_guests}+ gostiju` : ''}
+        </span>
+      </p>
+    </div>
+  )
+}
+
+// {min, max} → "1.025 EUR" ili "od 1.025 EUR"
+function formatFrom({ min, max }) {
+  return min === max ? formatPrice(min) : `od ${formatPrice(min)}`
+}
+
+function AdCard({ ad, href, onOpen }) {
   const images = (ad.media || []).filter(m => m.type === 'image')
-  const prices = ad.pricing_rules || []
-  const priceRange = computeAdPriceRange(prices, { date: filterDate, guests: filterGuests })
-  // Promo se vidi samo kad je datum izabran u filteru i pravilo važi za taj dan
-  const hasPromo = !!filterDate && prices.some(p => p.is_promotion && ruleAppliesToDate(p, filterDate))
+  const hasPromo = !!ad.price?.has_promo
 
   const isSponsored = !!ad.is_sponsored
 
   return (
     <Link
       to={href}
+      onClick={onOpen}
       className={`block rounded-2xl shadow-sm overflow-hidden transition-all cursor-pointer relative focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
         isSponsored
           ? 'bg-gradient-to-b from-amber-50 to-white border-2 border-amber-400 hover:shadow-lg hover:border-amber-500'
@@ -89,30 +147,7 @@ function AdCard({ ad, href, filterDate, filterGuests }) {
           )}
         </div>
 
-        {priceRange ? (
-          <div className="mt-3 space-y-0.5">
-            {priceRange.perGuest ? (
-              <>
-                <p className="text-sm font-bold text-gray-900">
-                  {formatRange(priceRange.perGuest.min, priceRange.perGuest.max)}
-                  <span className="text-xs font-normal text-gray-400 ml-1">/ gost</span>
-                </p>
-                {priceRange.total && (
-                  <p className="text-[11px] text-gray-400">
-                    ukupno: {formatRange(priceRange.total.min, priceRange.total.max)}
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="text-sm font-bold text-gray-900">
-                {formatRange(priceRange.total.min, priceRange.total.max)}
-                <span className="text-xs font-normal text-gray-400 ml-1">/ veče</span>
-              </p>
-            )}
-          </div>
-        ) : prices.length > 0 ? (
-          <p className="mt-3 text-xs text-gray-400 italic">Nema cene za izabrane uslove</p>
-        ) : null}
+        <CardPrice price={ad.price} hasPricing={ad.has_pricing} isBand={ad.type === 'band'} />
 
         <p className="text-xs text-gray-400 mt-1 line-clamp-2 leading-relaxed">{ad.content}</p>
 
@@ -143,37 +178,101 @@ function AdCard({ ad, href, filterDate, filterGuests }) {
   )
 }
 
+const PER_PAGE = 12
+const FILTER_KEYS = ['type', 'city', 'date', 'guests', 'max_price', 'price_type', 'event_type']
+const EMPTY_FILTERS = Object.fromEntries(FILTER_KEYS.map(k => [k, '']))
+const SCROLL_KEY = 'publicAds:scroll'
+
+// Današnji datum (lokalno) u formatu YYYY-MM-DD
+function todayStr() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// Vrednosti koje se ne smeju primeniti postaju '' (filter se ne primenjuje):
+// broj gostiju < 1, negativna cena, datum iz prošlosti, nepoznat tip
+function sanitizeFilters(f) {
+  const out = { ...EMPTY_FILTERS, ...f }
+  const guests = parseInt(out.guests, 10)
+  out.guests = Number.isInteger(guests) && guests >= 1 ? String(guests) : ''
+  const max = parseFloat(out.max_price)
+  out.max_price = Number.isFinite(max) && max >= 0 ? String(out.max_price).trim() : ''
+  out.date = /^\d{4}-\d{2}-\d{2}$/.test(out.date) && out.date >= todayStr() ? out.date : ''
+  if (!['', 'flat', 'per_guest'].includes(out.price_type)) out.price_type = ''
+  if (!['', 'venue', 'band'].includes(out.type)) out.type = ''
+  return out
+}
+
+function filtersFromParams(sp) {
+  return sanitizeFilters(Object.fromEntries(FILTER_KEYS.map(k => [k, sp.get(k) || ''])))
+}
+
+// Samo popunjeni filteri, uvek istim redosledom → stabilan URL i query string
+function filtersToQuery(f) {
+  const qs = new URLSearchParams()
+  FILTER_KEYS.forEach(k => { if (f[k]) qs.set(k, f[k]) })
+  return qs.toString()
+}
+
 export default function PublicAds() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [ads, setAds] = useState([])
   const [loading, setLoading] = useState(true)
-  const [filters, setFilters] = useState({
-    date: '',
-    guests: '',
-    max_price: '',
-    price_type: '',
-    event_type: '',
-    city: '',
-    type: '',
-  })
-  const [applied, setApplied] = useState({
-    date: '',
-    guests: '',
-    max_price: '',
-    price_type: '',
-    event_type: '',
-    city: '',
-    type: '',
-  })
+  // Filteri se čitaju iz URL-a (?type=band&city=Beograd…), pa preživljavaju
+  // povratak sa oglasa, osvežavanje strane i deljenje linka
+  const [filters, setFilters] = useState(() => filtersFromParams(searchParams))
+  const [applied, setApplied] = useState(() => filtersFromParams(searchParams))
   const [mapOpen, setMapOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false) // samo za mobilni
   const { user } = useAuth()
   const navigate = useNavigate()
+  const appliedQuery = filtersToQuery(applied)
 
   // Menja `applied` samo ako se vrednost zaista promenila — inače bi svaki
   // efekat napravio novi objekat i okinuo ponovni zahtev ka /api/ads/active
   const patchApplied = useCallback((patch) => {
-    setApplied(a => (Object.keys(patch).every(k => a[k] === patch[k]) ? a : { ...a, ...patch }))
+    setApplied(a => {
+      const next = sanitizeFilters({ ...a, ...patch })
+      return FILTER_KEYS.every(k => a[k] === next[k]) ? a : next
+    })
   }, [])
+
+  // Primenjeni filteri → URL (replace, da svaka promena filtera ne pravi novi korak u istoriji)
+  useEffect(() => {
+    if (searchParams.toString() !== appliedQuery) {
+      setSearchParams(appliedQuery, { replace: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appliedQuery])
+
+  // URL promenjen spolja (npr. klik na logo → "/") → preuzmi filtere iz URL-a
+  useEffect(() => {
+    const fromUrl = filtersFromParams(searchParams)
+    if (filtersToQuery(fromUrl) !== appliedQuery) {
+      setFilters(fromUrl)
+      setApplied(fromUrl)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
+
+  // Pozicija skrola i broj učitanih oglasa se pamte pri odlasku na oglas,
+  // da bi se posle povratka učitao isti broj oglasa i vratio skrol
+  const restoreRef = useRef(null)
+  if (restoreRef.current === null) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || 'null')
+      restoreRef.current = saved && saved.query === appliedQuery ? saved : false
+    } catch {
+      restoreRef.current = false
+    }
+  }
+  const pendingScrollRef = useRef(null)
+
+  const rememberScroll = () => {
+    sessionStorage.setItem(SCROLL_KEY, JSON.stringify({
+      query: appliedQuery, scrollY: window.scrollY, count: ads.length,
+    }))
+  }
 
   // Datum, tip proslave, grad, tip oglasa i tip cene se primenjuju odmah
   useEffect(() => {
@@ -204,36 +303,53 @@ export default function PublicAds() {
   const sentinelRef = useRef(null)
 
   // Zajednička funkcija za fetch jedne strane
-  const fetchPage = useCallback(async (pageNum, replace) => {
-    const params = new URLSearchParams()
-    if (applied.date)       params.set('date', applied.date)
-    if (applied.guests)     params.set('guests', applied.guests)
-    if (applied.max_price)  params.set('max_price', applied.max_price)
-    if (applied.price_type) params.set('price_type', applied.price_type)
-    if (applied.event_type) params.set('event_type', applied.event_type)
-    if (applied.city)       params.set('city', applied.city)
-    if (applied.type)       params.set('type', applied.type)
+  const fetchPage = useCallback(async (pageNum, perPage = PER_PAGE) => {
+    const params = new URLSearchParams(appliedQuery)
     params.set('page', pageNum)
-    params.set('per_page', 12)
+    params.set('per_page', perPage)
 
     const res = await fetch(`/api/ads/active?${params}`)
-    const data = await res.json()
-    return data
-  }, [applied])
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return res.json()
+  }, [appliedQuery])
 
-  // Reset & fetch prve strane kad se promeni filter
+  // Reset & fetch prve strane kad se promeni filter.
+  // Posle povratka sa oglasa odjednom se učitava onoliko strana koliko je bilo učitano (najviše 4).
   useEffect(() => {
     setLoading(true)
-    setPage(1)
     let cancelled = false
-    fetchPage(1).then(data => {
+    const restore = restoreRef.current
+    const pages = restore ? Math.min(4, Math.max(1, Math.ceil(restore.count / PER_PAGE))) : 1
+
+    fetchPage(1, PER_PAGE * pages).then(data => {
       if (cancelled) return
-      setAds(data.ads || [])
-      setTotalCount(data.meta?.total || 0)
-      setHasMore((data.meta?.current_page || 1) < (data.meta?.last_page || 1))
+      const list = data.ads || []
+      const total = data.meta?.total || 0
+      setAds(list)
+      setPage(pages)
+      setTotalCount(total)
+      setHasMore(list.length < total)
+      if (restore) {
+        pendingScrollRef.current = restore.scrollY
+        restoreRef.current = false
+        sessionStorage.removeItem(SCROLL_KEY)
+      }
+    }).catch(() => {
+      if (cancelled) return
+      setAds([])
+      setTotalCount(0)
+      setHasMore(false)
     }).finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [applied, fetchPage])
+  }, [fetchPage])
+
+  // Vrati skrol kad se oglasi iscrtaju
+  useEffect(() => {
+    if (loading || pendingScrollRef.current === null) return
+    const y = pendingScrollRef.current
+    pendingScrollRef.current = null
+    requestAnimationFrame(() => window.scrollTo(0, y))
+  }, [loading, ads])
 
   // Učitaj sledeću stranu (infinite scroll)
   const loadMore = useCallback(async () => {
@@ -242,9 +358,15 @@ export default function PublicAds() {
     try {
       const nextPage = page + 1
       const data = await fetchPage(nextPage)
-      setAds(prev => [...prev, ...(data.ads || [])])
+      const more = data.ads || []
+      setAds(prev => {
+        const next = [...prev, ...more]
+        setHasMore(more.length > 0 && next.length < (data.meta?.total || 0))
+        return next
+      })
       setPage(nextPage)
-      setHasMore((data.meta?.current_page || 1) < (data.meta?.last_page || 1))
+    } catch {
+      setHasMore(false)
     } finally {
       setLoadingMore(false)
     }
@@ -262,6 +384,9 @@ export default function PublicAds() {
 
   const clearFilters = () => setFilters({ date: '', guests: '', max_price: '', price_type: '', event_type: '', city: '', type: '' })
   const activeFilterCount = Object.values(filters).filter(Boolean).length
+  // Unet broj gostiju koji se ne može primeniti (npr. 0 ili nalepljen "-50") —
+  // sanitizeFilters ga ionako izbacuje iz filtera i URL-a, ovde se samo prikazuje poruka
+  const guestsInvalid = filters.guests !== '' && !(parseInt(filters.guests, 10) >= 1)
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -311,7 +436,7 @@ export default function PublicAds() {
             <p className="text-sm text-gray-400 mt-0.5">
               {loading
                 ? 'Učitavanje...'
-                : `${totalCount} ${totalCount % 10 === 1 && totalCount % 100 !== 11 ? 'oglas' : 'oglasa'}`}
+                : countAds(totalCount)}
             </p>
           </div>
 
@@ -364,7 +489,8 @@ export default function PublicAds() {
               )}
               <button
                 onClick={() => setMapOpen(true)}
-                disabled={ads.length === 0}
+                disabled={loading || totalCount === 0 || applied.type === 'band'}
+                title={applied.type === 'band' ? 'Bendovi nemaju lokaciju na mapi' : undefined}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -392,7 +518,9 @@ export default function PublicAds() {
                 </label>
                 <DatePicker
                   value={filters.date}
-                  onChange={(d) => setFilters(f => ({ ...f, date: d }))}
+                  min={todayStr()}
+                  // Datum iz prošlosti se ne prihvata ni kad se otkuca ručno
+                  onChange={(d) => setFilters(f => ({ ...f, date: d && d < todayStr() ? '' : d }))}
                   placeholder="Izaberi datum"
                 />
               </div>
@@ -403,11 +531,20 @@ export default function PublicAds() {
                 <input
                   type="number"
                   min="1"
+                  step="1"
                   value={filters.guests}
                   onChange={e => setFilters(f => ({ ...f, guests: e.target.value }))}
+                  // Broj gostiju je ceo pozitivan broj: bez minusa, plusa, eksponenta i decimala
+                  onKeyDown={e => { if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) e.preventDefault() }}
                   placeholder="npr. 100"
-                  className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  aria-invalid={guestsInvalid}
+                  className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    guestsInvalid ? 'border-red-300 bg-red-50' : 'border-gray-200'
+                  }`}
                 />
+                {guestsInvalid && (
+                  <p className="mt-1 text-xs text-red-500">Unesite broj veći od 0</p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
@@ -475,7 +612,11 @@ export default function PublicAds() {
           <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
             <p className="text-gray-400 text-sm">
               {activeFilterCount > 0
-                ? 'Nema sala koje odgovaraju zadatim filterima.'
+                ? applied.type === 'venue'
+                  ? 'Nema sala koje odgovaraju zadatim filterima.'
+                  : applied.type === 'band'
+                    ? 'Nema bendova koji odgovaraju zadatim filterima.'
+                    : 'Nema oglasa koji odgovaraju zadatim filterima.'
                 : 'Trenutno nema aktivnih oglasa.'}
             </p>
             {activeFilterCount > 0 && (
@@ -498,6 +639,7 @@ export default function PublicAds() {
                 filterDate={applied.date}
                 filterGuests={applied.guests}
                 href={adHref(ad.id)}
+                onOpen={rememberScroll}
               />
             ))}
           </div>
@@ -517,15 +659,15 @@ export default function PublicAds() {
           </div>
         )}
         {!hasMore && ads.length > 0 && !loading && (
-          <p className="text-xs text-gray-300 text-center py-8">Prikazano svih {totalCount} oglasa.</p>
+          <p className="text-xs text-gray-300 text-center py-8">To su svi oglasi.</p>
         )}
       </div>
 
       {mapOpen && (
         <MapModal
-          ads={ads}
+          query={appliedQuery}
           onClose={() => setMapOpen(false)}
-          onOpenAd={(id) => navigate(adHref(id))}
+          onOpenAd={(id) => { rememberScroll(); navigate(adHref(id)) }}
         />
       )}
 

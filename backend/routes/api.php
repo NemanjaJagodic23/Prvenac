@@ -23,6 +23,7 @@ Route::get('/cities', [CitiesController::class, 'index']);
 Route::get('/plans', [AdController::class, 'plans']);
 
 Route::get('/ads/active', [AdController::class, 'active']);
+Route::get('/ads/map', [AdController::class, 'map']);
 Route::get('/ads/{ad}/public', [AdController::class, 'publicShow']);
 Route::get('/ads/{ad}/calendar', [AdController::class, 'calendar']);
 Route::post('/ads/{ad}/track', [AdController::class, 'track'])->middleware('throttle:track');

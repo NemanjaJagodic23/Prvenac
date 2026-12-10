@@ -41,6 +41,7 @@ services:
       MYSQL_USER: laravel
     volumes:
       - dbdata:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
     ports:
       - "3306:3306"
     networks:

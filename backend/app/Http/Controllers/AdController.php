@@ -7,9 +7,11 @@ use App\Models\AdBooking;
 use App\Models\AdEvent;
 use App\Models\AdMedia;
 use App\Models\Payment;
+use App\Support\AdPricing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AdController extends Controller
 {
@@ -62,11 +64,16 @@ class AdController extends Controller
             'contact_name'  => 'nullable|string|max:255',
             'contact_phone' => 'nullable|string|max:50',
             'contact_email' => 'nullable|email|max:255',
+            ...self::pricingRuleValidation(),
         ]);
+
+        $rules = $data['pricing_rules'] ?? [];
+        unset($data['pricing_rules']);
+        self::validatePricingRuleRanges($rules);
 
         $ad = $request->user()->ads()->create($data);
 
-        $this->syncPricingRules($ad, $request->input('pricing_rules', []));
+        $this->syncPricingRules($ad, $rules);
 
         return response()->json(['ad' => $this->formatAd($ad->load(['media', 'pricingRules']))], 201);
     }
@@ -94,7 +101,12 @@ class AdController extends Controller
             'contact_name'  => 'nullable|string|max:255',
             'contact_phone' => 'nullable|string|max:50',
             'contact_email' => 'nullable|email|max:255',
+            ...self::pricingRuleValidation(),
         ]);
+
+        $rules = $data['pricing_rules'] ?? [];
+        unset($data['pricing_rules']);
+        self::validatePricingRuleRanges($rules);
 
         // Ako je oglas bio odbijen, izmena ga vraća na ponovno razmatranje
         if ($ad->status === Ad::STATUS_REJECTED) {
@@ -106,7 +118,7 @@ class AdController extends Controller
 
         $ad->update($data);
 
-        $this->syncPricingRules($ad, $request->input('pricing_rules', []));
+        $this->syncPricingRules($ad, $rules);
 
         return response()->json(['ad' => $this->formatAd($ad->load(['media', 'pricingRules']))]);
     }
@@ -126,6 +138,11 @@ class AdController extends Controller
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => 'Zabranjen pristup.'], 403);
+        }
+
+        // Pravi platni sistem još nije povezan — bez simulacije se ne sme aktivirati besplatno
+        if (!config('payments.simulate')) {
+            return response()->json(['message' => 'Online plaćanje trenutno nije dostupno.'], 503);
         }
 
         if ($ad->status === Ad::STATUS_REJECTED) {
@@ -219,6 +236,12 @@ class AdController extends Controller
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => 'Zabranjen pristup.'], 403);
+        }
+
+        // Fajl mora pripadati baš ovom oglasu — inače bi se preko svog oglasa
+        // mogla obrisati tuđa slika (DELETE /ads/{moj}/media/{tudja})
+        if ($media->ad_id !== $ad->id) {
+            return response()->json(['message' => 'Fajl nije pronađen.'], 404);
         }
 
         Storage::disk('public')->delete($media->path);
@@ -345,70 +368,133 @@ class AdController extends Controller
     // GET /api/ads/active — javni endpoint sa filterima
     public function active(Request $request)
     {
-        $query = Ad::with(['media', 'pricingRules'])
+        $filters = $this->publicFilters($request);
+        $ads     = $this->filteredPublicAds($filters);
+
+        $perPage  = min(50, max(1, (int) $request->query('per_page', 12)));
+        $page     = max(1, (int) $request->query('page', 1));
+        $total    = $ads->count();
+        $pageAds  = $ads->slice(($page - 1) * $perPage, $perPage)->values();
+        $pageAds->load('media');
+
+        return response()->json([
+            'ads' => $pageAds->map(fn (Ad $ad) => array_merge(
+                $this->formatPublicAd($ad, withContact: false),
+                [
+                    'price'       => $ad->getAttribute('price_summary'),
+                    'has_pricing' => $ad->pricingRules->isNotEmpty(),
+                ]
+            )),
+            'meta' => [
+                'current_page' => $page,
+                'last_page'    => max(1, (int) ceil($total / $perPage)),
+                'per_page'     => $perPage,
+                'total'        => $total,
+            ],
+        ]);
+    }
+
+    // GET /api/ads/map — sve sale koje odgovaraju filterima, bez paginacije, samo podaci za mapu.
+    // Bendovi nisu lokacije, pa se ne vraćaju i ne broje kao "bez koordinata".
+    public function map(Request $request)
+    {
+        $venues = $this->filteredPublicAds($this->publicFilters($request))
+            ->where('type', 'venue')
+            ->values();
+
+        $venues->load(['media' => fn ($q) => $q->where('type', 'image')]);
+
+        $located = $venues->filter(fn (Ad $ad) => $ad->latitude !== null && $ad->longitude !== null);
+
+        return response()->json([
+            'ads' => $located->values()->map(fn (Ad $ad) => [
+                'id'           => $ad->id,
+                'title'        => $ad->title,
+                'address'      => $ad->address,
+                'location'     => $ad->location,
+                'latitude'     => $ad->latitude,
+                'longitude'    => $ad->longitude,
+                'is_sponsored' => $ad->isSponsored(),
+                'thumbnail'    => $ad->media->first()?->url,
+            ]),
+            'without_coordinates' => $venues->count() - $located->count(),
+        ]);
+    }
+
+    // Validirani javni filteri. Datum iz prošlosti i broj gostiju < 1 se odbijaju (422).
+    private function publicFilters(Request $request): array
+    {
+        $request->validate([
+            'date'       => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'guests'     => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'max_price'  => ['nullable', 'numeric', 'min:0'],
+            'price_type' => ['nullable', Rule::in(['flat', 'per_guest'])],
+        ], [
+            'date.after_or_equal' => 'Datum ne može biti u prošlosti.',
+            'guests.min'          => 'Broj gostiju mora biti najmanje 1.',
+        ]);
+
+        return [
+            'date'       => $request->query('date') ?: null,
+            'guests'     => $request->filled('guests') ? (int) $request->query('guests') : null,
+            'max_price'  => $request->filled('max_price') ? (float) $request->query('max_price') : null,
+            'price_type' => $request->query('price_type') ?: null,
+            'event_type' => $request->query('event_type') ?: null,
+            'city'       => $request->query('city') ?: null,
+            'type'       => $request->query('type') ?: null,
+        ];
+    }
+
+    /**
+     * Aktivni oglasi koji odgovaraju filterima, sortirani (sponzorisani prvi).
+     * Svaki oglas dobija atribut price_summary (AdPricing::summary za zadati datum i broj gostiju).
+     * Filter cene se primenjuje u PHP-u, istom funkcijom kao cena na kartici — vidi AdPricing.
+     */
+    private function filteredPublicAds(array $f): \Illuminate\Support\Collection
+    {
+        $query = Ad::with('pricingRules')
             ->where('status', Ad::STATUS_APPROVED)
             ->where('paid_until', '>', now());
 
         // Filter po datumu — isključi sale koje su zauzete tog datuma
-        if ($date = $request->query('date')) {
-            $query->whereDoesntHave('bookings', fn($q) => $q->where('date', $date));
+        if ($f['date']) {
+            $query->whereDoesntHave('bookings', fn ($q) => $q->where('date', $f['date']));
         }
 
         // Filter po broju gostiju — kapacitet mora biti dovoljan I broj gostiju >= minimuma sale
-        if ($guests = $request->query('guests')) {
-            $guests = (int) $guests;
-            $query->where(fn($q) => $q->whereNull('capacity')->orWhere('capacity', '>=', $guests));
-            $query->where(fn($q) => $q->whereNull('min_guests')->orWhere('min_guests', '<=', $guests));
+        if ($f['guests']) {
+            $query->where(fn ($q) => $q->whereNull('capacity')->orWhere('capacity', '>=', $f['guests']));
+            $query->where(fn ($q) => $q->whereNull('min_guests')->orWhere('min_guests', '<=', $f['guests']));
         }
 
-        // Filter po maksimalnoj ceni — može da se ograniči na per_guest ili flat
-        if ($maxPrice = $request->query('max_price')) {
-            $maxPrice  = (float) $maxPrice;
-            $priceType = $request->query('price_type');
-            $query->whereHas('pricingRules', function ($q2) use ($maxPrice, $priceType) {
-                $q2->where('price', '<=', $maxPrice);
-                if (in_array($priceType, ['per_guest', 'flat'], true)) {
-                    $q2->where('price_type', $priceType);
-                }
-            });
+        if ($f['event_type']) {
+            $query->whereJsonContains('event_types', $f['event_type']);
         }
 
-        // Filter po tipu proslave
-        if ($eventType = $request->query('event_type')) {
-            $query->whereJsonContains('event_types', $eventType);
+        if ($f['city']) {
+            $query->where('location', $f['city']);
         }
 
-        // Filter po gradu
-        if ($city = $request->query('city')) {
-            $query->where('location', $city);
+        if ($f['type'] && in_array($f['type'], array_keys(Ad::TYPES), true)) {
+            $query->where('type', $f['type']);
         }
 
-        // Filter po tipu oglasa (venue/band)
-        if ($type = $request->query('type')) {
-            if (in_array($type, array_keys(Ad::TYPES), true)) {
-                $query->where('type', $type);
-            }
-        }
-
-        // Sponzorisani prvi, pa po datumu plaćanja desc
-        $perPage = min(50, max(1, (int) $request->query('per_page', 12)));
-
-        $paginated = $query
+        $ads = $query
             ->orderByRaw('CASE WHEN sponsored_until IS NOT NULL AND sponsored_until > ? THEN 0 ELSE 1 END', [now()])
             ->latest('paid_until')
-            ->paginate($perPage);
+            ->get();
 
-        $ads = collect($paginated->items())->map(fn($ad) => $this->formatPublicAd($ad, withContact: false));
+        foreach ($ads as $ad) {
+            $ad->setAttribute('price_summary', AdPricing::summary($ad->pricingRules, $f['date'], $f['guests']));
+        }
 
-        return response()->json([
-            'ads' => $ads,
-            'meta' => [
-                'current_page' => $paginated->currentPage(),
-                'last_page'    => $paginated->lastPage(),
-                'per_page'     => $paginated->perPage(),
-                'total'        => $paginated->total(),
-            ],
-        ]);
+        if ($f['max_price'] !== null) {
+            $ads = $ads->filter(fn (Ad $ad) =>
+                AdPricing::withinBudget($ad->getAttribute('price_summary'), $f['max_price'], $f['price_type'])
+            );
+        }
+
+        return $ads->values();
     }
 
     // POST /api/ads/{ad}/track — anonimno beleženje događaja (view, phone_click, email_click, map_click)
@@ -450,9 +536,52 @@ class AdController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    // Validacija pravila cena (bez nje nedostajuća cena daje grešku 500)
+    private static function pricingRuleValidation(): array
+    {
+        return [
+            'pricing_rules'                  => 'nullable|array|max:50',
+            'pricing_rules.*.label'          => 'nullable|string|max:255',
+            'pricing_rules.*.price'          => 'required|numeric|min:0|max:10000000',
+            'pricing_rules.*.price_type'     => ['nullable', Rule::in(['flat', 'per_guest'])],
+            'pricing_rules.*.days_of_week'   => 'nullable|array|max:7',
+            'pricing_rules.*.days_of_week.*' => 'integer|between:0,6',
+            'pricing_rules.*.date_from'      => 'nullable|date',
+            'pricing_rules.*.date_to'        => 'nullable|date',
+            'pricing_rules.*.guest_min'      => 'nullable|integer|min:0|max:100000',
+            'pricing_rules.*.guest_max'      => 'nullable|integer|min:0|max:100000',
+            'pricing_rules.*.is_promotion'   => 'nullable|boolean',
+        ];
+    }
+
+    // Opsezi se proveravaju samo kad su obe granice popunjene
+    // (Laravelovi gte/after_or_equal padaju kad je jedna granica prazna)
+    private static function validatePricingRuleRanges(array $rules): void
+    {
+        $errors = [];
+        foreach ($rules as $i => $rule) {
+            $min = $rule['guest_min'] ?? null;
+            $max = $rule['guest_max'] ?? null;
+            if ($min !== null && $max !== null && (int) $max < (int) $min) {
+                $errors["pricing_rules.{$i}.guest_max"] = 'Maksimalan broj gostiju mora biti veći ili jednak minimalnom.';
+            }
+
+            $from = $rule['date_from'] ?? null;
+            $to   = $rule['date_to'] ?? null;
+            if ($from && $to && strtotime($to) < strtotime($from)) {
+                $errors["pricing_rules.{$i}.date_to"] = 'Krajnji datum ne može biti pre početnog.';
+            }
+        }
+
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
     // Polja koja javni endpointi nikad ne vraćaju (interna moderacija / vlasništvo)
     private const PRIVATE_FIELDS = [
         'user_id', 'status', 'rejection_reason', 'moderated_at', 'moderated_by',
+        'price_summary', // pomoćni atribut iz filteredPublicAds — šalje se kao `price`
     ];
 
     // Kontakt se prikazuje samo na stranici jednog oglasa, ne u listi
