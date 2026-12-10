@@ -1,10 +1,33 @@
+// 'YYYY-MM-DD' → Date u lokalnoj zoni (new Date('YYYY-MM-DD') bi bio UTC i mogao bi da pomeri dan)
+export function parseLocalDate(dateStr) {
+  return new Date(String(dateStr).slice(0, 10) + 'T00:00:00')
+}
+
+// Pravilo je "posebno" ako je ograničeno na dane u nedelji ili na period datuma
+function isDateSpecific(rule) {
+  const hasDays = Array.isArray(rule.days_of_week)
+    ? rule.days_of_week.length > 0
+    : rule.day_of_week !== null && rule.day_of_week !== undefined && rule.day_of_week !== ''
+  return hasDays || !!rule.date_from || !!rule.date_to
+}
+
+// Pravila koja važe za dati datum. Ako za taj datum postoji posebno (npr. subotnje)
+// pravilo, opšta pravila ("Standardno") se izbacuju — važi samo posebna cena.
+// Promocije se uvek zadržavaju. Bez datuma vraća sva pravila.
+export function rulesForDate(rules, dateStr) {
+  if (!dateStr) return rules
+  const applicable = rules.filter(r => ruleAppliesToDate(r, dateStr))
+  const hasSpecific = applicable.some(r => !r.is_promotion && isDateSpecific(r))
+  if (!hasSpecific) return applicable
+  return applicable.filter(r => r.is_promotion || isDateSpecific(r))
+}
+
 // Da li pravilo cene važi za odabrani datum (YYYY-MM-DD)?
 // Bez datuma — vraća true (pravilo "uvek važi" iz aspekta datumskog filtera).
 export function ruleAppliesToDate(rule, dateStr) {
   if (!dateStr) return true
 
-  const d = new Date(dateStr)
-  const dayOfWeek = d.getDay()
+  const dayOfWeek = parseLocalDate(dateStr).getDay()
 
   // Novi format: niz dana (npr. [1,2,3,4] za radne dane)
   if (Array.isArray(rule.days_of_week) && rule.days_of_week.length > 0) {
@@ -34,7 +57,7 @@ const POS_IN_WEEK = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 0: 6 }
 
 // Formatira broj kao EUR
 export function formatPrice(value) {
-  return `${Math.round(Number(value)).toLocaleString('sr-RS')} EUR`
+  return `${Math.round(Number(value)).toLocaleString('sr-Latn-RS')} EUR`
 }
 
 // Min-max range
@@ -52,7 +75,6 @@ export function computeAdPriceRange(rules, { date, guests } = {}) {
   if (!rules || rules.length === 0) return null
 
   let applicable = rules
-  if (date) applicable = applicable.filter(r => ruleAppliesToDate(r, date))
   if (guests) {
     const g = parseInt(guests)
     applicable = applicable.filter(r => {
@@ -61,6 +83,7 @@ export function computeAdPriceRange(rules, { date, guests } = {}) {
       return g >= min && g <= max
     })
   }
+  if (date) applicable = rulesForDate(applicable, date)
 
   if (applicable.length === 0) return null
 

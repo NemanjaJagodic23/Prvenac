@@ -60,13 +60,16 @@ export default function Login() {
       {searchParams.get('verified') === '1' && (
         <Alert type="success" children="Email adresa je uspešno potvrđena. Možete se prijaviti." />
       )}
+      {searchParams.get('reset') === '1' && (
+        <Alert type="success" children="Lozinka je uspešno promenjena. Prijavite se novom lozinkom." />
+      )}
 
       <div className="mt-4 mb-2">
         <Alert type="error">{errors.general}</Alert>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <FormField label="Email adresa" error={errors.email?.[0]}>
+        <FormField label="Email adresa" error={errors.email}>
           <input
             type="email"
             name="email"
@@ -78,7 +81,7 @@ export default function Login() {
           />
         </FormField>
 
-        <FormField label="Lozinka" error={errors.password?.[0]}>
+        <FormField label="Lozinka" error={errors.password}>
           <input
             type="password"
             name="password"
@@ -88,6 +91,11 @@ export default function Login() {
             required
             className={inputClass(errors.password)}
           />
+          <div className="mt-1.5 text-right">
+            <Link to="/forgot-password" className="text-xs text-blue-600 hover:underline">
+              Zaboravili ste lozinku?
+            </Link>
+          </div>
         </FormField>
 
         <button

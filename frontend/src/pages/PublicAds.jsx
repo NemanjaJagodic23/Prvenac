@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { AMENITIES, TYPE_LABELS } from '../constants/amenities'
 import { ruleAppliesToDate, computeAdPriceRange, formatRange } from '../utils/pricing'
@@ -19,7 +19,7 @@ const EVENT_LABELS = {
   anniversary:    'Godišnjica',
 }
 
-function AdCard({ ad, onOpen, filterDate, filterGuests }) {
+function AdCard({ ad, href, filterDate, filterGuests }) {
   const images = (ad.media || []).filter(m => m.type === 'image')
   const prices = ad.pricing_rules || []
   const priceRange = computeAdPriceRange(prices, { date: filterDate, guests: filterGuests })
@@ -29,13 +29,13 @@ function AdCard({ ad, onOpen, filterDate, filterGuests }) {
   const isSponsored = !!ad.is_sponsored
 
   return (
-    <div
-      className={`rounded-2xl shadow-sm overflow-hidden transition-all cursor-pointer relative ${
+    <Link
+      to={href}
+      className={`block rounded-2xl shadow-sm overflow-hidden transition-all cursor-pointer relative focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
         isSponsored
           ? 'bg-gradient-to-b from-amber-50 to-white border-2 border-amber-400 hover:shadow-lg hover:border-amber-500'
           : 'bg-white border border-gray-100 hover:shadow-md hover:border-blue-200'
       }`}
-      onClick={() => onOpen(ad.id)}
     >
       {/* Tip oglasa — bendovi imaju ljubičasti badge */}
       {ad.type === 'band' && (
@@ -84,7 +84,7 @@ function AdCard({ ad, onOpen, filterDate, filterGuests }) {
           {ad.location && <span>📍 {ad.location}</span>}
           {ad.capacity && (
             <span>
-              👥 {ad.min_guests ? `${ad.min_guests}–${ad.capacity.toLocaleString('sr-RS')}` : `do ${ad.capacity.toLocaleString('sr-RS')}`}
+              👥 {ad.min_guests ? `${ad.min_guests}–${ad.capacity.toLocaleString('sr-Latn-RS')}` : `do ${ad.capacity.toLocaleString('sr-Latn-RS')}`}
             </span>
           )}
         </div>
@@ -139,7 +139,7 @@ function AdCard({ ad, onOpen, filterDate, filterGuests }) {
           </div>
         )}
       </div>
-    </div>
+    </Link>
   )
 }
 
@@ -165,26 +165,37 @@ export default function PublicAds() {
     type: '',
   })
   const [mapOpen, setMapOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false) // samo za mobilni
   const { user } = useAuth()
   const navigate = useNavigate()
 
-  // Datum, tip proslave, grad i tip oglasa se primenjuju odmah
+  // Menja `applied` samo ako se vrednost zaista promenila — inače bi svaki
+  // efekat napravio novi objekat i okinuo ponovni zahtev ka /api/ads/active
+  const patchApplied = useCallback((patch) => {
+    setApplied(a => (Object.keys(patch).every(k => a[k] === patch[k]) ? a : { ...a, ...patch }))
+  }, [])
+
+  // Datum, tip proslave, grad, tip oglasa i tip cene se primenjuju odmah
   useEffect(() => {
-    setApplied(a => ({ ...a, date: filters.date, event_type: filters.event_type, city: filters.city, type: filters.type }))
-  }, [filters.date, filters.event_type, filters.city, filters.type])
+    patchApplied({ date: filters.date, event_type: filters.event_type, city: filters.city, type: filters.type, price_type: filters.price_type })
+  }, [filters.date, filters.event_type, filters.city, filters.type, filters.price_type, patchApplied])
 
   // Broj gostiju i max cena se debounce-uju 500ms
   useEffect(() => {
     const t = setTimeout(() => {
-      setApplied(a => ({ ...a, guests: filters.guests, max_price: filters.max_price }))
+      patchApplied({ guests: filters.guests, max_price: filters.max_price })
     }, 500)
     return () => clearTimeout(t)
-  }, [filters.guests, filters.max_price])
+  }, [filters.guests, filters.max_price, patchApplied])
 
-  // Price type se primenjuje odmah (radio dugme)
-  useEffect(() => {
-    setApplied(a => ({ ...a, price_type: filters.price_type }))
-  }, [filters.price_type])
+  // Link ka oglasu — prenosi datum i broj gostiju iz filtera
+  const adHref = (id) => {
+    const qs = new URLSearchParams()
+    if (applied.date)   qs.set('date', applied.date)
+    if (applied.guests) qs.set('guests', applied.guests)
+    const s = qs.toString()
+    return `/oglas/${id}${s ? '?' + s : ''}`
+  }
 
   const [page, setPage] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
@@ -298,7 +309,9 @@ export default function PublicAds() {
               {filters.type === 'venue' ? 'Sale za proslave' : filters.type === 'band' ? 'Bendovi za proslave' : 'Sve ponude'}
             </h2>
             <p className="text-sm text-gray-400 mt-0.5">
-              {totalCount} {totalCount === 1 ? 'oglas' : 'oglasa'}
+              {loading
+                ? 'Učitavanje...'
+                : `${totalCount} ${totalCount % 10 === 1 && totalCount % 100 !== 11 ? 'oglas' : 'oglasa'}`}
             </p>
           </div>
 
@@ -324,10 +337,22 @@ export default function PublicAds() {
           </div>
         </div>
 
-        {/* Filter panel — uvek vidljiv */}
+        {/* Filter panel — na desktopu uvek vidljiv, na mobilnom se otvara dugmetom */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
-          <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-            <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide">Filteri</h2>
+          <div className={`flex items-center justify-between flex-wrap gap-2 ${filtersOpen ? 'mb-3' : 'sm:mb-3'}`}>
+            <h2 className="hidden sm:block text-xs font-bold text-gray-500 uppercase tracking-wide">Filteri</h2>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(o => !o)}
+              aria-expanded={filtersOpen}
+              className="sm:hidden flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h18M6 12h12M10 20h4" />
+              </svg>
+              Filteri{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              <span className={`transition-transform ${filtersOpen ? 'rotate-180' : ''}`}>▾</span>
+            </button>
             <div className="flex items-center gap-3">
               {activeFilterCount > 0 && (
                 <button
@@ -350,7 +375,7 @@ export default function PublicAds() {
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className={`${filtersOpen ? 'grid' : 'hidden'} sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4`}>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
                   Grad
@@ -472,13 +497,7 @@ export default function PublicAds() {
                 ad={ad}
                 filterDate={applied.date}
                 filterGuests={applied.guests}
-                onOpen={id => {
-                  const qs = new URLSearchParams()
-                  if (applied.date)   qs.set('date', applied.date)
-                  if (applied.guests) qs.set('guests', applied.guests)
-                  const s = qs.toString()
-                  navigate(`/oglas/${id}${s ? '?' + s : ''}`)
-                }}
+                href={adHref(ad.id)}
               />
             ))}
           </div>
@@ -506,13 +525,7 @@ export default function PublicAds() {
         <MapModal
           ads={ads}
           onClose={() => setMapOpen(false)}
-          onOpenAd={(id) => {
-            const qs = new URLSearchParams()
-            if (applied.date)   qs.set('date', applied.date)
-            if (applied.guests) qs.set('guests', applied.guests)
-            const s = qs.toString()
-            navigate(`/oglas/${id}${s ? '?' + s : ''}`)
-          }}
+          onOpenAd={(id) => navigate(adHref(id))}
         />
       )}
 

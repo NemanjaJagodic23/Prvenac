@@ -52,7 +52,7 @@ export default function AdPayment() {
 
   const selectedPlan = plans.find(p => p.key === selected)
   const finalPrice = selectedPlan ? (sponsored ? selectedPlan.sponsored_price : selectedPlan.price) : null
-  const promoEndDate = promo?.ends_at ? new Date(promo.ends_at).toLocaleDateString('sr-RS', { day: 'numeric', month: 'long', year: 'numeric' }) : null
+  const promoEndDate = promo?.ends_at ? new Date(promo.ends_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' }) : null
   // ── BESPLATNI PERIOD — potpuno drugačiji UI ──
   if (freeLaunch?.active) {
     return (
@@ -170,12 +170,12 @@ export default function AdPayment() {
                 <p className="text-sm font-semibold text-gray-600">{plan.label}</p>
                 <div className="flex items-baseline gap-2 mt-1">
                   <p className="text-2xl font-bold text-gray-900">
-                    {displayPrice.toLocaleString('sr-RS')}
+                    {displayPrice.toLocaleString('sr-Latn-RS')}
                     <span className="text-sm font-normal text-gray-400 ml-1">RSD</span>
                   </p>
                   {hasDiscount && (
                     <p className="text-sm text-gray-300 line-through">
-                      {displayBase.toLocaleString('sr-RS')}
+                      {displayBase.toLocaleString('sr-Latn-RS')}
                     </p>
                   )}
                 </div>
@@ -240,7 +240,7 @@ export default function AdPayment() {
             {loading
               ? 'Obrada...'
               : finalPrice !== null
-              ? `Plati ${finalPrice.toLocaleString('sr-RS')} RSD${sponsored ? ' ⭐' : ''}`
+              ? `Plati ${finalPrice.toLocaleString('sr-Latn-RS')} RSD${sponsored ? ' ⭐' : ''}`
               : 'Odaberite period'}
           </button>
         </div>

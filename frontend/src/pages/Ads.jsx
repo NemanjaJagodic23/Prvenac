@@ -107,7 +107,7 @@ export default function Ads() {
                     {ad.paid_until && ad.status === 'approved' && (
                       <span className="text-xs text-gray-400">
                         {ad.is_active ? 'do' : 'istekao'}{' '}
-                        {new Date(ad.paid_until).toLocaleDateString('sr-RS')}
+                        {new Date(ad.paid_until).toLocaleDateString('sr-Latn-RS')}
                       </span>
                     )}
                   </div>

@@ -339,13 +339,13 @@ class AdController extends Controller
 
         $ad->load(['user:id,name', 'media', 'pricingRules']);
 
-        return response()->json(['ad' => $this->formatAd($ad)]);
+        return response()->json(['ad' => $this->formatPublicAd($ad, withContact: true)]);
     }
 
     // GET /api/ads/active — javni endpoint sa filterima
     public function active(Request $request)
     {
-        $query = Ad::with(['user:id,name', 'media', 'pricingRules'])
+        $query = Ad::with(['media', 'pricingRules'])
             ->where('status', Ad::STATUS_APPROVED)
             ->where('paid_until', '>', now());
 
@@ -394,11 +394,11 @@ class AdController extends Controller
         $perPage = min(50, max(1, (int) $request->query('per_page', 12)));
 
         $paginated = $query
-            ->orderByRaw('CASE WHEN sponsored_until IS NOT NULL AND sponsored_until > NOW() THEN 0 ELSE 1 END')
+            ->orderByRaw('CASE WHEN sponsored_until IS NOT NULL AND sponsored_until > ? THEN 0 ELSE 1 END', [now()])
             ->latest('paid_until')
             ->paginate($perPage);
 
-        $ads = collect($paginated->items())->map(fn($ad) => $this->formatAd($ad));
+        $ads = collect($paginated->items())->map(fn($ad) => $this->formatPublicAd($ad, withContact: false));
 
         return response()->json([
             'ads' => $ads,
@@ -448,6 +448,27 @@ class AdController extends Controller
         ]);
 
         return response()->json(['ok' => true]);
+    }
+
+    // Polja koja javni endpointi nikad ne vraćaju (interna moderacija / vlasništvo)
+    private const PRIVATE_FIELDS = [
+        'user_id', 'status', 'rejection_reason', 'moderated_at', 'moderated_by',
+    ];
+
+    // Kontakt se prikazuje samo na stranici jednog oglasa, ne u listi
+    private const CONTACT_FIELDS = ['contact_name', 'contact_phone', 'contact_email'];
+
+    // Javni prikaz oglasa. $withContact = false za liste (da se kontakti ne mogu masovno preuzeti)
+    private function formatPublicAd(Ad $ad, bool $withContact): array
+    {
+        $hidden = $withContact
+            ? self::PRIVATE_FIELDS
+            : [...self::PRIVATE_FIELDS, ...self::CONTACT_FIELDS, 'user'];
+
+        return array_merge($ad->makeHidden($hidden)->toArray(), [
+            'is_active'    => $ad->isActive(),
+            'is_sponsored' => $ad->isSponsored(),
+        ]);
     }
 
     private function formatAd(Ad $ad): array

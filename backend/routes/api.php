@@ -5,15 +5,19 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CitiesController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/register', [RegisterController::class, 'register']);
-Route::post('/login', [LoginController::class, 'login']);
+// Ograničenje pokušaja — limiteri su definisani u AppServiceProvider
+Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:register');
+Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:login');
+Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:password-reset');
+Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:password-reset');
 Route::post('/email/verification-notification', [VerificationController::class, 'resend'])
-    ->middleware('throttle:6,1');
+    ->middleware('throttle:verification');
 
 Route::get('/cities', [CitiesController::class, 'index']);
 Route::get('/plans', [AdController::class, 'plans']);
@@ -21,7 +25,7 @@ Route::get('/plans', [AdController::class, 'plans']);
 Route::get('/ads/active', [AdController::class, 'active']);
 Route::get('/ads/{ad}/public', [AdController::class, 'publicShow']);
 Route::get('/ads/{ad}/calendar', [AdController::class, 'calendar']);
-Route::post('/ads/{ad}/track', [AdController::class, 'track'])->middleware('throttle:60,1');
+Route::post('/ads/{ad}/track', [AdController::class, 'track'])->middleware('throttle:track');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [LogoutController::class, 'logout']);

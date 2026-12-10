@@ -15,7 +15,7 @@ export default function DatePicker({
   const inputRef = useRef(null)
 
   const formatted = value
-    ? new Date(value + 'T00:00:00').toLocaleDateString('sr-RS', {
+    ? new Date(value + 'T00:00:00').toLocaleDateString('sr-Latn-RS', {
         day: 'numeric', month: 'short', year: 'numeric'
       })
     : null

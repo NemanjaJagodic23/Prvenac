@@ -22,6 +22,17 @@ api.interceptors.response.use(
     const url = error.config?.url || ''
     const isAuthEndpoint = url.includes('/api/login') || url.includes('/api/register')
 
+    // Previše pokušaja (throttle) — Laravel vraća poruku na engleskom
+    if (error.response?.status === 429) {
+      const retry = parseInt(error.response.headers?.['retry-after'])
+      error.response.data = {
+        ...(error.response.data || {}),
+        message: retry
+          ? `Previše pokušaja. Pokušajte ponovo za ${retry} s.`
+          : 'Previše pokušaja. Sačekajte malo pa pokušajte ponovo.',
+      }
+    }
+
     // 401 redirect samo ako korisnik nije već na auth endpointu
     // (inače bi se gubila poruka greške na login formi)
     if (error.response?.status === 401 && !isAuthEndpoint) {

@@ -114,8 +114,10 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        enabled: true, // SW radi i u dev modu za testiranje
-        type: 'module',
+        // SW samo u produkcijskom buildu. U dev modu pada (nema precache fajlova) i
+        // kešira API odgovore, pa izmene ne bi bile vidljive. Za testiranje PWA:
+        // npm run build && npm run preview
+        enabled: false,
       },
     }),
   ],

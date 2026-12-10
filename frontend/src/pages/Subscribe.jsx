@@ -55,7 +55,7 @@ export default function Subscribe() {
               )}
               <p className="text-lg font-semibold text-gray-900">{plan.label}</p>
               <p className="text-2xl font-bold text-blue-600 mt-1">
-                {plan.price.toLocaleString('sr-RS')} <span className="text-base font-medium text-gray-500">RSD</span>
+                {plan.price.toLocaleString('sr-Latn-RS')} <span className="text-base font-medium text-gray-500">RSD</span>
               </p>
             </button>
           ))}
@@ -72,7 +72,7 @@ export default function Subscribe() {
           disabled={!selected || loading}
           className="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          {loading ? 'Obrada plaćanja...' : selected ? `Plati ${PLANS.find(p => p.key === selected)?.price.toLocaleString('sr-RS')} RSD` : 'Odaberite plan'}
+          {loading ? 'Obrada plaćanja...' : selected ? `Plati ${PLANS.find(p => p.key === selected)?.price.toLocaleString('sr-Latn-RS')} RSD` : 'Odaberite plan'}
         </button>
 
         <p className="text-center text-xs text-gray-400 mt-3">

@@ -336,7 +336,7 @@ export default function AdminDashboard() {
               <StatCard label="Ukupno korisnika"  value={data.overview.users_count}     sub={`+ ${data.overview.admins_count} admin`} color="blue" />
               <StatCard label="Aktivnih oglasa"   value={data.overview.active_ads_count} sub={`/ ${data.overview.ads_count} ukupno`} color="green" />
               <StatCard label="Sponzorisani"      value={data.overview.sponsored_ads_count} sub="trenutno aktivnih" color="amber" />
-              <StatCard label="Ukupan prihod"     value={`${Math.round(data.overview.total_revenue).toLocaleString('sr-RS')} RSD`} sub={`${data.overview.payments_count} plaćanja`} color="purple" />
+              <StatCard label="Ukupan prihod"     value={`${Math.round(data.overview.total_revenue).toLocaleString('sr-Latn-RS')} RSD`} sub={`${data.overview.payments_count} plaćanja`} color="purple" />
             </div>
 
             {/* ── GLAVNI GRAFIKON: prihod po mesecima ── */}
@@ -378,11 +378,11 @@ export default function AdminDashboard() {
                       </div>
                       <div>
                         <span className="text-gray-400">Ukupno: </span>
-                        <span className="font-bold text-gray-900">{Math.round(totalRev).toLocaleString('sr-RS')} RSD</span>
+                        <span className="font-bold text-gray-900">{Math.round(totalRev).toLocaleString('sr-Latn-RS')} RSD</span>
                       </div>
                       <div>
                         <span className="text-gray-400">Prosek: </span>
-                        <span className="font-bold text-gray-900">{Math.round(avgRev).toLocaleString('sr-RS')} RSD</span>
+                        <span className="font-bold text-gray-900">{Math.round(avgRev).toLocaleString('sr-Latn-RS')} RSD</span>
                       </div>
                     </div>
                   </div>
@@ -397,10 +397,10 @@ export default function AdminDashboard() {
                   <div className="flex gap-3">
                     {/* Y-osa labele */}
                     <div className="w-14 flex flex-col justify-between text-[10px] text-gray-300 text-right pr-1 h-72">
-                      <span>{Math.round(max).toLocaleString('sr-RS')}</span>
-                      <span>{Math.round(max * 0.75).toLocaleString('sr-RS')}</span>
-                      <span>{Math.round(max * 0.5).toLocaleString('sr-RS')}</span>
-                      <span>{Math.round(max * 0.25).toLocaleString('sr-RS')}</span>
+                      <span>{Math.round(max).toLocaleString('sr-Latn-RS')}</span>
+                      <span>{Math.round(max * 0.75).toLocaleString('sr-Latn-RS')}</span>
+                      <span>{Math.round(max * 0.5).toLocaleString('sr-Latn-RS')}</span>
+                      <span>{Math.round(max * 0.25).toLocaleString('sr-Latn-RS')}</span>
                       <span>0</span>
                     </div>
 
@@ -453,13 +453,13 @@ export default function AdminDashboard() {
                                 <div className="absolute -top-20 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-xs px-3 py-2 rounded-lg opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none transition-opacity shadow-lg z-10">
                                   {revenueFilter === 'all' ? (
                                     <>
-                                      <p className="font-bold mb-1">{Math.round(total).toLocaleString('sr-RS')} RSD</p>
-                                      <p className="text-[10px]"><span className="inline-block w-2 h-2 rounded-sm bg-blue-400 mr-1" />Sale: {Math.round(venue).toLocaleString('sr-RS')}</p>
-                                      <p className="text-[10px]"><span className="inline-block w-2 h-2 rounded-sm bg-purple-400 mr-1" />Bendovi: {Math.round(band).toLocaleString('sr-RS')}</p>
+                                      <p className="font-bold mb-1">{Math.round(total).toLocaleString('sr-Latn-RS')} RSD</p>
+                                      <p className="text-[10px]"><span className="inline-block w-2 h-2 rounded-sm bg-blue-400 mr-1" />Sale: {Math.round(venue).toLocaleString('sr-Latn-RS')}</p>
+                                      <p className="text-[10px]"><span className="inline-block w-2 h-2 rounded-sm bg-purple-400 mr-1" />Bendovi: {Math.round(band).toLocaleString('sr-Latn-RS')}</p>
                                     </>
                                   ) : (
                                     <>
-                                      <p className="font-bold">{Math.round(value).toLocaleString('sr-RS')} RSD</p>
+                                      <p className="font-bold">{Math.round(value).toLocaleString('sr-Latn-RS')} RSD</p>
                                       <p className="text-[10px] text-gray-300">
                                         {revenueFilter === 'venue' ? m.count_venue : m.count_band} plaćanja
                                       </p>
@@ -559,34 +559,34 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <StatCard
                 label="Pregleda danas"
-                value={(data.overview.views_today ?? 0).toLocaleString('sr-RS')}
+                value={(data.overview.views_today ?? 0).toLocaleString('sr-Latn-RS')}
                 color="blue"
               />
               <StatCard
                 label="Pregleda (30 dana)"
-                value={(data.overview.views_30d ?? 0).toLocaleString('sr-RS')}
+                value={(data.overview.views_30d ?? 0).toLocaleString('sr-Latn-RS')}
                 color="blue"
               />
               <StatCard
                 label="Pregleda ukupno"
-                value={(data.overview.views_total ?? 0).toLocaleString('sr-RS')}
+                value={(data.overview.views_total ?? 0).toLocaleString('sr-Latn-RS')}
               />
               <StatCard
                 label="Klikova telefon (30d)"
-                value={(data.overview.phone_clicks_30d ?? 0).toLocaleString('sr-RS')}
+                value={(data.overview.phone_clicks_30d ?? 0).toLocaleString('sr-Latn-RS')}
                 color="green"
               />
               <StatCard
                 label="Klikova email (30d)"
-                value={(data.overview.email_clicks_30d ?? 0).toLocaleString('sr-RS')}
+                value={(data.overview.email_clicks_30d ?? 0).toLocaleString('sr-Latn-RS')}
                 color="purple"
               />
             </div>
 
             {/* Donji red statistike */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-              <StatCard label="Prihod u 30 dana"   value={`${Math.round(data.overview.month_revenue).toLocaleString('sr-RS')} RSD`} />
-              <StatCard label="Prihod u 12 meseci" value={`${Math.round(data.overview.year_revenue).toLocaleString('sr-RS')} RSD`} />
+              <StatCard label="Prihod u 30 dana"   value={`${Math.round(data.overview.month_revenue).toLocaleString('sr-Latn-RS')} RSD`} />
+              <StatCard label="Prihod u 12 meseci" value={`${Math.round(data.overview.year_revenue).toLocaleString('sr-Latn-RS')} RSD`} />
               <StatCard label="Plaćanja ukupno"    value={data.overview.payments_count} />
             </div>
           </div>
@@ -672,7 +672,7 @@ export default function AdminDashboard() {
                           <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-red-100 text-red-700">✕ ODBIJEN</span>
                         )}
                         <span className="text-[11px] text-gray-400">
-                          {new Date(a.created_at).toLocaleDateString('sr-RS', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {new Date(a.created_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </span>
                       </div>
                       <h3 className="text-lg font-bold text-gray-900">{a.title}</h3>
@@ -922,7 +922,7 @@ export default function AdminDashboard() {
                     <td className="px-4 py-3 text-right">{u.ads_count}</td>
                     <td className="px-4 py-3 text-right">{u.payments_count}</td>
                     <td className="px-4 py-3 text-right font-semibold text-blue-600">
-                      {Math.round(u.total_spent).toLocaleString('sr-RS')}
+                      {Math.round(u.total_spent).toLocaleString('sr-Latn-RS')}
                     </td>
                   </tr>
                 ))}
@@ -1011,7 +1011,7 @@ export default function AdminDashboard() {
                     </td>
                     <td className="px-4 py-3 text-right">{a.payments_count}</td>
                     <td className="px-4 py-3 text-right font-semibold text-blue-600">
-                      {Math.round(a.revenue).toLocaleString('sr-RS')}
+                      {Math.round(a.revenue).toLocaleString('sr-Latn-RS')}
                     </td>
                   </tr>
                 ))}
@@ -1081,7 +1081,7 @@ export default function AdminDashboard() {
                 {data.payments?.map(p => (
                   <tr key={p.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50">
                     <td className="px-4 py-3 text-gray-500 text-xs">
-                      {new Date(p.paid_at).toLocaleDateString('sr-RS', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      {new Date(p.paid_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </td>
                     <td className="px-4 py-3 text-gray-800 text-xs">
                       {p.user?.name}
@@ -1093,7 +1093,7 @@ export default function AdminDashboard() {
                       {p.sponsored && <span className="ml-1 text-[9px] px-1 py-0.5 bg-amber-500 text-white rounded font-bold">⭐</span>}
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-blue-600">
-                      {Math.round(p.amount).toLocaleString('sr-RS')} RSD
+                      {Math.round(p.amount).toLocaleString('sr-Latn-RS')} RSD
                     </td>
                   </tr>
                 ))}

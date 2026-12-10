@@ -25,6 +25,10 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (form.password !== form.password_confirmation) {
+      setErrors({ password_confirmation: ['Potvrda lozinke se ne poklapa.'] })
+      return
+    }
     setLoading(true)
     setErrors({})
     try {
@@ -61,7 +65,7 @@ export default function Register() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <FormField label="Ime i prezime" error={errors.name?.[0]}>
+        <FormField label="Ime i prezime" error={errors.name}>
           <input
             type="text"
             name="name"
@@ -73,7 +77,7 @@ export default function Register() {
           />
         </FormField>
 
-        <FormField label="Email adresa" error={errors.email?.[0]}>
+        <FormField label="Email adresa" error={errors.email}>
           <input
             type="email"
             name="email"
@@ -85,7 +89,7 @@ export default function Register() {
           />
         </FormField>
 
-        <FormField label="Lozinka" hint="Minimalno 8 karaktera." error={errors.password?.[0]}>
+        <FormField label="Lozinka" hint="Minimalno 8 karaktera." error={errors.password}>
           <input
             type="password"
             name="password"
@@ -93,11 +97,12 @@ export default function Register() {
             onChange={handleChange}
             autoComplete="new-password"
             required
+            minLength={8}
             className={inputClass(errors.password)}
           />
         </FormField>
 
-        <FormField label="Potvrda lozinke">
+        <FormField label="Potvrda lozinke" error={errors.password_confirmation}>
           <input
             type="password"
             name="password_confirmation"
@@ -105,7 +110,8 @@ export default function Register() {
             onChange={handleChange}
             autoComplete="new-password"
             required
-            className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-400 transition-colors"
+            minLength={8}
+            className={inputClass(errors.password_confirmation)}
           />
         </FormField>
 

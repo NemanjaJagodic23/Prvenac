@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { ruleAppliesToDate } from '../utils/pricing'
+import { rulesForDate, parseLocalDate } from '../utils/pricing'
 
 const DAY_LABELS = ['nedelja', 'ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota']
 
@@ -8,13 +8,12 @@ export default function PriceCalculator({ rules, capacity, minGuests, date, init
 
   const matching = useMemo(() => {
     if (!rules?.length) return []
-    return rules
-      .filter(r => {
-        const min = r.guest_min ?? 0
-        const max = r.guest_max ?? Number.MAX_SAFE_INTEGER
-        return guests >= min && guests <= max
-      })
-      .filter(r => ruleAppliesToDate(r, date))
+    const forGuests = rules.filter(r => {
+      const min = r.guest_min ?? 0
+      const max = r.guest_max ?? Number.MAX_SAFE_INTEGER
+      return guests >= min && guests <= max
+    })
+    return rulesForDate(forGuests, date)
       .map(r => ({
         ...r,
         total: r.price_type === 'per_guest' ? Number(r.price) * guests : Number(r.price),
@@ -27,7 +26,7 @@ export default function PriceCalculator({ rules, capacity, minGuests, date, init
 
   const updateGuests = (n) => setGuests(Math.max(1, Math.min(10000, n)))
 
-  const dayName = date ? DAY_LABELS[new Date(date).getDay()] : null
+  const dayName = date ? DAY_LABELS[parseLocalDate(date).getDay()] : null
   const hasPromo = matching.some(r => r.is_promotion)
 
   return (
@@ -35,8 +34,8 @@ export default function PriceCalculator({ rules, capacity, minGuests, date, init
       <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Izračunaj cenu</h2>
       <p className="text-xs text-gray-400 mb-4">
         {date
-          ? <>Cene za <strong>{new Date(date).toLocaleDateString('sr-RS', { day: 'numeric', month: 'long', year: 'numeric' })}</strong> ({dayName}):</>
-          : <>Izaberite datum u kalendaru ispod ili pogledajte sve dostupne cene.</>}
+          ? <>Cene za <strong>{parseLocalDate(date).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })}</strong> ({dayName}):</>
+          : <>Izaberite datum u kalendaru iznad ili pogledajte sve dostupne cene.</>}
       </p>
 
       {/* Broj gostiju */}
@@ -135,20 +134,20 @@ export default function PriceCalculator({ rules, capacity, minGuests, date, init
                     </div>
                     <p className="text-xs text-gray-400 mt-0.5">
                       {rule.price_type === 'per_guest'
-                        ? `${guests} × ${Number(rule.price).toLocaleString('sr-RS')} EUR`
+                        ? `${guests} × ${Number(rule.price).toLocaleString('sr-Latn-RS')} EUR`
                         : 'Fiksna cena (celo veče)'}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-base font-bold text-gray-900">
-                      {rule.total.toLocaleString('sr-RS')}
+                      {rule.total.toLocaleString('sr-Latn-RS')}
                     </p>
                     <p className="text-[10px] text-gray-400 uppercase tracking-wide">EUR</p>
                   </div>
                 </div>
                 {rule.price_type === 'per_guest' && rule.total > 0 && (
                   <p className="text-[10px] text-gray-400 mt-1.5">
-                    ≈ {Math.round(rule.total / guests).toLocaleString('sr-RS')} EUR / gost
+                    ≈ {Math.round(rule.total / guests).toLocaleString('sr-Latn-RS')} EUR / gost
                   </p>
                 )}
               </div>

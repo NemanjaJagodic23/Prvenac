@@ -55,10 +55,10 @@ function buildSectionMeta(section) {
   if (daysLabel) parts.push(daysLabel)
   if (section.dateFrom && section.dateTo) {
     parts.push(section.dateFrom === section.dateTo
-      ? new Date(section.dateFrom).toLocaleDateString('sr-RS')
-      : `${new Date(section.dateFrom).toLocaleDateString('sr-RS')} – ${new Date(section.dateTo).toLocaleDateString('sr-RS')}`)
+      ? new Date(section.dateFrom).toLocaleDateString('sr-Latn-RS')
+      : `${new Date(section.dateFrom).toLocaleDateString('sr-Latn-RS')} – ${new Date(section.dateTo).toLocaleDateString('sr-Latn-RS')}`)
   } else if (section.dateFrom) {
-    parts.push(`od ${new Date(section.dateFrom).toLocaleDateString('sr-RS')}`)
+    parts.push(`od ${new Date(section.dateFrom).toLocaleDateString('sr-Latn-RS')}`)
   }
   return parts.join(' · ')
 }
@@ -98,7 +98,7 @@ function PriceSection({ section }) {
             <p className="text-xs text-gray-600">{tierGuestLabel(tier)}</p>
             <div className="text-right shrink-0 ml-4">
               <p className="text-sm font-bold text-gray-900">
-                {Number(tier.price).toLocaleString('sr-RS')}
+                {Number(tier.price).toLocaleString('sr-Latn-RS')}
                 <span className="text-[10px] font-normal text-gray-400 ml-1">EUR</span>
               </p>
               <p className="text-[10px] text-gray-400">
@@ -285,13 +285,13 @@ export default function AdDetail() {
                     d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
                 {ad.min_guests
-                  ? `${ad.min_guests} – ${ad.capacity.toLocaleString('sr-RS')} gostiju`
-                  : `do ${ad.capacity.toLocaleString('sr-RS')} gostiju`}
+                  ? `${ad.min_guests} – ${ad.capacity.toLocaleString('sr-Latn-RS')} gostiju`
+                  : `do ${ad.capacity.toLocaleString('sr-Latn-RS')} gostiju`}
               </span>
             )}
             {minPriceRule && (
               <span className="flex items-center gap-1.5 text-blue-600 font-semibold">
-                od {minPrice.toLocaleString('sr-RS')} EUR
+                od {minPrice.toLocaleString('sr-Latn-RS')} EUR
                 <span className="text-xs font-normal text-gray-400">
                   / {minPriceRule?.price_type === 'per_guest' ? 'gost' : 'veče'}
                 </span>

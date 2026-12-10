@@ -90,7 +90,7 @@ export default function AdminUserDetail() {
                   </div>
                   <p className="text-sm text-gray-500">{data.email}</p>
                   <p className="text-xs text-gray-400 mt-1">
-                    Registrovan: {new Date(data.created_at).toLocaleDateString('sr-RS', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    Registrovan: {new Date(data.created_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </p>
                 </div>
               </div>
@@ -100,7 +100,7 @@ export default function AdminUserDetail() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
               <StatCard label="Oglasa" value={data.ads.length} sub={`${data.ads.filter(a => a.is_active).length} aktivnih`} />
               <StatCard label="Plaćanja" value={data.payments_count} sub="ukupno" />
-              <StatCard label="Potrošeno" value={`${Math.round(data.total_spent).toLocaleString('sr-RS')} RSD`} sub="na sajt" />
+              <StatCard label="Potrošeno" value={`${Math.round(data.total_spent).toLocaleString('sr-Latn-RS')} RSD`} sub="na sajt" />
             </div>
 
             {/* Oglasi */}
@@ -142,11 +142,11 @@ export default function AdminUserDetail() {
                           </span>
                         </td>
                         <td className="px-6 py-3 text-gray-500 text-xs">
-                          {ad.paid_until ? new Date(ad.paid_until).toLocaleDateString('sr-RS') : '—'}
+                          {ad.paid_until ? new Date(ad.paid_until).toLocaleDateString('sr-Latn-RS') : '—'}
                         </td>
                         <td className="px-6 py-3 text-right">{ad.payments_count}</td>
                         <td className="px-6 py-3 text-right font-semibold text-blue-600">
-                          {Math.round(ad.revenue).toLocaleString('sr-RS')}
+                          {Math.round(ad.revenue).toLocaleString('sr-Latn-RS')}
                         </td>
                       </tr>
                     ))}
@@ -176,9 +176,9 @@ export default function AdminUserDetail() {
                     {data.payments.map(p => (
                       <tr key={p.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50">
                         <td className="px-6 py-3 text-gray-700 text-xs">
-                          {new Date(p.paid_at).toLocaleDateString('sr-RS', { day: 'numeric', month: 'long', year: 'numeric' })}
+                          {new Date(p.paid_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })}
                           <span className="block text-[10px] text-gray-400">
-                            {new Date(p.paid_at).toLocaleTimeString('sr-RS', { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(p.paid_at).toLocaleTimeString('sr-Latn-RS', { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </td>
                         <td className="px-6 py-3 text-gray-600 text-xs">{p.ad?.title || '—'}</td>
@@ -187,7 +187,7 @@ export default function AdminUserDetail() {
                           {p.sponsored && <span className="ml-1 text-[9px] px-1 py-0.5 bg-amber-500 text-white rounded font-bold">⭐</span>}
                         </td>
                         <td className="px-6 py-3 text-right font-semibold text-blue-600">
-                          {Math.round(p.amount).toLocaleString('sr-RS')} RSD
+                          {Math.round(p.amount).toLocaleString('sr-Latn-RS')} RSD
                         </td>
                       </tr>
                     ))}
