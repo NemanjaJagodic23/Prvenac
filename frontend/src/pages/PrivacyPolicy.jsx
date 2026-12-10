@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import Footer from '../components/Footer'
 import Logo from '../components/Logo'
+import CompanyDetails from '../components/CompanyDetails'
+import { COMPANY } from '../constants/company'
 
 const Section = ({ title, children }) => (
   <section className="mb-8">
@@ -41,8 +43,8 @@ export default function PrivacyPolicy() {
             Rukovalac podacima o ličnosti, u smislu Zakona, je pružalac usluge sajta <strong>nadjisalu.rs</strong>.
           </p>
           <p>
-            Kontakt: <strong>privacy@nadjisalu.rs</strong><br />
-            Adresa: <em>[adresa rukovaoca — popunjava se kasnije]</em>
+            Kontakt: <strong>{COMPANY.privacyEmail}</strong><br />
+            <CompanyDetails />
           </p>
         </Section>
 
@@ -196,8 +198,8 @@ export default function PrivacyPolicy() {
             Za sva pitanja u vezi sa zaštitom podataka o ličnosti:
           </p>
           <p>
-            E-mail: <strong>privacy@nadjisalu.rs</strong><br />
-            Adresa: <em>[adresa rukovaoca — popunjava se kasnije]</em>
+            E-mail: <strong>{COMPANY.privacyEmail}</strong><br />
+            <CompanyDetails />
           </p>
           <p>
             Pritužbu možete podneti i direktno Povereniku:<br />

@@ -15,6 +15,7 @@ import TermsOfService from './pages/TermsOfService'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminUserDetail from './pages/AdminUserDetail'
+import NotFound from './pages/NotFound'
 import InstallPrompt from './components/InstallPrompt'
 
 function GuestRoute({ children }) {
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/ads/:id/pay" element={<ProtectedRoute><AdPayment /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
           <Route path="/admin/users/:id" element={<ProtectedRoute><AdminUserDetail /></ProtectedRoute>} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         <InstallPrompt />
       </AuthProvider>

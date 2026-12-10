@@ -260,7 +260,11 @@ export default function AdDetail() {
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-100 shadow-sm">
         <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
           <button
-            onClick={() => navigate('/')}
+            onClick={() => {
+              // Došao iz aplikacije → vrati se na prethodnu listu (isti filteri i skrol); inače na početnu
+              if (window.history.state?.idx > 0) navigate(-1)
+              else navigate('/')
+            }}
             className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors"
           >
             ← Nazad

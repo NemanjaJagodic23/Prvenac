@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import Footer from '../components/Footer'
 import Logo from '../components/Logo'
+import CompanyDetails from '../components/CompanyDetails'
+import { COMPANY } from '../constants/company'
 
 const Section = ({ title, children }) => (
   <section className="mb-8">
@@ -154,8 +156,8 @@ export default function TermsOfService() {
             Za sva pitanja u vezi sa Uslovima korišćenja, možete nas kontaktirati na:
           </p>
           <p>
-            E-mail: <strong>info@nadjisalu.rs</strong><br />
-            Adresa: <em>[adresa pružaoca usluge — popunjava se kasnije]</em>
+            E-mail: <strong>{COMPANY.email}</strong><br />
+            <CompanyDetails />
           </p>
         </Section>
 
