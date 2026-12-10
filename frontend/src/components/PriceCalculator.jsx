@@ -1,0 +1,165 @@
+import { useState, useMemo } from 'react'
+import { ruleAppliesToDate } from '../utils/pricing'
+
+const DAY_LABELS = ['nedelja', 'ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota']
+
+export default function PriceCalculator({ rules, capacity, minGuests, date, initialGuests }) {
+  const [guests, setGuests] = useState(initialGuests || 50)
+
+  const matching = useMemo(() => {
+    if (!rules?.length) return []
+    return rules
+      .filter(r => {
+        const min = r.guest_min ?? 0
+        const max = r.guest_max ?? Number.MAX_SAFE_INTEGER
+        return guests >= min && guests <= max
+      })
+      .filter(r => ruleAppliesToDate(r, date))
+      .map(r => ({
+        ...r,
+        total: r.price_type === 'per_guest' ? Number(r.price) * guests : Number(r.price),
+      }))
+      .sort((a, b) => a.total - b.total)
+  }, [rules, guests, date])
+
+  const overCapacity = capacity  && guests > capacity
+  const underMinimum = minGuests && guests < minGuests
+
+  const updateGuests = (n) => setGuests(Math.max(1, Math.min(10000, n)))
+
+  const dayName = date ? DAY_LABELS[new Date(date).getDay()] : null
+  const hasPromo = matching.some(r => r.is_promotion)
+
+  return (
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Izračunaj cenu</h2>
+      <p className="text-xs text-gray-400 mb-4">
+        {date
+          ? <>Cene za <strong>{new Date(date).toLocaleDateString('sr-RS', { day: 'numeric', month: 'long', year: 'numeric' })}</strong> ({dayName}):</>
+          : <>Izaberite datum u kalendaru ispod ili pogledajte sve dostupne cene.</>}
+      </p>
+
+      {/* Broj gostiju */}
+      <div>
+        <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Broj gostiju</label>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => updateGuests(guests - 10)}
+            className="w-10 h-10 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors text-sm font-medium"
+          >
+            −10
+          </button>
+          <input
+            type="number"
+            min="1"
+            max="10000"
+            value={guests}
+            onChange={e => updateGuests(parseInt(e.target.value) || 1)}
+            className="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-center text-lg font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            type="button"
+            onClick={() => updateGuests(guests + 10)}
+            className="w-10 h-10 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors text-sm font-medium"
+          >
+            +10
+          </button>
+        </div>
+      </div>
+
+      <p className="text-xs text-gray-400 text-center my-4">
+        {guests} {guests === 1 ? 'gost' : guests < 5 ? 'gosta' : 'gostiju'}
+      </p>
+
+      {/* Promo banner */}
+      {hasPromo && (
+        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 mb-3 flex items-center gap-2">
+          <span>🏷️</span>
+          <span><strong>Promocija aktivna</strong> za odabrani datum!</span>
+        </div>
+      )}
+
+      {/* Upozorenja */}
+      {overCapacity && (
+        <div className="p-2.5 bg-orange-50 border border-orange-100 rounded-lg text-xs text-orange-700 mb-4">
+          ⚠ Sala ima maksimalan kapacitet od {capacity} gostiju.
+        </div>
+      )}
+
+      {underMinimum && (
+        <div className="p-2.5 bg-orange-50 border border-orange-100 rounded-lg text-xs text-orange-700 mb-4">
+          ⚠ Sala se ne izdaje za manje od {minGuests} gostiju.
+        </div>
+      )}
+
+      {/* Lista cena */}
+      {matching.length === 0 ? (
+        <div className="p-4 bg-gray-50 rounded-xl text-center">
+          <p className="text-sm text-gray-500">Nema dostupne cene</p>
+          <p className="text-xs text-gray-400 mt-1">
+            za {guests} gostiju{date ? ` (${dayName})` : ''}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {matching.map((rule, i) => {
+            const isCheapest = i === 0 && matching.length > 1
+            return (
+              <div
+                key={rule.id}
+                className={`p-3 rounded-xl ${
+                  rule.is_promotion
+                    ? 'bg-amber-50 border-2 border-amber-400'
+                    : isCheapest
+                    ? 'bg-blue-50 border-2 border-blue-500'
+                    : 'bg-gray-50 border border-gray-100'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-sm font-medium text-gray-800">
+                        {rule.label || 'Osnovna cena'}
+                      </p>
+                      {rule.is_promotion && (
+                        <span className="text-[10px] px-1.5 py-0.5 bg-amber-500 text-white rounded-full font-bold uppercase tracking-wide">
+                          🏷️ Promo
+                        </span>
+                      )}
+                      {isCheapest && !rule.is_promotion && (
+                        <span className="text-[10px] px-1.5 py-0.5 bg-blue-600 text-white rounded-full font-bold uppercase tracking-wide">
+                          Najpovoljnije
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {rule.price_type === 'per_guest'
+                        ? `${guests} × ${Number(rule.price).toLocaleString('sr-RS')} EUR`
+                        : 'Fiksna cena (celo veče)'}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-base font-bold text-gray-900">
+                      {rule.total.toLocaleString('sr-RS')}
+                    </p>
+                    <p className="text-[10px] text-gray-400 uppercase tracking-wide">EUR</p>
+                  </div>
+                </div>
+                {rule.price_type === 'per_guest' && rule.total > 0 && (
+                  <p className="text-[10px] text-gray-400 mt-1.5">
+                    ≈ {Math.round(rule.total / guests).toLocaleString('sr-RS')} EUR / gost
+                  </p>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <p className="text-[10px] text-gray-300 text-center mt-4 leading-relaxed">
+        * Kontaktirajte vlasnika sale za tačnu ponudu i rezervaciju.
+      </p>
+    </div>
+  )
+}

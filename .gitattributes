@@ -1,0 +1,5 @@
+* text=auto
+
+# Shell skripte moraju imati LF, inače padaju u Linux kontejneru
+*.sh text eol=lf
+artisan text eol=lf

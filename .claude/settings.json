@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker compose *)",
+      "Bash(docker exec *)",
+      "Bash(docker logs *)",
+      "Bash(docker port *)",
+      "Bash(docker ps *)",
+      "Bash(docker restart *)",
+      "Bash(docker image *)",
+      "Bash(docker pull *)",
+      "Bash(curl *)",
+      "Bash(grep *)",
+      "Bash(rm *)",
+      "Bash(mkdir *)",
+      "Bash(ls *)",
+      "Bash(cat *)",
+      "PowerShell(docker compose *)",
+      "PowerShell(docker exec laravel_app *)",
+      "PowerShell(docker exec laravel_nginx *)",
+      "PowerShell(docker exec laravel_frontend *)",
+      "PowerShell(docker exec laravel_db *)",
+      "PowerShell(docker restart *)",
+      "PowerShell(docker logs *)",
+      "PowerShell(docker port *)",
+      "PowerShell(docker ps *)",
+      "PowerShell(docker pull *)",
+      "PowerShell(docker version *)",
+      "PowerShell(curl.exe *)",
+      "PowerShell(Start-Sleep *)",
+      "PowerShell(Invoke-RestMethod *)",
+      "PowerShell(netstat *)",
+      "PowerShell($r = curl.exe *)",
+      "PowerShell($body = *)",
+      "PowerShell($login = *)",
+      "Read(*)",
+      "Write(*)",
+      "Edit(*)",
+      "Grep(*)",
+      "Glob(*)"
+    ]
+  }
+}

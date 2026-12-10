@@ -1,0 +1,203 @@
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
+import api from '../api/axios'
+import { useAuth } from '../context/AuthContext'
+import Logo from '../components/Logo'
+
+const PLAN_LABELS = {
+  monthly:     '1 mesec',
+  quarterly:   '3 meseca',
+  semi_annual: '6 meseci',
+  annual:      '1 godina',
+}
+
+function StatCard({ label, value, sub }) {
+  return (
+    <div className="bg-white rounded-2xl border border-gray-100 p-5">
+      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
+      <p className="text-2xl font-bold text-gray-900 mt-1">{value}</p>
+      {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
+    </div>
+  )
+}
+
+export default function AdminUserDetail() {
+  const { id } = useParams()
+  const { user: currentUser, logout } = useAuth()
+  const navigate = useNavigate()
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (!currentUser?.is_admin) {
+      navigate('/')
+      return
+    }
+    api.get(`/api/admin/users/${id}`)
+      .then(res => setData(res.data.user))
+      .catch(err => setError(err.response?.data?.message || 'Greška'))
+      .finally(() => setLoading(false))
+  }, [id, currentUser, navigate])
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/')
+  }
+
+  if (!currentUser?.is_admin) return null
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* Header */}
+      <header className="bg-gray-900 text-white">
+        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Link to="/admin" className="hover:opacity-80">
+              <Logo size="md" tone="light" />
+            </Link>
+            <span className="px-2 py-0.5 bg-amber-500 text-xs font-bold rounded">ADMIN</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <button onClick={() => navigate('/admin')} className="text-xs text-gray-300 hover:text-white">
+              ← Admin panel
+            </button>
+            <button onClick={handleLogout} className="px-3 py-1.5 text-xs font-semibold border border-gray-600 rounded-lg hover:bg-gray-800">
+              Odjavi se
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        {loading && <p className="text-center py-20 text-gray-300 text-sm">Učitavanje...</p>}
+        {error && <p className="text-center py-20 text-red-500 text-sm">{error}</p>}
+
+        {data && (
+          <>
+            {/* User info hero */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
+              <div className="flex items-start gap-4">
+                <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-2xl shrink-0">
+                  {data.name?.[0]?.toUpperCase() || '?'}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <h1 className="text-2xl font-bold text-gray-900">{data.name}</h1>
+                    {data.is_admin && (
+                      <span className="text-[10px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-bold tracking-wide">ADMIN</span>
+                    )}
+                  </div>
+                  <p className="text-sm text-gray-500">{data.email}</p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    Registrovan: {new Date(data.created_at).toLocaleDateString('sr-RS', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Stats */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+              <StatCard label="Oglasa" value={data.ads.length} sub={`${data.ads.filter(a => a.is_active).length} aktivnih`} />
+              <StatCard label="Plaćanja" value={data.payments_count} sub="ukupno" />
+              <StatCard label="Potrošeno" value={`${Math.round(data.total_spent).toLocaleString('sr-RS')} RSD`} sub="na sajt" />
+            </div>
+
+            {/* Oglasi */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-6">
+              <div className="px-6 py-4 border-b border-gray-100">
+                <h2 className="text-base font-bold text-gray-900">Oglasi korisnika ({data.ads.length})</h2>
+              </div>
+              {data.ads.length === 0 ? (
+                <p className="px-6 py-8 text-center text-sm text-gray-400">Korisnik nema oglase.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50 border-b border-gray-100">
+                    <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      <th className="px-6 py-3">Sala</th>
+                      <th className="px-6 py-3">Grad</th>
+                      <th className="px-6 py-3">Status</th>
+                      <th className="px-6 py-3">Aktivan do</th>
+                      <th className="px-6 py-3 text-right">Plaćanja</th>
+                      <th className="px-6 py-3 text-right">Prihod (RSD)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.ads.map(ad => (
+                      <tr
+                        key={ad.id}
+                        onClick={() => navigate(`/oglas/${ad.id}`)}
+                        className="border-b border-gray-50 last:border-0 hover:bg-gray-50 cursor-pointer transition-colors"
+                      >
+                        <td className="px-6 py-3 text-gray-800 font-medium">
+                          {ad.title}
+                          {ad.is_sponsored && <span className="ml-2 text-[9px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-bold">⭐</span>}
+                        </td>
+                        <td className="px-6 py-3 text-gray-500 text-xs">{ad.location}</td>
+                        <td className="px-6 py-3">
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                            ad.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-600'
+                          }`}>
+                            {ad.is_active ? 'Aktivan' : 'Neaktivan'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-3 text-gray-500 text-xs">
+                          {ad.paid_until ? new Date(ad.paid_until).toLocaleDateString('sr-RS') : '—'}
+                        </td>
+                        <td className="px-6 py-3 text-right">{ad.payments_count}</td>
+                        <td className="px-6 py-3 text-right font-semibold text-blue-600">
+                          {Math.round(ad.revenue).toLocaleString('sr-RS')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {/* Plaćanja */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div className="px-6 py-4 border-b border-gray-100">
+                <h2 className="text-base font-bold text-gray-900">Istorija plaćanja ({data.payments.length})</h2>
+              </div>
+              {data.payments.length === 0 ? (
+                <p className="px-6 py-8 text-center text-sm text-gray-400">Nema plaćanja.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50 border-b border-gray-100">
+                    <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                      <th className="px-6 py-3">Datum</th>
+                      <th className="px-6 py-3">Sala</th>
+                      <th className="px-6 py-3">Paket</th>
+                      <th className="px-6 py-3 text-right">Iznos</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.payments.map(p => (
+                      <tr key={p.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50">
+                        <td className="px-6 py-3 text-gray-700 text-xs">
+                          {new Date(p.paid_at).toLocaleDateString('sr-RS', { day: 'numeric', month: 'long', year: 'numeric' })}
+                          <span className="block text-[10px] text-gray-400">
+                            {new Date(p.paid_at).toLocaleTimeString('sr-RS', { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </td>
+                        <td className="px-6 py-3 text-gray-600 text-xs">{p.ad?.title || '—'}</td>
+                        <td className="px-6 py-3 text-xs">
+                          {PLAN_LABELS[p.plan] || p.plan}
+                          {p.sponsored && <span className="ml-1 text-[9px] px-1 py-0.5 bg-amber-500 text-white rounded font-bold">⭐</span>}
+                        </td>
+                        <td className="px-6 py-3 text-right font-semibold text-blue-600">
+                          {Math.round(p.amount).toLocaleString('sr-RS')} RSD
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

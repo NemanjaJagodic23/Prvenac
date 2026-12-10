@@ -1,0 +1,54 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from './context/AuthContext'
+import Home from './pages/Home'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import VerifyEmail from './pages/VerifyEmail'
+import Ads from './pages/Ads'
+import AdForm from './pages/AdForm'
+import AdPayment from './pages/AdPayment'
+import PublicAds from './pages/PublicAds'
+import AdDetail from './pages/AdDetail'
+import TermsOfService from './pages/TermsOfService'
+import PrivacyPolicy from './pages/PrivacyPolicy'
+import AdminDashboard from './pages/AdminDashboard'
+import AdminUserDetail from './pages/AdminUserDetail'
+import InstallPrompt from './components/InstallPrompt'
+
+function GuestRoute({ children }) {
+  const { user, loading } = useAuth()
+  if (loading) return null
+  return user ? <Navigate to="/dashboard" replace /> : children
+}
+
+function ProtectedRoute({ children }) {
+  const { user, loading } = useAuth()
+  if (loading) return null
+  return user ? children : <Navigate to="/login" replace />
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<PublicAds />} />
+          <Route path="/oglas/:id" element={<AdDetail />} />
+          <Route path="/uslovi-koriscenja" element={<TermsOfService />} />
+          <Route path="/politika-privatnosti" element={<PrivacyPolicy />} />
+          <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+          <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/dashboard" element={<ProtectedRoute><Home /></ProtectedRoute>} />
+          <Route path="/ads" element={<ProtectedRoute><Ads /></ProtectedRoute>} />
+          <Route path="/ads/new" element={<ProtectedRoute><AdForm /></ProtectedRoute>} />
+          <Route path="/ads/:id/edit" element={<ProtectedRoute><AdForm /></ProtectedRoute>} />
+          <Route path="/ads/:id/pay" element={<ProtectedRoute><AdPayment /></ProtectedRoute>} />
+          <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/admin/users/:id" element={<ProtectedRoute><AdminUserDetail /></ProtectedRoute>} />
+        </Routes>
+        <InstallPrompt />
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}

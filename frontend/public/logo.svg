@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Nađi salu logo">
+  <defs>
+    <linearGradient id="logoBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Plava pozadina sa zaobljenim ivicama -->
+  <rect width="512" height="512" rx="112" fill="url(#logoBg)"/>
+
+  <!-- Suptilan dekorativni krug -->
+  <circle cx="256" cy="256" r="200" fill="none" stroke="white" stroke-opacity="0.06" stroke-width="2"/>
+
+  <!-- ns monogram, centriran vertikalno -->
+  <g transform="translate(80 156)">
+    <!-- "n" — geometrijski, bold, sa zaobljenim vrhom -->
+    <path
+      d="M 0 220
+         L 0 100
+         C 0 32, 60 0, 100 0
+         C 140 0, 200 32, 200 100
+         L 200 220
+         L 140 220
+         L 140 112
+         C 140 76, 122 52, 100 52
+         C 78 52, 60 76, 60 112
+         L 60 220
+         Z"
+      fill="white"/>
+
+    <!-- "s" — flowing curve sa balansiranim donjim hook-om -->
+    <path
+      d="M 357 52
+         C 357 20, 326 0, 286 0
+         C 232 0, 213 28, 213 58
+         C 213 96, 248 112, 290 112
+         C 326 112, 353 130, 353 162
+         C 353 200, 322 220, 282 220
+         C 252 220, 226 210, 218 192"
+      stroke="white"
+      stroke-width="54"
+      stroke-linecap="round"
+      fill="none"/>
+
+    <!-- Zlatna tačka — tittle iznad n-a, kao stilizovani brand akcent -->
+    <circle cx="100" cy="-20" r="14" fill="url(#goldAccent)"/>
+  </g>
+</svg>

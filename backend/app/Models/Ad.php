@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Models;
+
+use App\Observers\AdObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[ObservedBy([AdObserver::class])]
+class Ad extends Model
+{
+    protected $fillable = [
+        'user_id', 'type', 'status', 'rejection_reason', 'moderated_at', 'moderated_by',
+        'title', 'content', 'paid_until', 'sponsored_until',
+        'location', 'address', 'latitude', 'longitude',
+        'capacity', 'min_guests', 'event_types', 'amenities',
+        'contact_name', 'contact_phone', 'contact_email',
+    ];
+
+    public const TYPES = [
+        'venue' => 'Sala',
+        'band'  => 'Bend',
+    ];
+
+    public const STATUS_PENDING  = 'pending';
+    public const STATUS_APPROVED = 'approved';
+    public const STATUS_REJECTED = 'rejected';
+
+    public const STATUSES = [
+        self::STATUS_PENDING  => 'Na čekanju',
+        self::STATUS_APPROVED => 'Odobren',
+        self::STATUS_REJECTED => 'Odbijen',
+    ];
+
+    protected $casts = [
+        'paid_until'      => 'datetime',
+        'sponsored_until' => 'datetime',
+        'moderated_at'    => 'datetime',
+        'event_types'     => 'array',
+        'amenities'       => 'array',
+        'latitude'        => 'float',
+        'longitude'       => 'float',
+    ];
+
+    public const VENUE_AMENITIES = [
+        'food'             => ['label' => 'Hrana',           'icon' => '🍽️'],
+        'drinks'           => ['label' => 'Piće',            'icon' => '🥂'],
+        'music'            => ['label' => 'Muzika / DJ',     'icon' => '🎵'],
+        'decoration'       => ['label' => 'Dekoracija',      'icon' => '🌸'],
+        'photographer'     => ['label' => 'Fotograf',        'icon' => '📸'],
+        'cake'             => ['label' => 'Torta',           'icon' => '🎂'],
+        'parking'          => ['label' => 'Parking',         'icon' => '🅿️'],
+        'valet'            => ['label' => 'Valet parking',   'icon' => '🚗'],
+        'waiters'          => ['label' => 'Konobari',        'icon' => '🧑‍🍳'],
+        'bar'              => ['label' => 'Otvoreni bar',    'icon' => '🍸'],
+        'sound_system'     => ['label' => 'Ozvučenje',       'icon' => '🔊'],
+        'lighting'         => ['label' => 'Profesionalna rasveta', 'icon' => '💡'],
+        'projector'        => ['label' => 'Projektor i platno',    'icon' => '📽️'],
+        'wifi'             => ['label' => 'WiFi',            'icon' => '📶'],
+        'airconditioning'  => ['label' => 'Klima',           'icon' => '❄️'],
+        'accommodation'    => ['label' => 'Smeštaj',         'icon' => '🏨'],
+        'garden'           => ['label' => 'Bašta',           'icon' => '🌳'],
+        'kids_animator'    => ['label' => 'Animator za decu','icon' => '🎈'],
+        'security'         => ['label' => 'Obezbeđenje',     'icon' => '🛡️'],
+    ];
+
+    public const BAND_AMENITIES = [
+        'live_vocal'         => ['label' => 'Vokal uživo',         'icon' => '🎤'],
+        'dj_set'             => ['label' => 'DJ set',              'icon' => '🎧'],
+        'mc'                 => ['label' => 'MC / Voditelj',       'icon' => '🗣️'],
+        'sound_system'       => ['label' => 'Ozvučenje',           'icon' => '🔊'],
+        'lighting'           => ['label' => 'Profesionalna rasveta','icon' => '💡'],
+        'smoke_machine'      => ['label' => 'Mašina za dim',       'icon' => '💨'],
+        'custom_playlist'    => ['label' => 'Playlista po želji',  'icon' => '🎵'],
+        'serbian_repertoire' => ['label' => 'Srpski repertoar',    'icon' => '🇷🇸'],
+        'english_repertoire' => ['label' => 'Engleski repertoar',  'icon' => '🇬🇧'],
+        'folk_traditional'   => ['label' => 'Narodna / tradicija', 'icon' => '🪗'],
+        'wedding_specialists'=> ['label' => 'Specijalisti za svadbe','icon' => '💍'],
+        'jazz_swing'         => ['label' => 'Jazz / Swing',        'icon' => '🎷'],
+        'rock_pop'           => ['label' => 'Rock / Pop',          'icon' => '🎸'],
+        'own_equipment'      => ['label' => 'Sopstvena oprema',    'icon' => '🎛️'],
+        'transport_included' => ['label' => 'Transport uključen',  'icon' => '🚐'],
+    ];
+
+    // Sve amenities kombinovane (za validaciju)
+    public const AMENITIES = self::VENUE_AMENITIES + self::BAND_AMENITIES;
+
+    public const EVENT_TYPES = [
+        'wedding'        => 'Svadba',
+        'birthday_child' => 'Dečiji rođendan',
+        'birthday_adult' => 'Privatna proslava',
+        'corporate'      => 'Korporativna proslava',
+        'baptism'        => 'Krštenje',
+        'prom'           => 'Matura',
+        'anniversary'    => 'Godišnjica',
+    ];
+
+    // Cene oglasnih paketa u dinarima (RSD)
+    public const PLANS = [
+        'monthly'     => ['label' => '1 mesec',  'price' => 1000, 'months' => 1],
+        'quarterly'   => ['label' => '3 meseca', 'price' => 2500, 'months' => 3],
+        'semi_annual' => ['label' => '6 meseci', 'price' => 4500, 'months' => 6],
+        'annual'      => ['label' => '1 godina', 'price' => 8000, 'months' => 12],
+    ];
+
+    // Promo akcija — 50% popusta do Nove godine
+    public static function promoEndsAt(): \Carbon\Carbon
+    {
+        return \Carbon\Carbon::create(\Carbon\Carbon::now()->year + 1, 1, 1, 0, 0, 0);
+    }
+
+    public static function isPromoActive(): bool
+    {
+        return \Carbon\Carbon::now()->isBefore(self::promoEndsAt());
+    }
+
+    public static function effectivePrice(string $planKey, bool $sponsored = false): int
+    {
+        $base = self::PLANS[$planKey]['price'] ?? 0;
+        if (self::isPromoActive()) {
+            $base = (int) round($base * 0.5);
+        }
+        return $sponsored ? $base * 2 : $base;
+    }
+
+    // Početni besplatni period — svi novi oglasi se aktiviraju besplatno na 6 meseci
+    public const FREE_LAUNCH_MONTHS = 6;
+
+    public static function freeLaunchEndsAt(): \Carbon\Carbon
+    {
+        // Besplatan period traje do 31. decembra 2026.
+        return \Carbon\Carbon::create(2026, 12, 31, 23, 59, 59);
+    }
+
+    public static function isFreeLaunchActive(): bool
+    {
+        return \Carbon\Carbon::now()->isBefore(self::freeLaunchEndsAt());
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function media(): HasMany
+    {
+        return $this->hasMany(AdMedia::class)->orderBy('order');
+    }
+
+    public function pricingRules(): HasMany
+    {
+        return $this->hasMany(AdPricingRule::class);
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(AdBooking::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(AdEvent::class);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->paid_until !== null && $this->paid_until->isFuture();
+    }
+
+    public function isSponsored(): bool
+    {
+        return $this->sponsored_until !== null && $this->sponsored_until->isFuture();
+    }
+}

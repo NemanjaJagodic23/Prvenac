@@ -1,0 +1,122 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import AuthLayout from '../components/AuthLayout'
+import FormField from '../components/FormField'
+import Alert from '../components/Alert'
+
+const inputClass = (hasError) =>
+  `w-full px-3 py-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
+    hasError ? 'border-red-300 bg-red-50' : 'border-gray-200 focus:border-blue-400'
+  }`
+
+export default function Register() {
+  const [form, setForm] = useState({ name: '', email: '', password: '', password_confirmation: '' })
+  const [errors, setErrors] = useState({})
+  const [loading, setLoading] = useState(false)
+  const { register } = useAuth()
+  const navigate = useNavigate()
+
+  const handleChange = (e) => {
+    const { name, value } = e.target
+    setForm((f) => ({ ...f, [name]: value }))
+    setErrors((e) => ({ ...e, [name]: null, general: null }))
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setLoading(true)
+    setErrors({})
+    try {
+      await register(form.name, form.email, form.password, form.password_confirmation)
+      navigate('/verify-email', { state: { email: form.email } })
+    } catch (err) {
+      const data = err.response?.data
+      if (err.response?.status === 422) {
+        setErrors(data.errors || {})
+      } else {
+        setErrors({ general: data?.message || 'Greška pri registraciji.' })
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AuthLayout
+      footer={
+        <>
+          Već imate nalog?{' '}
+          <Link to="/login" className="text-blue-600 hover:underline font-medium">
+            Prijavite se
+          </Link>
+        </>
+      }
+    >
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">Kreirajte nalog</h1>
+      <p className="text-sm text-gray-400 mb-6">Besplatna registracija, bez obaveza.</p>
+
+      <div className="mb-4">
+        <Alert type="error">{errors.general}</Alert>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormField label="Ime i prezime" error={errors.name?.[0]}>
+          <input
+            type="text"
+            name="name"
+            value={form.name}
+            onChange={handleChange}
+            autoComplete="name"
+            required
+            className={inputClass(errors.name)}
+          />
+        </FormField>
+
+        <FormField label="Email adresa" error={errors.email?.[0]}>
+          <input
+            type="email"
+            name="email"
+            value={form.email}
+            onChange={handleChange}
+            autoComplete="email"
+            required
+            className={inputClass(errors.email)}
+          />
+        </FormField>
+
+        <FormField label="Lozinka" hint="Minimalno 8 karaktera." error={errors.password?.[0]}>
+          <input
+            type="password"
+            name="password"
+            value={form.password}
+            onChange={handleChange}
+            autoComplete="new-password"
+            required
+            className={inputClass(errors.password)}
+          />
+        </FormField>
+
+        <FormField label="Potvrda lozinke">
+          <input
+            type="password"
+            name="password_confirmation"
+            value={form.password_confirmation}
+            onChange={handleChange}
+            autoComplete="new-password"
+            required
+            className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-400 transition-colors"
+          />
+        </FormField>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors mt-2"
+        >
+          {loading ? 'Registracija u toku...' : 'Registruj se'}
+        </button>
+      </form>
+    </AuthLayout>
+  )
+}

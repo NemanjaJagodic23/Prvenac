@@ -1,0 +1,185 @@
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import api from '../api/axios'
+import Navbar from '../components/Navbar'
+import Layout from '../components/Layout'
+
+export default function Ads() {
+  const [ads, setAds] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [deleting, setDeleting] = useState(null)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    api.get('/api/ads')
+      .then((res) => setAds(res.data.ads))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const handleDelete = async (id) => {
+    if (!confirm('Obrisati oglas?')) return
+    setDeleting(id)
+    try {
+      await api.delete(`/api/ads/${id}`)
+      setAds((prev) => prev.filter((a) => a.id !== id))
+    } finally {
+      setDeleting(null)
+    }
+  }
+
+  return (
+    <Layout>
+      <div className="max-w-3xl mx-auto px-6">
+        <Navbar
+          title="Početna"
+          backTo="/dashboard"
+          actions={
+            <button
+              onClick={() => navigate('/ads/new')}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+            >
+              + Novi oglas
+            </button>
+          }
+        />
+
+        <h1 className="text-xl font-bold text-gray-900 mb-5">Moji oglasi</h1>
+
+        {loading && (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-white rounded-2xl border border-gray-100 h-24 animate-pulse" />
+            ))}
+          </div>
+        )}
+
+        {!loading && ads.length === 0 && (
+          <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+            <p className="text-gray-500 text-sm mb-1">Nemate postavljenih oglasa.</p>
+            <p className="text-gray-400 text-xs mb-6">Kreirajte oglas i privucite klijente.</p>
+            <button
+              onClick={() => navigate('/ads/new')}
+              className="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+            >
+              Postavi prvi oglas
+            </button>
+          </div>
+        )}
+
+        <div className="space-y-3 pb-10">
+          {ads.map((ad) => (
+            <div
+              key={ad.id}
+              className={`bg-white rounded-2xl border shadow-sm p-5 ${
+                ad.status === 'rejected' ? 'border-red-200 ring-1 ring-red-100'
+                  : ad.status === 'pending' ? 'border-yellow-200 ring-1 ring-yellow-100'
+                  : ad.is_sponsored ? 'border-amber-300 ring-1 ring-amber-200'
+                  : ad.is_active ? 'border-gray-100' : 'border-orange-100'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-2 flex-wrap">
+                    {ad.status === 'pending' && (
+                      <span className="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold bg-yellow-100 text-yellow-800">
+                        ⏳ Čeka odobrenje
+                      </span>
+                    )}
+                    {ad.status === 'rejected' && (
+                      <span className="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold bg-red-100 text-red-700">
+                        ✕ Odbijen
+                      </span>
+                    )}
+                    {ad.status === 'approved' && (
+                      <span className={`shrink-0 text-xs px-2 py-0.5 rounded-full font-medium ${
+                        ad.is_active
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-orange-50 text-orange-600'
+                      }`}>
+                        {ad.is_active ? 'Aktivan' : 'Neaktivan'}
+                      </span>
+                    )}
+                    {ad.is_sponsored && (
+                      <span className="shrink-0 text-xs px-2 py-0.5 rounded-full font-bold bg-amber-500 text-white uppercase tracking-wide">
+                        ⭐ Sponzorisan
+                      </span>
+                    )}
+                    {ad.paid_until && ad.status === 'approved' && (
+                      <span className="text-xs text-gray-400">
+                        {ad.is_active ? 'do' : 'istekao'}{' '}
+                        {new Date(ad.paid_until).toLocaleDateString('sr-RS')}
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="font-semibold text-gray-900 truncate">{ad.title}</h2>
+                  <p className="text-gray-500 text-sm mt-1 line-clamp-2">{ad.content}</p>
+                  {ad.status === 'rejected' && ad.rejection_reason && (
+                    <div className="mt-3 p-3 bg-red-50 border border-red-100 rounded-lg">
+                      <p className="text-xs font-semibold text-red-700 mb-1">Razlog odbijanja:</p>
+                      <p className="text-xs text-red-600">{ad.rejection_reason}</p>
+                      <p className="text-xs text-red-500 mt-2">Izmenite oglas i biće ponovo poslat na proveru.</p>
+                    </div>
+                  )}
+                  {ad.status === 'pending' && (
+                    <p className="text-xs text-yellow-700 mt-2">
+                      Oglas neće biti vidljiv javno dok ga administrator ne odobri.
+                    </p>
+                  )}
+
+                  {ad.status === 'approved' && (
+                    <div className="mt-3 flex items-center gap-3 flex-wrap">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 border border-blue-100 rounded-lg">
+                        <span className="text-blue-500">👁</span>
+                        <span className="text-xs font-bold text-blue-700">{ad.views_30d ?? 0}</span>
+                        <span className="text-[10px] text-blue-500">pregleda</span>
+                      </div>
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-100 rounded-lg">
+                        <span className="text-emerald-500">📞</span>
+                        <span className="text-xs font-bold text-emerald-700">{ad.phone_30d ?? 0}</span>
+                        <span className="text-[10px] text-emerald-500">poziva</span>
+                      </div>
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-purple-50 border border-purple-100 rounded-lg">
+                        <span className="text-purple-500">✉️</span>
+                        <span className="text-xs font-bold text-purple-700">{ad.email_30d ?? 0}</span>
+                        <span className="text-[10px] text-purple-500">emailova</span>
+                      </div>
+                      <span className="text-[10px] text-gray-400">poslednjih 30 dana</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1.5 shrink-0">
+                  <button
+                    onClick={() => navigate(`/ads/${ad.id}/pay`)}
+                    disabled={ad.status !== 'approved'}
+                    title={ad.status !== 'approved' ? 'Plaćanje moguće tek nakon odobrenja' : ''}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                      ad.is_active
+                        ? 'border border-blue-200 text-blue-600 hover:bg-blue-50'
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                    }`}
+                  >
+                    {ad.is_active ? 'Produži' : 'Aktiviraj'}
+                  </button>
+                  <button
+                    onClick={() => navigate(`/ads/${ad.id}/edit`)}
+                    className="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
+                  >
+                    Izmeni
+                  </button>
+                  <button
+                    onClick={() => handleDelete(ad.id)}
+                    disabled={deleting === ad.id}
+                    className="px-3 py-1.5 text-xs font-medium border border-red-100 rounded-lg text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors"
+                  >
+                    {deleting === ad.id ? '...' : 'Obriši'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Layout>
+  )
+}

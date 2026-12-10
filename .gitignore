@@ -1,0 +1,16 @@
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Claude Code lična podešavanja
+.claude/settings.local.json
+
+# Env fajlovi (lozinke, ključevi)
+.env
+.env.*
+!.env.example
+
+# Logovi
+*.log
