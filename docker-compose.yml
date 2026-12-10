@@ -15,6 +15,48 @@ services:
       db:
         condition: service_healthy
 
+  # Obrađuje red poslova (slanje mejlova) — posle izmene PHP koda: docker compose restart queue
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel_queue
+    restart: unless-stopped
+    working_dir: /var/www
+    entrypoint: ["php", "artisan"]
+    command: ["queue:work", "--tries=3", "--sleep=1", "--timeout=60"]
+    volumes:
+      - ./backend:/var/www
+      - ./php/local.ini:/usr/local/etc/php/conf.d/local.ini
+    networks:
+      - laravel
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+
+  # Pokreće zakazane zadatke (routes/console.php), npr. sanctum:prune-expired
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel_scheduler
+    restart: unless-stopped
+    working_dir: /var/www
+    entrypoint: ["php", "artisan"]
+    command: ["schedule:work"]
+    volumes:
+      - ./backend:/var/www
+      - ./php/local.ini:/usr/local/etc/php/conf.d/local.ini
+    networks:
+      - laravel
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+
   nginx:
     image: nginx:1.25-alpine
     container_name: laravel_nginx

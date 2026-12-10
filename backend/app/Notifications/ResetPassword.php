@@ -3,10 +3,15 @@
 namespace App\Notifications;
 
 use Illuminate\Auth\Notifications\ResetPassword as BaseResetPassword;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 
-class ResetPassword extends BaseResetPassword
+// Šalje se kroz red (queue worker), da HTTP odgovor ne čeka SMTP
+class ResetPassword extends BaseResetPassword implements ShouldQueue
 {
+    use Queueable;
+
     public function toMail($notifiable): MailMessage
     {
         // Link vodi na frontend stranicu za unos nove lozinke

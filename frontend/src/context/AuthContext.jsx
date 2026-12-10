@@ -26,12 +26,13 @@ export function AuthProvider({ children }) {
     return res.data
   }
 
-  const register = async (name, email, password, passwordConfirmation) => {
+  const register = async (name, email, password, passwordConfirmation, terms) => {
     const res = await api.post('/api/register', {
       name,
       email,
       password,
       password_confirmation: passwordConfirmation,
+      terms,
     })
     return res.data
   }

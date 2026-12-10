@@ -37,7 +37,11 @@ api.interceptors.response.use(
     // (inače bi se gubila poruka greške na login formi)
     if (error.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      // Provera sesije pri učitavanju (/api/user): istekao token samo odjavljuje —
+      // javne strane ostaju gde jesu, zaštićene same šalju na /login
+      if (!url.endsWith('/api/user')) {
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }

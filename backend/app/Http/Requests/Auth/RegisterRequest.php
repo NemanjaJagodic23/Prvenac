@@ -18,6 +18,7 @@ class RegisterRequest extends FormRequest
             'name'     => ['required', 'string', 'max:255'],
             'email'    => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Password::min(8)],
+            'terms'    => ['accepted'],
         ];
     }
 
@@ -32,6 +33,7 @@ class RegisterRequest extends FormRequest
             'password.required'  => 'Lozinka je obavezna.',
             'password.confirmed' => 'Potvrda lozinke se ne poklapa.',
             'password.min'       => 'Lozinka mora imati najmanje 8 karaktera.',
+            'terms.accepted'     => 'Morate prihvatiti Uslove korišćenja i Politiku privatnosti.',
         ];
     }
 }

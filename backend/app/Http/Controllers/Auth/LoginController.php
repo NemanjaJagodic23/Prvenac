@@ -25,7 +25,11 @@ class LoginController extends Controller
             ], 403);
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $token = $user->createToken(
+            'auth_token',
+            ['*'],
+            now()->addMinutes(config('sanctum.expiration')),
+        )->plainTextToken;
 
         return response()->json([
             'message' => 'Uspešna prijava.',

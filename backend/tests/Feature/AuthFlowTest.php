@@ -22,6 +22,7 @@ class AuthFlowTest extends TestCase
             'email'                 => 'pera@example.com',
             'password'              => 'lozinka123',
             'password_confirmation' => 'lozinka123',
+            'terms'                 => true,
         ])->assertCreated();
 
         $user = User::where('email', 'pera@example.com')->firstOrFail();
@@ -37,6 +38,7 @@ class AuthFlowTest extends TestCase
             'email'                 => 'haker@example.com',
             'password'              => 'lozinka123',
             'password_confirmation' => 'lozinka123',
+            'terms'                 => true,
             'is_admin'              => true,
         ])->assertCreated();
 
@@ -52,7 +54,72 @@ class AuthFlowTest extends TestCase
             'email'                 => 'postoji@example.com',
             'password'              => 'lozinka123',
             'password_confirmation' => 'lozinka123',
+            'terms'                 => true,
         ])->assertStatus(422)->assertJsonValidationErrors('email');
+    }
+
+    public function test_registration_requires_accepting_terms(): void
+    {
+        Notification::fake();
+
+        foreach ([[], ['terms' => false], ['terms' => '0']] as $extra) {
+            $this->postJson('/api/register', [
+                'name'                  => 'Bez Uslova',
+                'email'                 => 'bezuslova@example.com',
+                'password'              => 'lozinka123',
+                'password_confirmation' => 'lozinka123',
+            ] + $extra)->assertStatus(422)->assertJsonValidationErrors('terms');
+        }
+
+        $this->assertDatabaseMissing('users', ['email' => 'bezuslova@example.com']);
+        Notification::assertNothingSent();
+    }
+
+    public function test_registration_stores_terms_acceptance_time(): void
+    {
+        Notification::fake();
+
+        $this->postJson('/api/register', [
+            'name'                  => 'Sa Uslovima',
+            'email'                 => 'uslovi@example.com',
+            'password'              => 'lozinka123',
+            'password_confirmation' => 'lozinka123',
+            'terms'                 => true,
+        ])->assertCreated();
+
+        $this->assertNotNull(User::where('email', 'uslovi@example.com')->first()->terms_accepted_at);
+    }
+
+    public function test_verification_email_is_queued_and_in_serbian(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->unverified()->create(['name' => 'Mika']);
+        $user->sendEmailVerificationNotification();
+
+        Notification::assertSentTo($user, VerifyEmail::class, function ($notification) use ($user) {
+            $this->assertInstanceOf(\Illuminate\Contracts\Queue\ShouldQueue::class, $notification);
+
+            $html = (string) $notification->toMail($user)->render();
+            $this->assertStringNotContainsString("having trouble", $html);
+            $this->assertStringContainsString('kopirajte link', $html);
+            $this->assertStringContainsString('Nađi salu', $html);
+            return true;
+        });
+    }
+
+    public function test_api_tokens_expire(): void
+    {
+        $this->assertSame(60 * 24 * 30, config('sanctum.expiration'));
+
+        $user = User::factory()->create();
+        $token = $user->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/user')->assertOk();
+
+        $this->travel(31)->days();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/user')->assertUnauthorized();
     }
 
     public function test_unverified_user_cannot_log_in(): void

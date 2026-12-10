@@ -40,6 +40,7 @@ class AuthSecurityTest extends TestCase
             'email'                 => 'novi@example.com',
             'password'              => '123',
             'password_confirmation' => '456',
+            'terms'                 => true,
         ])->assertStatus(422)->json('errors.password');
 
         $this->assertCount(2, $errors);

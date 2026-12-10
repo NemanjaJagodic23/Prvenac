@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -16,18 +16,23 @@ import PrivacyPolicy from './pages/PrivacyPolicy'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminUserDetail from './pages/AdminUserDetail'
 import NotFound from './pages/NotFound'
+import { safeRedirect } from './utils/redirect'
 import InstallPrompt from './components/InstallPrompt'
 
 function GuestRoute({ children }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return null
-  return user ? <Navigate to="/dashboard" replace /> : children
+  return user ? <Navigate to={safeRedirect(location.state?.from)} replace /> : children
 }
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return null
-  return user ? children : <Navigate to="/login" replace />
+  // Zapamti traženu stranu da se posle prijave vratimo na nju
+  const from = location.pathname + location.search + location.hash
+  return user ? children : <Navigate to="/login" replace state={{ from }} />
 }
 
 export default function App() {

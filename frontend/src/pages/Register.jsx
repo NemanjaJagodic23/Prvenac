@@ -11,15 +11,15 @@ const inputClass = (hasError) =>
   }`
 
 export default function Register() {
-  const [form, setForm] = useState({ name: '', email: '', password: '', password_confirmation: '' })
+  const [form, setForm] = useState({ name: '', email: '', password: '', password_confirmation: '', terms: false })
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
   const { register } = useAuth()
   const navigate = useNavigate()
 
   const handleChange = (e) => {
-    const { name, value } = e.target
-    setForm((f) => ({ ...f, [name]: value }))
+    const { name, value, type, checked } = e.target
+    setForm((f) => ({ ...f, [name]: type === 'checkbox' ? checked : value }))
     setErrors((e) => ({ ...e, [name]: null, general: null }))
   }
 
@@ -29,10 +29,14 @@ export default function Register() {
       setErrors({ password_confirmation: ['Potvrda lozinke se ne poklapa.'] })
       return
     }
+    if (!form.terms) {
+      setErrors({ terms: ['Morate prihvatiti Uslove korišćenja i Politiku privatnosti.'] })
+      return
+    }
     setLoading(true)
     setErrors({})
     try {
-      await register(form.name, form.email, form.password, form.password_confirmation)
+      await register(form.name, form.email, form.password, form.password_confirmation, form.terms)
       navigate('/verify-email', { state: { email: form.email } })
     } catch (err) {
       const data = err.response?.data
@@ -113,6 +117,25 @@ export default function Register() {
             minLength={8}
             className={inputClass(errors.password_confirmation)}
           />
+        </FormField>
+
+        <FormField error={errors.terms}>
+          <label className="flex items-start gap-2.5 text-sm text-gray-600 cursor-pointer">
+            <input
+              type="checkbox"
+              name="terms"
+              checked={form.terms}
+              onChange={handleChange}
+              required
+              className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>
+              Prihvatam{' '}
+              <Link to="/uslovi-koriscenja" target="_blank" className="text-blue-600 hover:underline">Uslove korišćenja</Link>
+              {' '}i{' '}
+              <Link to="/politika-privatnosti" target="_blank" className="text-blue-600 hover:underline">Politiku privatnosti</Link>
+            </span>
+          </label>
         </FormField>
 
         <button

@@ -18,6 +18,9 @@ class RegisterController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
+        // Vreme prihvatanja Uslova korišćenja i Politike privatnosti
+        $user->forceFill(['terms_accepted_at' => now()])->save();
+
         event(new Registered($user));
 
         return response()->json([

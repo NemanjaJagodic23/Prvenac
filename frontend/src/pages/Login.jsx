@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { safeRedirect } from '../utils/redirect'
 import { useAuth } from '../context/AuthContext'
 import AuthLayout from '../components/AuthLayout'
 import FormField from '../components/FormField'
@@ -17,6 +18,7 @@ export default function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const location = useLocation()
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -30,7 +32,7 @@ export default function Login() {
     setErrors({})
     try {
       await login(form.email, form.password)
-      navigate('/dashboard')
+      navigate(safeRedirect(location.state?.from), { replace: true })
     } catch (err) {
       const data = err.response?.data
       if (err.response?.status === 422) {
