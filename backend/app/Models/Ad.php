@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Observers\AdObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -188,5 +189,52 @@ class Ad extends Model
     public function isSponsored(): bool
     {
         return $this->sponsored_until !== null && $this->sponsored_until->isFuture();
+    }
+
+    /**
+     * Jedini uslov javne vidljivosti — koriste ga javna lista, mapa, javna strana oglasa
+     * i admin statistika: odobren, plaćen (paid_until u budućnosti) i vlasnik nije blokiran.
+     */
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query
+            ->where('ads.status', self::STATUS_APPROVED)
+            ->where('ads.paid_until', '>', now())
+            ->whereHas('user', fn (Builder $q) => $q->whereNull('blocked_at'));
+    }
+
+    // Sponzorisan se računa samo ako je oglas i javno vidljiv
+    public function scopePubliclySponsored(Builder $query): Builder
+    {
+        return $query->publiclyVisible()->where('ads.sponsored_until', '>', now());
+    }
+
+    /**
+     * Vraća odobren oglas na moderaciju posle izmene sadržaja. Dok ga administrator
+     * ponovo ne odobri, oglas nije javan (javno se ne prikazuje ni stara verzija).
+     * Vraća true ako je status promenjen.
+     */
+    public function sendBackToModeration(): bool
+    {
+        if ($this->status !== self::STATUS_APPROVED) {
+            return false;
+        }
+
+        $this->forceFill([
+            'status'           => self::STATUS_PENDING,
+            'rejection_reason' => null,
+            'moderated_at'     => null,
+            'moderated_by'     => null,
+        ])->save();
+
+        return true;
+    }
+
+    public function isPubliclyVisible(): bool
+    {
+        return $this->status === self::STATUS_APPROVED
+            && $this->isActive()
+            && $this->user !== null
+            && !$this->user->isBlocked();
     }
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import api from '../api/axios'
 import Navbar from '../components/Navbar'
 import Layout from '../components/Layout'
@@ -9,6 +9,8 @@ export default function Ads() {
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(null)
   const navigate = useNavigate()
+  // Poruka posle čuvanja izmene (npr. "izmene čekaju odobrenje administratora")
+  const flash = useLocation().state?.flash
 
   useEffect(() => {
     api.get('/api/ads')
@@ -44,6 +46,12 @@ export default function Ads() {
         />
 
         <h1 className="text-xl font-bold text-gray-900 mb-5">Moji oglasi</h1>
+
+        {flash && (
+          <div className="mb-5 p-3 bg-yellow-50 border border-yellow-100 rounded-xl text-yellow-800 text-sm">
+            {flash}
+          </div>
+        )}
 
         {loading && (
           <div className="space-y-3">

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import Pagination from '../components/Pagination'
 import DatePicker from '../components/DatePicker'
 import Logo from '../components/Logo'
+import { pluralSr, countAds } from '../utils/plural'
 
 const EVENT_LABELS = {
   wedding:        'Svadba',
@@ -100,10 +101,13 @@ export default function AdminDashboard() {
   const [rejectingId,   setRejectingId]   = useState(null)
   const [rejectReason,  setRejectReason]  = useState('')
 
-  // Učitaj gradove jednom (za ads filter)
+  // Učitaj gradove jednom (za ads filter) — samo gradovi koji imaju oglase, abecedno,
+  // umesto svih gradova Srbije (predugačak padajući meni)
   useEffect(() => {
     if (!user?.is_admin) return
-    api.get('/api/cities').then(res => setAdminCities(res.data.cities || []))
+    api.get('/api/admin/by-city').then(res => setAdminCities(
+      (res.data.cities || []).map(c => c.city).sort((a, b) => a.localeCompare(b, 'sr-Latn'))
+    ))
   }, [user])
 
   // Debounce search — pomera unos u "applied" filter posle 400ms
@@ -500,7 +504,9 @@ export default function AdminDashboard() {
                 return (
                   <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
                     <h3 className="text-base font-bold text-gray-900 mb-1">Oglasi po gradovima</h3>
-                    <p className="text-xs text-gray-400 mb-4">{totalCities} oglasa u {data.cities.length} gradova</p>
+                    <p className="text-xs text-gray-400 mb-4">
+                      {countAds(totalCities)} u {data.cities.length} {pluralSr(data.cities.length, ['gradu', 'grada', 'gradova'])}
+                    </p>
                     <div className="space-y-2">
                       {data.cities.slice(0, 10).map(c => {
                         const pct = (c.count / maxCity) * 100
@@ -670,6 +676,18 @@ export default function AdminDashboard() {
                         )}
                         {a.status === 'rejected' && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-red-100 text-red-700">✕ ODBIJEN</span>
+                        )}
+                        {a.is_paid ? (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-blue-50 text-blue-700">
+                            💳 Plaćen do {new Date(a.paid_until).toLocaleDateString('sr-Latn-RS')}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-gray-100 text-gray-500">Nije plaćen</span>
+                        )}
+                        {a.is_sponsored && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500 text-white">
+                            ⭐ Sponzorisan do {new Date(a.sponsored_until).toLocaleDateString('sr-Latn-RS')}
+                          </span>
                         )}
                         <span className="text-[11px] text-gray-400">
                           {new Date(a.created_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -917,6 +935,7 @@ export default function AdminDashboard() {
                     <td className="px-4 py-3 text-gray-800">
                       {u.name}
                       {u.is_admin && <span className="ml-2 text-[9px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-bold">ADMIN</span>}
+                      {u.is_blocked && <span className="ml-2 text-[9px] px-1.5 py-0.5 bg-red-600 text-white rounded font-bold">BLOKIRAN</span>}
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs">{u.email}</td>
                     <td className="px-4 py-3 text-right">{u.ads_count}</td>
@@ -967,7 +986,7 @@ export default function AdminDashboard() {
                 onChange={e => setAdsFilters(f => ({ ...f, status: e.target.value }))}
                 className={inputCls}
               >
-                <option value="">Sve statusi</option>
+                <option value="">Svi statusi</option>
                 <option value="active">Aktivni</option>
                 <option value="inactive">Neaktivni</option>
                 <option value="sponsored">⭐ Sponzorisani</option>
@@ -976,7 +995,7 @@ export default function AdminDashboard() {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  <th className="px-4 py-3">Sala</th>
+                  <th className="px-4 py-3">Oglas</th>
                   <th className="px-4 py-3">Vlasnik</th>
                   <th className="px-4 py-3">Grad</th>
                   <th className="px-4 py-3">Status</th>
@@ -1072,7 +1091,7 @@ export default function AdminDashboard() {
                 <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                   <th className="px-4 py-3">Datum</th>
                   <th className="px-4 py-3">Korisnik</th>
-                  <th className="px-4 py-3">Sala</th>
+                  <th className="px-4 py-3">Oglas</th>
                   <th className="px-4 py-3">Paket</th>
                   <th className="px-4 py-3 text-right">Iznos</th>
                 </tr>

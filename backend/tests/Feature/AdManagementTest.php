@@ -134,6 +134,47 @@ class AdManagementTest extends TestCase
         $this->assertNull($ad->moderated_at);
     }
 
+    public function test_editing_approved_ad_sends_it_back_to_moderation_and_hides_it(): void
+    {
+        $ad = $this->makeAd($this->user);
+        $this->getJson("/api/ads/{$ad->id}/public")->assertOk();
+
+        $this->actingAs($this->user)->putJson("/api/ads/{$ad->id}", $this->validPayload(['title' => 'Novi naslov']))
+            ->assertOk()
+            ->assertJsonPath('requires_moderation', true)
+            ->assertJsonPath('ad.status', Ad::STATUS_PENDING);
+
+        $this->assertSame(Ad::STATUS_PENDING, $ad->fresh()->status);
+        $this->getJson("/api/ads/{$ad->id}/public")->assertNotFound();
+        $this->assertSame([], collect($this->getJson('/api/ads/active')->json('ads'))->pluck('id')->all());
+    }
+
+    public function test_saving_approved_ad_without_changes_keeps_it_approved(): void
+    {
+        $ad = $this->makeAd($this->user);
+        $ad->pricingRules()->create(['label' => 'Standardno', 'price' => 1500, 'price_type' => 'flat']);
+
+        $this->actingAs($this->user)->putJson("/api/ads/{$ad->id}", [
+            'type'          => 'venue',
+            'title'         => 'Test sala',
+            'content'       => 'Opis sale',
+            'location'      => 'Beograd',
+            'capacity'      => 200,
+            'pricing_rules' => [['label' => 'Standardno', 'price' => 1500, 'price_type' => 'flat']],
+        ])->assertOk()->assertJsonPath('requires_moderation', false);
+
+        $this->assertSame(Ad::STATUS_APPROVED, $ad->fresh()->status);
+    }
+
+    public function test_changing_only_booked_dates_does_not_require_moderation(): void
+    {
+        $ad = $this->makeAd($this->user);
+
+        $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/bookings", ['date' => '2027-03-14'])->assertOk();
+
+        $this->assertSame(Ad::STATUS_APPROVED, $ad->fresh()->status);
+    }
+
     public function test_deleting_ad_removes_its_files(): void
     {
         Storage::fake('public');

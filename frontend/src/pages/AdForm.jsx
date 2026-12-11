@@ -121,6 +121,9 @@ export default function AdForm() {
   const [media, setMedia] = useState([])
   const [pendingMedia, setPendingMedia] = useState([])
   const [pendingBookings, setPendingBookings] = useState([])
+  // Status moderacije oglasa koji se menja (samo izmena) i da li je izmena slika već poslala oglas na odobrenje
+  const [adStatus, setAdStatus] = useState(null)
+  const [movedToModeration, setMovedToModeration] = useState(false)
   const [errors, setErrors] = useState(uploadErrors.length
     ? { general: 'Oglas je sačuvan, ali neki fajlovi nisu otpremljeni — razlozi su navedeni ispod.' }
     : {})
@@ -133,11 +136,20 @@ export default function AdForm() {
   const [serverPricingErrors, setServerPricingErrors] = useState([])
   const isBand = form.type === 'band'
 
+  // Dodavanje/brisanje slike na odobrenom oglasu odmah ga vraća na odobrenje (isto radi i server)
+  const markMediaChanged = () => {
+    if (isEdit && adStatus === 'approved') {
+      setAdStatus('pending')
+      setMovedToModeration(true)
+    }
+  }
+
   useEffect(() => {
     if (!isEdit) return
     api.get(`/api/ads/${id}`)
       .then((res) => {
         const ad = res.data.ad
+        setAdStatus(ad.status)
         setForm({
           type:          ad.type || 'venue',
           title:         ad.title || '',
@@ -281,8 +293,12 @@ export default function AdForm() {
       }
 
       let newAdId = id
+      let moderationMessage = null
       if (isEdit) {
-        await api.put(`/api/ads/${id}`, payload)
+        const res = await api.put(`/api/ads/${id}`, payload)
+        moderationMessage = res.data.requires_moderation || movedToModeration
+          ? 'Izmene su sačuvane i čekaju odobrenje administratora. Do tada oglas nije javno vidljiv.'
+          : null
       } else {
         const res = await api.post('/api/ads', payload)
         newAdId = res.data.ad?.id
@@ -339,7 +355,7 @@ export default function AdForm() {
         return
       }
 
-      navigate('/ads')
+      navigate('/ads', moderationMessage ? { state: { flash: moderationMessage } } : undefined)
     } catch (err) {
       if (err.response?.status === 422) {
         const all = err.response.data.errors || {}
@@ -471,6 +487,19 @@ export default function AdForm() {
             </p>
           )}
         </div>
+
+        {isEdit && adStatus === 'approved' && (
+          <div className="mb-6 p-3 bg-amber-50 border border-amber-100 rounded-xl text-amber-800 text-xs leading-relaxed">
+            <strong>Oglas je odobren i javno vidljiv.</strong> Izmena sadržaja (naziv, opis, slike, video, kontakt, cene…)
+            šalje oglas na ponovno odobrenje — dok ga administrator ne odobri, oglas neće biti javno vidljiv.
+            Zauzete datume možete menjati bez odobrenja.
+          </div>
+        )}
+        {isEdit && adStatus === 'pending' && (
+          <div className="mb-6 p-3 bg-yellow-50 border border-yellow-100 rounded-xl text-yellow-800 text-xs">
+            Oglas čeka odobrenje administratora i do tada nije javno vidljiv.
+          </div>
+        )}
 
         {/* Wizard step indicator (create) ili tabs (edit) */}
         {!isEdit ? (
@@ -766,8 +795,8 @@ export default function AdForm() {
                 media={media}
                 pending={pendingMedia}
                 setPending={setPendingMedia}
-                onUploaded={m => setMedia(prev => [...prev, m])}
-                onDeleted={mediaId => setMedia(prev => prev.filter(m => m.id !== mediaId))}
+                onUploaded={m => { setMedia(prev => [...prev, m]); markMediaChanged() }}
+                onDeleted={mediaId => { setMedia(prev => prev.filter(m => m.id !== mediaId)); markMediaChanged() }}
               />
             </div>
           )}

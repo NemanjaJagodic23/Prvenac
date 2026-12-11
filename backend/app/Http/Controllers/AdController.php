@@ -111,19 +111,65 @@ class AdController extends Controller
         $data = self::normalizeForType($data, $data['type'] ?? $ad->type);
         self::validatePricingRuleRanges($rules, $data);
 
-        // Ako je oglas bio odbijen, izmena ga vraća na ponovno razmatranje
+        // Da li se javni sadržaj zaista menja? Čuvanje bez izmena ne šalje oglas na moderaciju.
+        $ad->fill($data);
+        $contentChanged = $ad->isDirty()
+            || self::pricingRulesSignature($ad->pricingRules) !== self::pricingRulesSignature($rules);
+
+        // Odbijen oglas se posle izmene vraća na ponovno razmatranje
         if ($ad->status === Ad::STATUS_REJECTED) {
-            $data['status']           = Ad::STATUS_PENDING;
-            $data['rejection_reason'] = null;
-            $data['moderated_at']     = null;
-            $data['moderated_by']     = null;
+            $ad->forceFill([
+                'status'           => Ad::STATUS_PENDING,
+                'rejection_reason' => null,
+                'moderated_at'     => null,
+                'moderated_by'     => null,
+            ]);
         }
 
-        $ad->update($data);
-
+        $ad->save();
         $this->syncPricingRules($ad, $rules);
 
-        return response()->json(['ad' => $this->formatAd($ad->load(['media', 'pricingRules']))]);
+        // Odobren oglas posle izmene sadržaja ponovo čeka odobrenje i nije javan do tada
+        $sentToModeration = $contentChanged && $ad->sendBackToModeration();
+
+        return response()->json([
+            'ad'                  => $this->formatAd($ad->load(['media', 'pricingRules'])),
+            'requires_moderation' => $sentToModeration,
+            'message'             => $sentToModeration
+                ? 'Izmene su sačuvane i čekaju odobrenje administratora. Do tada oglas nije javno vidljiv.'
+                : 'Izmene su sačuvane.',
+        ]);
+    }
+
+    // Uporediv oblik pravila cena (isti format kao syncPricingRules upisuje), za otkrivanje izmena
+    private static function pricingRulesSignature(iterable $rules): array
+    {
+        $date = fn ($v) => $v ? \Carbon\Carbon::parse($v)->toDateString() : null;
+        $int  = fn ($v) => ($v === null || $v === '') ? null : (int) $v;
+
+        $out = [];
+        foreach ($rules as $r) {
+            $r = $r instanceof \Illuminate\Database\Eloquent\Model ? $r->toArray() : (array) $r;
+            $days = $r['days_of_week'] ?? null;
+            $days = is_array($days) && $days
+                ? array_values(array_filter(array_map('intval', $days), fn ($d) => $d >= 0 && $d <= 6))
+                : null;
+            if ($days) sort($days);
+
+            $out[] = [
+                'label'        => ($r['label'] ?? null) ?: null,
+                'days_of_week' => $days ?: null,
+                'date_from'    => $date($r['date_from'] ?? null),
+                'date_to'      => $date($r['date_to'] ?? null),
+                'guest_min'    => $int($r['guest_min'] ?? null),
+                'guest_max'    => $int($r['guest_max'] ?? null),
+                'price_type'   => $r['price_type'] ?? 'flat',
+                'price'        => (float) ($r['price'] ?? 0),
+                'is_promotion' => !empty($r['is_promotion']),
+            ];
+        }
+
+        return $out;
     }
 
     public function destroy(Request $request, Ad $ad)
@@ -243,7 +289,13 @@ class AdController extends Controller
             'order' => $ad->media()->count(),
         ]);
 
-        return response()->json(['media' => $media->append('url')], 201);
+        // Nova slika/video na odobrenom oglasu traži ponovno odobrenje
+        $sentToModeration = $ad->sendBackToModeration();
+
+        return response()->json([
+            'media'               => $media->append('url'),
+            'requires_moderation' => $sentToModeration,
+        ], 201);
     }
 
     // DELETE /ads/{ad}/media/{media}
@@ -262,7 +314,15 @@ class AdController extends Controller
         Storage::disk('public')->delete($media->path);
         $media->delete();
 
-        return response()->json(['message' => 'Fajl je obrisan.']);
+        // Uklanjanje slike/videa menja javni sadržaj — oglas ponovo ide na odobrenje
+        $sentToModeration = $ad->sendBackToModeration();
+
+        return response()->json([
+            'message'             => $sentToModeration
+                ? 'Fajl je obrisan. Oglas čeka ponovno odobrenje administratora.'
+                : 'Fajl je obrisan.',
+            'requires_moderation' => $sentToModeration,
+        ]);
     }
 
     // GET /ads/{ad}/calendar?month=2026-04
@@ -487,9 +547,7 @@ class AdController extends Controller
      */
     private function filteredPublicAds(array $f): \Illuminate\Support\Collection
     {
-        $query = Ad::with('pricingRules')
-            ->where('status', Ad::STATUS_APPROVED)
-            ->where('paid_until', '>', now());
+        $query = Ad::with('pricingRules')->publiclyVisible();
 
         // Filter po datumu — isključi sale koje su zauzete tog datuma
         if ($f['date']) {

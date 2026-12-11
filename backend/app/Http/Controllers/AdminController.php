@@ -6,6 +6,8 @@ use App\Models\Ad;
 use App\Models\AdEvent;
 use App\Models\Payment;
 use App\Models\User;
+use App\Notifications\AdApproved;
+use App\Notifications\AdRejected;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -19,8 +21,9 @@ class AdminController extends Controller
             'users_count'         => User::count(),
             'admins_count'        => User::where('is_admin', true)->count(),
             'ads_count'           => Ad::count(),
-            'active_ads_count'    => Ad::where('paid_until', '>', now())->count(),
-            'sponsored_ads_count' => Ad::where('sponsored_until', '>', now())->count(),
+            // Isti uslov kao javna lista (Ad::publiclyVisible)
+            'active_ads_count'    => Ad::publiclyVisible()->count(),
+            'sponsored_ads_count' => Ad::publiclySponsored()->count(),
             'payments_count'      => Payment::count(),
             'total_revenue'       => round((float) Payment::sum('amount'), 2),
             'month_revenue'       => round((float) Payment::where('paid_at', '>=', $sinceMonth)->sum('amount'), 2),
@@ -88,6 +91,7 @@ class AdminController extends Controller
                 'name'           => $u->name,
                 'email'          => $u->email,
                 'is_admin'       => $u->is_admin,
+                'is_blocked'     => $u->blocked_at !== null,
                 'ads_count'      => $u->ads_count,
                 'payments_count' => $u->payments_count,
                 'total_spent'    => round((float) ($u->total_spent ?? 0), 2),
@@ -106,7 +110,7 @@ class AdminController extends Controller
     {
         $perPage = min(100, max(5, (int) $request->query('per_page', 20)));
 
-        $query = Ad::with('user:id,name')
+        $query = Ad::with('user:id,name,blocked_at')
             ->withSum('payments as revenue', 'amount')
             ->withCount(['payments as payments_count']);
 
@@ -122,9 +126,10 @@ class AdminController extends Controller
             }
         }
         if ($status = $request->query('status')) {
-            if ($status === 'active')     $query->where('paid_until', '>', now());
-            if ($status === 'inactive')   $query->where(fn($q) => $q->whereNull('paid_until')->orWhere('paid_until', '<=', now()));
-            if ($status === 'sponsored')  $query->where('sponsored_until', '>', now());
+            // "Aktivan" = javno vidljiv, isti uslov kao javna lista
+            if ($status === 'active')     $query->publiclyVisible();
+            if ($status === 'inactive')   $query->whereNotIn('id', Ad::publiclyVisible()->select('ads.id'));
+            if ($status === 'sponsored')  $query->publiclySponsored();
         }
 
         $paginated = $query->orderByDesc('revenue')->paginate($perPage);
@@ -136,8 +141,8 @@ class AdminController extends Controller
                 'title'          => $a->title,
                 'location'       => $a->location,
                 'owner'          => $a->user?->name,
-                'is_sponsored'   => $a->sponsored_until && $a->sponsored_until->isFuture(),
-                'is_active'      => $a->paid_until && $a->paid_until->isFuture(),
+                'is_sponsored'   => $a->isPubliclyVisible() && $a->isSponsored(),
+                'is_active'      => $a->isPubliclyVisible(),
                 'payments_count' => $a->payments_count,
                 'revenue'        => round((float) ($a->revenue ?? 0), 2),
             ]),
@@ -215,6 +220,7 @@ class AdminController extends Controller
                 'name'           => $user->name,
                 'email'          => $user->email,
                 'is_admin'       => $user->is_admin,
+                'blocked_at'     => $user->blocked_at,
                 'created_at'     => $user->created_at,
                 'total_spent'    => round((float) $user->payments->sum('amount'), 2),
                 'payments_count' => $user->payments->count(),
@@ -222,8 +228,11 @@ class AdminController extends Controller
                     'id'             => $a->id,
                     'title'          => $a->title,
                     'location'       => $a->location,
-                    'is_active'      => $a->paid_until && $a->paid_until->isFuture(),
-                    'is_sponsored'   => $a->sponsored_until && $a->sponsored_until->isFuture(),
+                    // status: pending → "Na čekanju", rejected → "Odbijen",
+                    // approved → "Aktivan" / "Istekao" prema paid_until (is_active)
+                    'status'         => $a->status,
+                    'is_active'      => $a->status === Ad::STATUS_APPROVED && $a->isActive(),
+                    'is_sponsored'   => $a->status === Ad::STATUS_APPROVED && $a->isActive() && $a->isSponsored(),
                     'paid_until'     => $a->paid_until,
                     'sponsored_until'=> $a->sponsored_until,
                     'created_at'     => $a->created_at,
@@ -294,6 +303,11 @@ class AdminController extends Controller
                 'contact_email'   => $a->contact_email,
                 'rejection_reason'=> $a->rejection_reason,
                 'moderated_at'    => $a->moderated_at,
+                // Plaćanje — da moderator vidi da li je oglas već plaćen/sponzorisan
+                'paid_until'      => $a->paid_until,
+                'sponsored_until' => $a->sponsored_until,
+                'is_paid'         => $a->isActive(),
+                'is_sponsored'    => $a->isActive() && $a->isSponsored(),
                 'created_at'      => $a->created_at,
                 'owner'           => $a->user ? [
                     'id'    => $a->user->id,
@@ -324,12 +338,19 @@ class AdminController extends Controller
     // POST /api/admin/ads/{ad}/approve
     public function approveAd(Request $request, Ad $ad)
     {
+        $wasApproved = $ad->status === Ad::STATUS_APPROVED;
+
         $ad->update([
             'status'           => Ad::STATUS_APPROVED,
             'rejection_reason' => null,
             'moderated_at'     => now(),
             'moderated_by'     => $request->user()->id,
         ]);
+
+        // Mejl vlasniku samo kad se status zaista promeni (ne pri ponovljenom kliku)
+        if (!$wasApproved) {
+            $ad->user?->notify(new AdApproved($ad));
+        }
 
         return response()->json(['message' => 'Oglas je odobren.', 'ad' => ['id' => $ad->id, 'status' => $ad->status]]);
     }
@@ -339,6 +360,10 @@ class AdminController extends Controller
     {
         $request->validate([
             'reason' => 'required|string|max:1000',
+        ], [
+            'reason.required' => 'Razlog odbijanja je obavezan.',
+        ], [
+            'reason' => 'razlog odbijanja',
         ]);
 
         $ad->update([
@@ -348,11 +373,43 @@ class AdminController extends Controller
             'moderated_by'     => $request->user()->id,
         ]);
 
+        $ad->user?->notify(new AdRejected($ad, $request->reason));
+
         return response()->json(['message' => 'Oglas je odbijen.', 'ad' => ['id' => $ad->id, 'status' => $ad->status]]);
+    }
+
+    // POST /api/admin/users/{user}/block — blokiran korisnik ne može da se prijavi,
+    // postojeći tokeni mu se brišu (odmah je odjavljen), a oglasi mu nisu javni.
+    public function blockUser(Request $request, User $user)
+    {
+        if ($user->id === $request->user()->id) {
+            return response()->json(['message' => 'Ne možete blokirati sopstveni nalog.'], 422);
+        }
+        if ($user->is_admin) {
+            return response()->json(['message' => 'Administrator se ne može blokirati.'], 422);
+        }
+
+        if (!$user->isBlocked()) {
+            $user->forceFill(['blocked_at' => now()])->save();
+        }
+        $user->tokens()->delete();
+
+        return response()->json(['message' => 'Korisnik je blokiran.', 'blocked_at' => $user->blocked_at]);
+    }
+
+    // POST /api/admin/users/{user}/unblock
+    public function unblockUser(User $user)
+    {
+        $user->forceFill(['blocked_at' => null])->save();
+
+        return response()->json(['message' => 'Korisnik je odblokiran.', 'blocked_at' => null]);
     }
 
     public function monthlyRevenue()
     {
+        // Poslednjih 12 meseci, uključujući tekući — svaki mesec postoji u odgovoru (0 ako nema prihoda)
+        $start = now()->startOfMonth()->subMonths(11);
+
         $rows = Payment::select(
                 DB::raw("DATE_FORMAT(payments.paid_at, '%Y-%m') as month"),
                 DB::raw("SUM(payments.amount) as revenue"),
@@ -363,11 +420,27 @@ class AdminController extends Controller
                 DB::raw("COUNT(CASE WHEN ads.type = 'band'  THEN 1 END) as count_band")
             )
             ->join('ads', 'ads.id', '=', 'payments.ad_id')
-            ->where('payments.paid_at', '>=', now()->subMonths(12))
+            ->where('payments.paid_at', '>=', $start)
             ->groupBy('month')
             ->orderBy('month')
-            ->get();
+            ->get()
+            ->keyBy('month');
 
-        return response()->json(['months' => $rows]);
+        $months = [];
+        for ($m = $start->copy(); $m->lte(now()); $m->addMonth()) {
+            $key = $m->format('Y-m');
+            $row = $rows->get($key);
+            $months[] = [
+                'month'         => $key,
+                'revenue'       => round((float) ($row->revenue ?? 0), 2),
+                'count'         => (int) ($row->count ?? 0),
+                'revenue_venue' => round((float) ($row->revenue_venue ?? 0), 2),
+                'revenue_band'  => round((float) ($row->revenue_band ?? 0), 2),
+                'count_venue'   => (int) ($row->count_venue ?? 0),
+                'count_band'    => (int) ($row->count_band ?? 0),
+            ];
+        }
+
+        return response()->json(['months' => $months]);
     }
 }

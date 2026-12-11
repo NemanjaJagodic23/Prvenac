@@ -54,6 +54,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/by-event-type',   [AdminController::class, 'byEventType']);
         Route::get('/top-users',       [AdminController::class, 'topUsers']);
         Route::get('/users/{user}',    [AdminController::class, 'userDetail']);
+        Route::post('/users/{user}/block',   [AdminController::class, 'blockUser']);
+        Route::post('/users/{user}/unblock', [AdminController::class, 'unblockUser']);
         Route::get('/top-ads',         [AdminController::class, 'topAds']);
         Route::get('/payments',        [AdminController::class, 'recentPayments']);
         Route::get('/monthly-revenue', [AdminController::class, 'monthlyRevenue']);

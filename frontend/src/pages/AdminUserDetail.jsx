@@ -21,6 +21,15 @@ function StatCard({ label, value, sub }) {
   )
 }
 
+// Status oglasa: moderacija ima prednost, a za odobren oglas odlučuje paid_until
+function adStatus(ad) {
+  if (ad.status === 'rejected') return { label: 'Odbijen',    cls: 'bg-red-50 text-red-700' }
+  if (ad.status === 'pending')  return { label: 'Na čekanju', cls: 'bg-yellow-50 text-yellow-800' }
+  if (ad.is_active)             return { label: 'Aktivan',    cls: 'bg-emerald-50 text-emerald-700' }
+  if (!ad.paid_until)           return { label: 'Nije aktiviran', cls: 'bg-gray-100 text-gray-500' }
+  return { label: 'Istekao', cls: 'bg-orange-50 text-orange-600' }
+}
+
 export default function AdminUserDetail() {
   const { id } = useParams()
   const { user: currentUser, logout } = useAuth()
@@ -39,6 +48,28 @@ export default function AdminUserDetail() {
       .catch(err => setError(err.response?.data?.message || 'Greška'))
       .finally(() => setLoading(false))
   }, [id, currentUser, navigate])
+
+  const [blockBusy, setBlockBusy] = useState(false)
+  const [blockError, setBlockError] = useState(null)
+
+  const handleToggleBlock = async () => {
+    const blocking = !data.blocked_at
+    const question = blocking
+      ? `Blokirati korisnika ${data.name}?\n\nNeće moći da se prijavi, biće odmah odjavljen, a njegovi oglasi neće biti javno vidljivi.`
+      : `Odblokirati korisnika ${data.name}?\n\nPonovo će moći da se prijavi, a njegovi odobreni i plaćeni oglasi biće javno vidljivi.`
+    if (!window.confirm(question)) return
+
+    setBlockBusy(true)
+    setBlockError(null)
+    try {
+      const res = await api.post(`/api/admin/users/${data.id}/${blocking ? 'block' : 'unblock'}`)
+      setData(d => ({ ...d, blocked_at: res.data.blocked_at }))
+    } catch (err) {
+      setBlockError(err.response?.data?.message || 'Greška pri izmeni statusa korisnika.')
+    } finally {
+      setBlockBusy(false)
+    }
+  }
 
   const handleLogout = async () => {
     await logout()
@@ -87,13 +118,37 @@ export default function AdminUserDetail() {
                     {data.is_admin && (
                       <span className="text-[10px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-bold tracking-wide">ADMIN</span>
                     )}
+                    {data.blocked_at && (
+                      <span className="text-[10px] px-1.5 py-0.5 bg-red-600 text-white rounded font-bold tracking-wide">BLOKIRAN</span>
+                    )}
                   </div>
                   <p className="text-sm text-gray-500">{data.email}</p>
                   <p className="text-xs text-gray-400 mt-1">
                     Registrovan: {new Date(data.created_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </p>
+                  {data.blocked_at && (
+                    <p className="text-xs text-red-500 mt-1">
+                      Blokiran: {new Date(data.blocked_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </p>
+                  )}
                 </div>
+                {!data.is_admin && data.id !== currentUser.id && (
+                  <button
+                    onClick={handleToggleBlock}
+                    disabled={blockBusy}
+                    className={`px-4 py-2 text-sm font-semibold rounded-lg shrink-0 disabled:opacity-40 transition-colors ${
+                      data.blocked_at
+                        ? 'border border-gray-200 text-gray-700 hover:bg-gray-50'
+                        : 'border border-red-200 text-red-600 hover:bg-red-50'
+                    }`}
+                  >
+                    {blockBusy ? 'Čuvanje...' : data.blocked_at ? 'Odblokiraj' : 'Blokiraj'}
+                  </button>
+                )}
               </div>
+              {blockError && (
+                <p className="mt-3 text-sm text-red-600">{blockError}</p>
+              )}
             </div>
 
             {/* Stats */}
@@ -114,7 +169,7 @@ export default function AdminUserDetail() {
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 border-b border-gray-100">
                     <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                      <th className="px-6 py-3">Sala</th>
+                      <th className="px-6 py-3">Oglas</th>
                       <th className="px-6 py-3">Grad</th>
                       <th className="px-6 py-3">Status</th>
                       <th className="px-6 py-3">Aktivan do</th>
@@ -135,11 +190,14 @@ export default function AdminUserDetail() {
                         </td>
                         <td className="px-6 py-3 text-gray-500 text-xs">{ad.location}</td>
                         <td className="px-6 py-3">
-                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                            ad.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-600'
-                          }`}>
-                            {ad.is_active ? 'Aktivan' : 'Neaktivan'}
-                          </span>
+                          {(() => {
+                            const s = adStatus(ad)
+                            return (
+                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${s.cls}`}>
+                                {s.label}
+                              </span>
+                            )
+                          })()}
                         </td>
                         <td className="px-6 py-3 text-gray-500 text-xs">
                           {ad.paid_until ? new Date(ad.paid_until).toLocaleDateString('sr-Latn-RS') : '—'}
@@ -167,7 +225,7 @@ export default function AdminUserDetail() {
                   <thead className="bg-gray-50 border-b border-gray-100">
                     <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                       <th className="px-6 py-3">Datum</th>
-                      <th className="px-6 py-3">Sala</th>
+                      <th className="px-6 py-3">Oglas</th>
                       <th className="px-6 py-3">Paket</th>
                       <th className="px-6 py-3 text-right">Iznos</th>
                     </tr>

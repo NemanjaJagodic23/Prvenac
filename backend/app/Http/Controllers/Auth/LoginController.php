@@ -18,6 +18,13 @@ class LoginController extends Controller
 
         $user = Auth::user();
 
+        if ($user->isBlocked()) {
+            Auth::logout();
+            return response()->json([
+                'message' => 'Vaš nalog je blokiran. Za više informacija obratite se podršci.',
+            ], 403);
+        }
+
         if (!$user->hasVerifiedEmail()) {
             Auth::logout();
             return response()->json([

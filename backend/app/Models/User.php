@@ -25,6 +25,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'terms_accepted_at' => 'datetime',
             'password'          => 'hashed',
             'is_admin'          => 'boolean',
+            'blocked_at'        => 'datetime',
         ];
     }
 
@@ -36,6 +37,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new ResetPassword($token));
+    }
+
+    public function isBlocked(): bool
+    {
+        return $this->blocked_at !== null;
     }
 
     public function ads()

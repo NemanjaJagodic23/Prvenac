@@ -38,6 +38,21 @@ class AdMediaTest extends TestCase
         Storage::disk('public')->assertExists($path);
     }
 
+    public function test_new_image_on_approved_ad_sends_it_back_to_moderation(): void
+    {
+        $ad = $this->makeAd($this->user);
+
+        $this->actingAs($this->user)
+            ->postJson("/api/ads/{$ad->id}/media", [
+                'type' => 'image',
+                'file' => UploadedFile::fake()->image('nova.png', 800, 600),
+            ])
+            ->assertCreated()
+            ->assertJsonPath('requires_moderation', true);
+
+        $this->assertSame(\App\Models\Ad::STATUS_PENDING, $ad->fresh()->status);
+    }
+
     public function test_image_limit_is_ten(): void
     {
         $ad = $this->makeAd($this->user);

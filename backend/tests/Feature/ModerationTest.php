@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Ad;
+use App\Notifications\AdApproved;
+use App\Notifications\AdRejected;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ModerationTest extends TestCase
@@ -65,6 +68,57 @@ class ModerationTest extends TestCase
 
         $this->assertSame(['Čeka'], collect($response->json('ads'))->pluck('title')->all());
         $response->assertJsonPath('counts', ['pending' => 1, 'approved' => 1, 'rejected' => 1]);
+    }
+
+    public function test_owner_gets_email_when_ad_is_approved(): void
+    {
+        Notification::fake();
+        $ad = $this->makeAd(null, ['status' => Ad::STATUS_PENDING]);
+
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/approve")->assertOk();
+
+        Notification::assertSentTo($ad->user, AdApproved::class, function (AdApproved $n) use ($ad) {
+            $mail = $n->toMail($ad->user);
+            return $mail->subject === 'Vaš oglas je odobren'
+                && str_contains($mail->actionUrl, "/oglas/{$ad->id}");
+        });
+    }
+
+    public function test_owner_gets_email_with_reason_when_ad_is_rejected(): void
+    {
+        Notification::fake();
+        $ad = $this->makeAd(null, ['status' => Ad::STATUS_PENDING]);
+
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", ['reason' => 'Nema slika'])->assertOk();
+
+        Notification::assertSentTo($ad->user, AdRejected::class, function (AdRejected $n) use ($ad) {
+            $mail = $n->toMail($ad->user);
+            return in_array('Razlog: Nema slika', $mail->introLines, true)
+                && str_contains($mail->actionUrl, "/ads/{$ad->id}/edit");
+        });
+    }
+
+    public function test_reject_reason_message_is_in_serbian(): void
+    {
+        $ad = $this->makeAd(null, ['status' => Ad::STATUS_PENDING]);
+
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", [])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.reason.0', 'Razlog odbijanja je obavezan.');
+    }
+
+    public function test_queue_shows_payment_info(): void
+    {
+        $this->makeAd(null, [
+            'status'          => Ad::STATUS_PENDING,
+            'paid_until'      => now()->addMonth(),
+            'sponsored_until' => now()->addMonth(),
+        ]);
+
+        $this->actingAs($this->admin())->getJson('/api/admin/moderation')
+            ->assertOk()
+            ->assertJsonPath('ads.0.is_paid', true)
+            ->assertJsonPath('ads.0.is_sponsored', true);
     }
 
     public function test_queue_search(): void
