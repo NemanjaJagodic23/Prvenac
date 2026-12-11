@@ -37,6 +37,7 @@ class Ad extends Model
     protected $casts = [
         'paid_until'      => 'datetime',
         'sponsored_until' => 'datetime',
+        'free_launch_used_at' => 'datetime',
         'moderated_at'    => 'datetime',
         'event_types'     => 'array',
         'amenities'       => 'array',
@@ -105,11 +106,20 @@ class Ad extends Model
         'annual'      => ['label' => '1 godina', 'price' => 8000, 'months' => 12],
     ];
 
-    // Promo akcija — 50% popusta do Nove 2027. godine.
+    // Kraj uvodnih akcija (50% popusta i besplatno lansiranje) — jedini izvor istine za obe.
+    // Granica je isključiva: akcije važe zaključno sa 31.12.2026, ističu 1.1.2027. u 00:00.
     // Fiksan datum: ranije je bilo "1. januar sledeće godine od danas", pa akcija nikad nije isticala.
+    public const LAUNCH_OFFERS_END = '2027-01-01 00:00:00';
+
+    public static function launchOffersEndAt(): \Carbon\Carbon
+    {
+        return \Carbon\Carbon::parse(self::LAUNCH_OFFERS_END);
+    }
+
+    // Promo akcija — 50% popusta do Nove 2027. godine.
     public static function promoEndsAt(): \Carbon\Carbon
     {
-        return \Carbon\Carbon::create(2027, 1, 1, 0, 0, 0);
+        return self::launchOffersEndAt();
     }
 
     public static function isPromoActive(): bool
@@ -131,8 +141,8 @@ class Ad extends Model
 
     public static function freeLaunchEndsAt(): \Carbon\Carbon
     {
-        // Besplatan period traje do 31. decembra 2026.
-        return \Carbon\Carbon::create(2026, 12, 31, 23, 59, 59);
+        // Besplatan period traje zaključno sa 31. decembrom 2026.
+        return self::launchOffersEndAt();
     }
 
     public static function isFreeLaunchActive(): bool

@@ -9,6 +9,7 @@ export default function AdPayment() {
   const [plans, setPlans] = useState([])
   const [promo, setPromo] = useState(null)
   const [freeLaunch, setFreeLaunch] = useState(null)
+  const [ad, setAd] = useState(null)
   const [selected, setSelected] = useState(null)
   const [sponsored, setSponsored] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -21,7 +22,10 @@ export default function AdPayment() {
       setPromo(res.data.promo)
       setFreeLaunch(res.data.free_launch)
     })
-  }, [])
+    api.get(`/api/ads/${id}`)
+      .then(res => setAd(res.data.ad))
+      .catch(() => setAd(null))
+  }, [id])
 
   const handlePay = async () => {
     if (!selected) return
@@ -52,7 +56,28 @@ export default function AdPayment() {
 
   const selectedPlan = plans.find(p => p.key === selected)
   const finalPrice = selectedPlan ? (sponsored ? selectedPlan.sponsored_price : selectedPlan.price) : null
-  const promoEndDate = promo?.ends_at ? new Date(promo.ends_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' }) : null
+  // last_day = poslednji dan akcije (YYYY-MM-DD). ends_at je isključiva granica
+  // (1.1. u 00:00), pa se za prikaz ne koristi — inače bi pisalo "do 1. januara".
+  const formatLastDay = (d) => {
+    if (!d) return null
+    const [y, m, day] = d.split('-').map(Number)
+    return new Date(y, m - 1, day).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })
+  }
+  const promoEndDate = formatLastDay(promo?.last_day)
+  const freeLaunchEndDate = formatLastDay(freeLaunch?.last_day)
+
+  // Aktivacija je moguća samo za odobren oglas (dok se oglas ne učita, dugmad su isključena)
+  const isApproved = ad?.status === 'approved'
+  const freeLaunchUsed = !!ad?.free_launch_used_at
+  const blockedReason =
+    ad?.status === 'pending' ? 'Oglas čeka odobrenje administratora'
+    : ad?.status === 'rejected' ? 'Oglas je odbijen i ne može se aktivirati'
+    : null
+  const blockedNotice = blockedReason && (
+    <div className="mb-4 p-3 bg-amber-50 border border-amber-100 rounded-xl text-amber-700 text-sm">
+      {blockedReason}
+    </div>
+  )
   // ── BESPLATNI PERIOD — potpuno drugačiji UI ──
   if (freeLaunch?.active) {
     return (
@@ -62,7 +87,9 @@ export default function AdPayment() {
 
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-900">Aktiviraj oglas</h1>
-            <p className="text-gray-400 text-sm mt-1">Aktivacija je besplatna tokom uvodnog perioda.</p>
+            <p className="text-gray-400 text-sm mt-1">
+              Aktivacija je besplatna tokom uvodnog perioda{freeLaunchEndDate ? ` (do ${freeLaunchEndDate})` : ''}.
+            </p>
           </div>
 
           {/* Glavna kartica — besplatna aktivacija */}
@@ -95,10 +122,16 @@ export default function AdPayment() {
 
               <button
                 onClick={handleFreeActivate}
-                disabled={loading}
+                disabled={loading || !isApproved || freeLaunchUsed}
                 className="w-full py-4 bg-white text-emerald-700 rounded-xl font-bold text-base hover:bg-emerald-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-md"
               >
-                {loading ? 'Aktivacija u toku...' : `✓ Aktiviraj besplatno na ${freeLaunch.months} meseci`}
+                {loading
+                  ? 'Aktivacija u toku...'
+                  : blockedReason
+                  ? blockedReason
+                  : freeLaunchUsed
+                  ? 'Besplatna aktivacija je već iskorišćena'
+                  : `✓ Aktiviraj besplatno na ${freeLaunch.months} meseci`}
               </button>
             </div>
           </div>
@@ -217,6 +250,8 @@ export default function AdPayment() {
           </div>
         </button>
 
+        {blockedNotice}
+
         {error && (
           <div className="mb-4 p-3 bg-red-50 border border-red-100 rounded-xl text-red-600 text-sm">
             {error}
@@ -232,13 +267,15 @@ export default function AdPayment() {
           </button>
           <button
             onClick={handlePay}
-            disabled={!selected || loading}
+            disabled={!selected || loading || !isApproved}
             className={`flex-1 py-3 rounded-xl font-semibold text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-colors ${
               sponsored ? 'bg-amber-500 text-white hover:bg-amber-600' : 'bg-blue-600 text-white hover:bg-blue-700'
             }`}
           >
             {loading
               ? 'Obrada...'
+              : blockedReason
+              ? blockedReason
               : finalPrice !== null
               ? `Plati ${finalPrice.toLocaleString('sr-Latn-RS')} RSD${sponsored ? ' ⭐' : ''}`
               : 'Odaberite period'}

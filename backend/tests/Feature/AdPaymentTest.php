@@ -132,4 +132,86 @@ class AdPaymentTest extends TestCase
 
         $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/activate-free")->assertStatus(422);
     }
+
+    public function test_pending_ad_cannot_be_paid(): void
+    {
+        $ad = $this->makeAd($this->user, ['status' => Ad::STATUS_PENDING, 'paid_until' => null]);
+
+        $this->actingAs($this->user)
+            ->postJson("/api/ads/{$ad->id}/pay", ['plan' => 'monthly', 'sponsored' => true])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Oglas mora biti odobren pre plaćanja.');
+
+        $ad->refresh();
+        $this->assertNull($ad->paid_until);
+        $this->assertNull($ad->sponsored_until);
+        $this->assertSame(0, Payment::count());
+    }
+
+    public function test_rejected_ad_payment_creates_no_payment_record(): void
+    {
+        $ad = $this->makeAd($this->user, ['status' => Ad::STATUS_REJECTED, 'paid_until' => null]);
+
+        $this->actingAs($this->user)
+            ->postJson("/api/ads/{$ad->id}/pay", ['plan' => 'monthly', 'sponsored' => true])
+            ->assertStatus(422);
+
+        $this->assertSame(0, Payment::count());
+    }
+
+    public function test_free_activation_can_be_used_only_once_per_ad(): void
+    {
+        $this->travelTo(Carbon::create(2026, 12, 10, 12));
+        $ad = $this->makeAd($this->user, ['paid_until' => null]);
+
+        $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/activate-free")->assertOk();
+        $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/activate-free")
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Besplatna aktivacija je već iskorišćena za ovaj oglas.');
+
+        $ad->refresh();
+        $this->assertSame('2027-06-10', $ad->paid_until->toDateString(), 'Drugi poziv ne sme da produži oglas');
+        $this->assertNotNull($ad->free_launch_used_at);
+    }
+
+    public function test_promo_and_free_launch_end_at_the_same_moment(): void
+    {
+        $this->travelTo(Carbon::create(2026, 12, 10, 12));
+
+        $res = $this->getJson('/api/plans')->assertOk();
+
+        $this->assertSame($res->json('promo.ends_at'), $res->json('free_launch.ends_at'));
+        $this->assertSame($res->json('promo.last_day'), $res->json('free_launch.last_day'));
+        $this->assertSame('2026-12-31', $res->json('free_launch.last_day'));
+
+        $this->travelTo(Carbon::create(2026, 12, 31, 23, 59, 59));
+        $this->assertTrue(Ad::isPromoActive());
+        $this->assertTrue(Ad::isFreeLaunchActive());
+
+        $this->travelTo(Carbon::create(2027, 1, 1, 0, 0, 0));
+        $this->assertFalse(Ad::isPromoActive());
+        $this->assertFalse(Ad::isFreeLaunchActive());
+    }
+
+    public function test_simulation_is_never_enabled_in_production(): void
+    {
+        $config = fn () => require config_path('payments.php');
+
+        putenv('PAYMENT_SIMULATION=true');
+        $_ENV['PAYMENT_SIMULATION'] = $_SERVER['PAYMENT_SIMULATION'] = 'true';
+        $originalEnv = $_ENV['APP_ENV'] ?? null;
+
+        try {
+            putenv('APP_ENV=production');
+            $_ENV['APP_ENV'] = $_SERVER['APP_ENV'] = 'production';
+            $this->assertFalse($config()['simulate']);
+
+            putenv('APP_ENV=local');
+            $_ENV['APP_ENV'] = $_SERVER['APP_ENV'] = 'local';
+            $this->assertTrue($config()['simulate']);
+        } finally {
+            putenv('APP_ENV=' . $originalEnv);
+            $_ENV['APP_ENV'] = $_SERVER['APP_ENV'] = $originalEnv;
+        }
+    }
 }

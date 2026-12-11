@@ -9,6 +9,7 @@ use App\Models\AdMedia;
 use App\Models\Payment;
 use App\Support\AdPricing;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -142,13 +143,14 @@ class AdController extends Controller
             return response()->json(['message' => 'Zabranjen pristup.'], 403);
         }
 
+        // Ista provera kao u activateFree: plaća se samo odobren oglas (ni pending ni rejected)
+        if ($ad->status !== Ad::STATUS_APPROVED) {
+            return response()->json(['message' => 'Oglas mora biti odobren pre plaćanja.'], 422);
+        }
+
         // Pravi platni sistem još nije povezan — bez simulacije se ne sme aktivirati besplatno
         if (!config('payments.simulate')) {
             return response()->json(['message' => 'Online plaćanje trenutno nije dostupno.'], 503);
-        }
-
-        if ($ad->status === Ad::STATUS_REJECTED) {
-            return response()->json(['message' => 'Oglas je odbijen i ne može se aktivirati.'], 422);
         }
 
         $request->validate([
@@ -330,12 +332,14 @@ class AdController extends Controller
             'plans' => $plans,
             'promo' => [
                 'active'  => $isPromo,
-                'ends_at' => $isPromo ? Ad::promoEndsAt()->toIso8601String() : null,
+                'ends_at'  => $isPromo ? Ad::promoEndsAt()->toIso8601String() : null,
+                'last_day' => $isPromo ? Ad::promoEndsAt()->subDay()->toDateString() : null,
             ],
             'free_launch' => [
                 'active'  => $isFreeLaunch,
                 'months'  => Ad::FREE_LAUNCH_MONTHS,
-                'ends_at' => $isFreeLaunch ? Ad::freeLaunchEndsAt()->toIso8601String() : null,
+                'ends_at'  => $isFreeLaunch ? Ad::freeLaunchEndsAt()->toIso8601String() : null,
+                'last_day' => $isFreeLaunch ? Ad::freeLaunchEndsAt()->subDay()->toDateString() : null,
             ],
             'currency' => 'RSD',
         ]);
@@ -356,9 +360,27 @@ class AdController extends Controller
             return response()->json(['message' => 'Oglas još uvek nije odobren.'], 422);
         }
 
-        $startsAt = $ad->isActive() ? $ad->paid_until : now();
-        $ad->paid_until = $startsAt->copy()->addMonths(Ad::FREE_LAUNCH_MONTHS);
-        $ad->save();
+        // Besplatno lansiranje važi jednom po OGLASU (ne po korisniku): svaka sala/bend je
+        // zaseban oglas koji prolazi moderaciju, a uvodna ponuda glasi "svi novi oglasi".
+        // Iskorišćenost se pamti u ads.free_launch_used_at (ne u payments, da 0 RSD ne ulazi u prihode).
+        // Zaključavanje reda sprečava da dva istovremena zahteva oba prođu proveru.
+        $alreadyUsed = DB::transaction(function () use ($ad) {
+            $locked = Ad::whereKey($ad->id)->lockForUpdate()->first();
+            if ($locked->free_launch_used_at !== null) {
+                return true;
+            }
+
+            $startsAt = $locked->isActive() ? $locked->paid_until : now();
+            $locked->paid_until = $startsAt->copy()->addMonths(Ad::FREE_LAUNCH_MONTHS);
+            $locked->free_launch_used_at = now();
+            $locked->save();
+
+            return false;
+        });
+
+        if ($alreadyUsed) {
+            return response()->json(['message' => 'Besplatna aktivacija je već iskorišćena za ovaj oglas.'], 422);
+        }
 
         return response()->json([
             'message' => 'Oglas je aktiviran besplatno na ' . Ad::FREE_LAUNCH_MONTHS . ' meseci.',
