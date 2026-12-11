@@ -3,21 +3,22 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { AMENITIES, TYPE_LABELS } from '../constants/amenities'
 import { formatRange, formatPrice } from '../utils/pricing'
-import { countAds } from '../utils/plural'
 import CityAutocomplete from '../components/CityAutocomplete'
 import MapModal from '../components/MapModal'
 import Footer from '../components/Footer'
 import DatePicker from '../components/DatePicker'
 import Logo from '../components/Logo'
+import { t, tn, locale } from '../i18n'
+import LanguageSwitcher from '../components/LanguageSwitcher'
 
 const EVENT_LABELS = {
-  wedding:        'Svadba',
-  birthday_child: 'Dečiji rođendan',
-  birthday_adult: 'Privatna proslava',
-  corporate:      'Korporativna proslava',
-  baptism:        'Krštenje',
-  prom:           'Matura',
-  anniversary:    'Godišnjica',
+  get wedding() { return t('Svadba') },
+  get birthday_child() { return t('Dečiji rođendan') },
+  get birthday_adult() { return t('Privatna proslava') },
+  get corporate() { return t('Korporativna proslava') },
+  get baptism() { return t('Krštenje') },
+  get prom() { return t('Matura') },
+  get anniversary() { return t('Godišnjica') },
 }
 
 // Cena na kartici. Sažetak `price` računa backend (App\Support\AdPricing) — istom
@@ -25,13 +26,13 @@ const EVENT_LABELS = {
 function CardPrice({ price, hasPricing, isBand }) {
   if (!price) {
     return hasPricing
-      ? <p className="mt-3 text-xs text-gray-400 italic">Nema cene za izabrane uslove</p>
+      ? <p className="mt-3 text-xs text-gray-400 italic">{t('Nema cene za izabrane uslove')}</p>
       : null
   }
 
   const perGuestText = price.per_guest
-    ? `${formatRange(price.per_guest.min, price.per_guest.max)} / gost` +
-      (price.per_guest.from_guests ? ` za ${price.per_guest.from_guests}+ gostiju` : '')
+    ? t('{v0} / gost', { v0: formatRange(price.per_guest.min, price.per_guest.max) }) +
+      (price.per_guest.from_guests ? t(' za {from_guests}+ gostiju', { from_guests: price.per_guest.from_guests }) : '')
     : null
 
   // Sa brojem gostiju: ukupna cena za taj broj gostiju.
@@ -41,7 +42,7 @@ function CardPrice({ price, hasPricing, isBand }) {
       <div className="mt-3 space-y-0.5">
         <p className="text-sm font-bold text-gray-900">
           {formatFrom(price.total)}
-          <span className="text-xs font-normal text-gray-400 ml-1">ukupno za {price.guests} gostiju</span>
+          <span className="text-xs font-normal text-gray-400 ml-1">{t('ukupno za')} {price.guests} {t('gostiju')}</span>
         </p>
         {perGuestText && <p className="text-[11px] text-gray-400">{perGuestText}</p>}
       </div>
@@ -54,9 +55,9 @@ function CardPrice({ price, hasPricing, isBand }) {
       <div className="mt-3 space-y-0.5">
         <p className="text-sm font-bold text-gray-900">
           {formatFrom(price.flat)}
-          <span className="text-xs font-normal text-gray-400 ml-1">/ veče</span>
+          <span className="text-xs font-normal text-gray-400 ml-1">{t('/ veče')}</span>
         </p>
-        {perGuestText && <p className="text-[11px] text-gray-400">ili {perGuestText}</p>}
+        {perGuestText && <p className="text-[11px] text-gray-400">{t('ili')} {perGuestText}</p>}
       </div>
     )
   }
@@ -67,7 +68,7 @@ function CardPrice({ price, hasPricing, isBand }) {
       <p className="text-sm font-bold text-gray-900">
         {formatFrom(price.per_guest)}
         <span className="text-xs font-normal text-gray-400 ml-1">
-          / gost{price.per_guest.from_guests ? ` za ${price.per_guest.from_guests}+ gostiju` : ''}
+          {t('/ gost')}{price.per_guest.from_guests ? t(' za {from_guests}+ gostiju', { from_guests: price.per_guest.from_guests }) : ''}
         </span>
       </p>
     </div>
@@ -76,7 +77,7 @@ function CardPrice({ price, hasPricing, isBand }) {
 
 // {min, max} → "1.025 EUR" ili "od 1.025 EUR"
 function formatFrom({ min, max }) {
-  return min === max ? formatPrice(min) : `od ${formatPrice(min)}`
+  return min === max ? formatPrice(min) : t('od {price}', { price: formatPrice(min) })
 }
 
 function AdCard({ ad, href, onOpen }) {
@@ -98,18 +99,18 @@ function AdCard({ ad, href, onOpen }) {
       {/* Tip oglasa — bendovi imaju ljubičasti badge */}
       {ad.type === 'band' && (
         <div className="absolute top-3 left-3 z-10 px-2.5 py-1 bg-purple-600 text-white rounded-full text-[10px] font-bold uppercase tracking-wide shadow-md">
-          🎵 Bend
+          {t('🎵 Bend')}
         </div>
       )}
       {/* Sponzorisano — gore desno */}
       {isSponsored && (
         <div className="absolute top-3 right-3 z-10 px-2.5 py-1 bg-amber-500 text-white rounded-full text-[10px] font-bold uppercase tracking-wide shadow-md flex items-center gap-1">
-          ⭐ Sponzorisano
+          {t('⭐ Sponzorisano')}
         </div>
       )}
       {hasPromo && !ad.type !== 'band' && (
         <div className="absolute top-12 left-3 z-10 px-2.5 py-1 bg-amber-500 text-white rounded-full text-[10px] font-bold uppercase tracking-wide shadow-md flex items-center gap-1">
-          🏷️ Promocija
+          {t('🏷️ Promocija')}
         </div>
       )}
 
@@ -142,7 +143,7 @@ function AdCard({ ad, href, onOpen }) {
           {ad.location && <span>📍 {ad.location}</span>}
           {ad.capacity && (
             <span>
-              👥 {ad.min_guests ? `${ad.min_guests}–${ad.capacity.toLocaleString('sr-Latn-RS')}` : `do ${ad.capacity.toLocaleString('sr-Latn-RS')}`}
+              👥 {ad.min_guests ? `${ad.min_guests}–${ad.capacity.toLocaleString(locale())}` : t('do {n}', { n: ad.capacity.toLocaleString(locale()) })}
             </span>
           )}
         </div>
@@ -395,21 +396,24 @@ export default function PublicAds() {
           <button onClick={() => navigate('/')} className="hover:opacity-80 transition-opacity">
             <Logo size="md" />
           </button>
+          <div className="flex items-center gap-2">
+          <LanguageSwitcher />
           {user ? (
             <button
               onClick={() => navigate('/dashboard')}
               className="px-4 py-1.5 text-xs font-semibold text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
             >
-              Moj nalog →
+              {t('Moj nalog →')}
             </button>
           ) : (
             <button
               onClick={() => navigate('/login')}
               className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
             >
-              Prijava
+              {t('Prijava')}
             </button>
           )}
+          </div>
         </div>
       </header>
 
@@ -417,12 +421,10 @@ export default function PublicAds() {
       <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white">
         <div className="max-w-5xl mx-auto px-6 py-12 sm:py-16 text-center">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
-            Sve za savršeno slavlje na jednom mestu
+            {t('Sve za savršeno slavlje na jednom mestu')}
           </h1>
           <p className="text-blue-100 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            <strong className="text-white">🏛 Sale</strong> i <strong className="text-white">🎵 bendovi</strong> za venčanja, dečje rođendane,
-            korporativne događaje i privatne proslave.
-            Uporedi cene, proveri dostupnost i kontaktiraj direktno u par klikova.
+            <strong className="text-white">{t('🏛 Sale')}</strong> {t('i')} <strong className="text-white">{t('🎵 bendovi')}</strong> {t('za venčanja, dečje rođendane, korporativne događaje i privatne proslave. Uporedi cene, proveri dostupnost i kontaktiraj direktno u par klikova.')}
           </p>
         </div>
       </div>
@@ -431,21 +433,21 @@ export default function PublicAds() {
         <div className="mb-5 flex items-end justify-between gap-4 flex-wrap">
           <div>
             <h2 className="text-xl font-bold text-gray-900">
-              {filters.type === 'venue' ? 'Sale za proslave' : filters.type === 'band' ? 'Bendovi za proslave' : 'Sve ponude'}
+              {filters.type === 'venue' ? t('Sale za proslave') : filters.type === 'band' ? t('Bendovi za proslave') : t('Sve ponude')}
             </h2>
             <p className="text-sm text-gray-400 mt-0.5">
               {loading
-                ? 'Učitavanje...'
-                : countAds(totalCount)}
+                ? t('Učitavanje...')
+                : tn(totalCount, '{n} oglas|{n} oglasa|{n} oglasa')}
             </p>
           </div>
 
           {/* Segment toggle: Sve / Sale / Bendovi */}
           <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
             {[
-              { key: '',      label: 'Sve' },
-              { key: 'venue', label: '🏛 Sale' },
-              { key: 'band',  label: '🎵 Bendovi' },
+              { key: '',      label: t('Sve') },
+              { key: 'venue', label: t('🏛 Sale') },
+              { key: 'band',  label: t('🎵 Bendovi') },
             ].map(opt => (
               <button
                 key={opt.key}
@@ -465,7 +467,7 @@ export default function PublicAds() {
         {/* Filter panel — na desktopu uvek vidljiv, na mobilnom se otvara dugmetom */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
           <div className={`flex items-center justify-between flex-wrap gap-2 ${filtersOpen ? 'mb-3' : 'sm:mb-3'}`}>
-            <h2 className="hidden sm:block text-xs font-bold text-gray-500 uppercase tracking-wide">Filteri</h2>
+            <h2 className="hidden sm:block text-xs font-bold text-gray-500 uppercase tracking-wide">{t('Filteri')}</h2>
             <button
               type="button"
               onClick={() => setFiltersOpen(o => !o)}
@@ -475,7 +477,7 @@ export default function PublicAds() {
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h18M6 12h12M10 20h4" />
               </svg>
-              Filteri{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              {t('Filteri')}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
               <span className={`transition-transform ${filtersOpen ? 'rotate-180' : ''}`}>▾</span>
             </button>
             <div className="flex items-center gap-3">
@@ -484,49 +486,49 @@ export default function PublicAds() {
                   onClick={clearFilters}
                   className="text-xs text-gray-400 hover:text-red-500 transition-colors"
                 >
-                  ✕ Ukloni sve ({activeFilterCount})
+                  {t('✕ Ukloni sve (')}{activeFilterCount})
                 </button>
               )}
               <button
                 onClick={() => setMapOpen(true)}
                 disabled={loading || totalCount === 0 || applied.type === 'band'}
-                title={applied.type === 'band' ? 'Bendovi nemaju lokaciju na mapi' : undefined}
+                title={applied.type === 'band' ? t('Bendovi nemaju lokaciju na mapi') : undefined}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                     d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
-                Prikaži na mapi
+                {t('Prikaži na mapi')}
               </button>
             </div>
           </div>
           <div className={`${filtersOpen ? 'grid' : 'hidden'} sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4`}>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                  Grad
+                  {t('Grad')}
                 </label>
                 <CityAutocomplete
                   value={filters.city}
                   onChange={(c) => setFilters(f => ({ ...f, city: c }))}
-                  placeholder="Svi gradovi"
+                  placeholder={t('Svi gradovi')}
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                  Datum
+                  {t('Datum')}
                 </label>
                 <DatePicker
                   value={filters.date}
                   min={todayStr()}
                   // Datum iz prošlosti se ne prihvata ni kad se otkuca ručno
                   onChange={(d) => setFilters(f => ({ ...f, date: d && d < todayStr() ? '' : d }))}
-                  placeholder="Izaberi datum"
+                  placeholder={t('Izaberi datum')}
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                  Broj gostiju
+                  {t('Broj gostiju')}
                 </label>
                 <input
                   type="number"
@@ -543,12 +545,12 @@ export default function PublicAds() {
                   }`}
                 />
                 {guestsInvalid && (
-                  <p className="mt-1 text-xs text-red-500">Unesite broj veći od 0</p>
+                  <p className="mt-1 text-xs text-red-500">{t('Unesite broj veći od 0')}</p>
                 )}
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                  Maks. cena (EUR)
+                  {t('Maks. cena (EUR)')}
                 </label>
                 <input
                   type="number"
@@ -562,9 +564,9 @@ export default function PublicAds() {
                 {/* Tip cene — po gostu ili za veče */}
                 <div className="flex gap-1 mt-1.5 bg-gray-100 rounded-lg p-0.5">
                   {[
-                    { key: '',          label: 'Bilo koja' },
-                    { key: 'per_guest', label: '/ gost' },
-                    { key: 'flat',      label: '/ veče' },
+                    { key: '',          label: t('Bilo koja') },
+                    { key: 'per_guest', label: t('/ gost') },
+                    { key: 'flat',      label: t('/ veče') },
                   ].map(opt => (
                     <button
                       key={opt.key}
@@ -583,14 +585,14 @@ export default function PublicAds() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                  Tip proslave
+                  {t('Tip proslave')}
                 </label>
                 <select
                   value={filters.event_type}
                   onChange={e => setFilters(f => ({ ...f, event_type: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="">Svi tipovi</option>
+                  <option value="">{t('Svi tipovi')}</option>
                   {Object.entries(EVENT_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>{v}</option>
                   ))}
@@ -613,18 +615,18 @@ export default function PublicAds() {
             <p className="text-gray-400 text-sm">
               {activeFilterCount > 0
                 ? applied.type === 'venue'
-                  ? 'Nema sala koje odgovaraju zadatim filterima.'
+                  ? t('Nema sala koje odgovaraju zadatim filterima.')
                   : applied.type === 'band'
-                    ? 'Nema bendova koji odgovaraju zadatim filterima.'
-                    : 'Nema oglasa koji odgovaraju zadatim filterima.'
-                : 'Trenutno nema aktivnih oglasa.'}
+                    ? t('Nema bendova koji odgovaraju zadatim filterima.')
+                    : t('Nema oglasa koji odgovaraju zadatim filterima.')
+                : t('Trenutno nema aktivnih oglasa.')}
             </p>
             {activeFilterCount > 0 && (
               <button
                 onClick={clearFilters}
                 className="mt-3 text-sm text-blue-600 hover:underline"
               >
-                Ukloni filtere
+                {t('Ukloni filtere')}
               </button>
             )}
           </div>
@@ -651,7 +653,7 @@ export default function PublicAds() {
             {loadingMore ? (
               <div className="flex items-center gap-2 text-gray-400 text-sm">
                 <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                Učitavanje...
+                {t('Učitavanje...')}
               </div>
             ) : (
               <div className="h-1" />
@@ -659,7 +661,7 @@ export default function PublicAds() {
           </div>
         )}
         {!hasMore && ads.length > 0 && !loading && (
-          <p className="text-xs text-gray-300 text-center py-8">To su svi oglasi.</p>
+          <p className="text-xs text-gray-300 text-center py-8">{t('To su svi oglasi.')}</p>
         )}
       </div>
 

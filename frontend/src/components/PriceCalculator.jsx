@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
-import { rulesForDate, parseLocalDate } from '../utils/pricing'
+import { rulesForDate, parseLocalDate, displayLabel } from '../utils/pricing'
+import { t, tn, locale } from '../i18n'
 
 const DAY_LABELS = ['nedelja', 'ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota']
 
@@ -51,25 +52,25 @@ export default function PriceCalculator({ rules, capacity, minGuests, date, init
     setDraft(String(fixed))
   }
 
-  const dayName = date ? DAY_LABELS[parseLocalDate(date).getDay()] : null
+  const dayName = date ? t(DAY_LABELS[parseLocalDate(date).getDay()]) : null
   const hasPromo = matching.some(r => r.is_promotion)
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
-        {isBand ? 'Orijentaciona cena' : 'Izračunaj cenu'}
+        {isBand ? t('Orijentaciona cena') : t('Izračunaj cenu')}
       </h2>
       <p className="text-xs text-gray-400 mb-4">
         {date
-          ? <>Cene za <strong>{parseLocalDate(date).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })}</strong> ({dayName}):</>
-          : <>Izaberite datum u kalendaru iznad ili pogledajte sve dostupne cene.</>}
+          ? <>{t('Cene za')} <strong>{parseLocalDate(date).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}</strong> ({dayName}):</>
+          : <>{t('Izaberite datum u kalendaru iznad ili pogledajte sve dostupne cene.')}</>}
       </p>
 
       {!isBand && (
         <>
           {/* Broj gostiju */}
           <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Broj gostiju</label>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">{t('Broj gostiju')}</label>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -101,7 +102,7 @@ export default function PriceCalculator({ rules, capacity, minGuests, date, init
           </div>
 
           <p className="text-xs text-gray-400 text-center my-4">
-            {guests} {guests === 1 ? 'gost' : guests < 5 ? 'gosta' : 'gostiju'}
+            {tn(guests, '{n} gost|{n} gosta|{n} gostiju')}
           </p>
         </>
       )}
@@ -110,29 +111,31 @@ export default function PriceCalculator({ rules, capacity, minGuests, date, init
       {hasPromo && (
         <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 mb-3 flex items-center gap-2">
           <span>🏷️</span>
-          <span><strong>Promocija aktivna</strong> za odabrani datum!</span>
+          <span><strong>{t('Promocija aktivna')}</strong> {t('za odabrani datum!')}</span>
         </div>
       )}
 
       {/* Upozorenja */}
       {overCapacity && (
         <div className="p-2.5 bg-orange-50 border border-orange-100 rounded-lg text-xs text-orange-700 mb-4">
-          ⚠ Sala ima maksimalan kapacitet od {capacity} gostiju.
+          {t('⚠ Sala ima maksimalan kapacitet od')} {capacity} {t('gostiju.')}
         </div>
       )}
 
       {underMinimum && (
         <div className="p-2.5 bg-orange-50 border border-orange-100 rounded-lg text-xs text-orange-700 mb-4">
-          ⚠ Sala se ne izdaje za manje od {minGuests} gostiju.
+          {t('⚠ Sala se ne izdaje za manje od')} {minGuests} {t('gostiju.')}
         </div>
       )}
 
       {/* Lista cena */}
       {!isBand && outOfRange ? null : matching.length === 0 ? (
         <div className="p-4 bg-gray-50 rounded-xl text-center">
-          <p className="text-sm text-gray-500">Nema dostupne cene</p>
+          <p className="text-sm text-gray-500">{t('Nema dostupne cene')}</p>
           <p className="text-xs text-gray-400 mt-1">
-            {isBand ? (date ? `za ${dayName}` : '') : `za ${guests} gostiju${date ? ` (${dayName})` : ''}`}
+            {isBand
+              ? (date ? t('za {day}', { day: dayName }) : '')
+              : (date ? t('za {guests} gostiju ({day})', { guests, day: dayName }) : t('za {guests} gostiju', { guests }))}
           </p>
         </div>
       ) : (
@@ -154,35 +157,35 @@ export default function PriceCalculator({ rules, capacity, minGuests, date, init
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className="text-sm font-medium text-gray-800">
-                        {rule.label || 'Osnovna cena'}
+                        {displayLabel(rule.label) || t('Osnovna cena')}
                       </p>
                       {rule.is_promotion && (
                         <span className="text-[10px] px-1.5 py-0.5 bg-amber-500 text-white rounded-full font-bold uppercase tracking-wide">
-                          🏷️ Promo
+                          {t('🏷️ Promo')}
                         </span>
                       )}
                       {isCheapest && !rule.is_promotion && (
                         <span className="text-[10px] px-1.5 py-0.5 bg-blue-600 text-white rounded-full font-bold uppercase tracking-wide">
-                          Najpovoljnije
+                          {t('Najpovoljnije')}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-gray-400 mt-0.5">
                       {rule.price_type === 'per_guest' && !isBand
-                        ? `${guests} ×${Number(rule.price).toLocaleString('sr-Latn-RS')} EUR`
-                        : 'Fiksna cena (celo veče)'}
+                        ? `${guests} × ${Number(rule.price).toLocaleString(locale())} EUR`
+                        : t('Fiksna cena (celo veče)')}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-base font-bold text-gray-900">
-                      {rule.total.toLocaleString('sr-Latn-RS')}
+                      {rule.total.toLocaleString(locale())}
                     </p>
                     <p className="text-[10px] text-gray-400 uppercase tracking-wide">EUR</p>
                   </div>
                 </div>
                 {rule.price_type === 'per_guest' && !isBand && rule.total > 0 && (
                   <p className="text-[10px] text-gray-400 mt-1.5">
-                    ≈ {Math.round(rule.total / guests).toLocaleString('sr-Latn-RS')} EUR / gost
+                    ≈ {Math.round(rule.total / guests).toLocaleString(locale())} {t('EUR / gost')}
                   </p>
                 )}
               </div>
@@ -193,8 +196,8 @@ export default function PriceCalculator({ rules, capacity, minGuests, date, init
 
       <p className="text-[10px] text-gray-300 text-center mt-4 leading-relaxed">
         {isBand
-          ? '* Cena je orijentaciona. Kontaktirajte bend za tačnu ponudu.'
-          : '* Kontaktirajte vlasnika sale za tačnu ponudu i rezervaciju.'}
+          ? t('* Cena je orijentaciona. Kontaktirajte bend za tačnu ponudu.')
+          : t('* Kontaktirajte vlasnika sale za tačnu ponudu i rezervaciju.')}
       </p>
     </div>
   )

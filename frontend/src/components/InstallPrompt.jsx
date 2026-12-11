@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '../i18n'
 
 // PWA install prompt:
 // - Android/Chrome/Edge: koristi beforeinstallprompt event → klik na dugme instalira
@@ -81,15 +82,14 @@ export default function InstallPrompt() {
           <img src="/pwa-192x192.png" alt="" className="w-10 h-10 rounded-lg" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold text-gray-900">Instaliraj Nađi salu</p>
+          <p className="text-sm font-bold text-gray-900">{t('Instaliraj Nađi salu')}</p>
           {deferredPrompt ? (
             <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-              Pristupaj brže — kao prava aplikacija. Bez App Store-a.
+              {t('Pristupaj brže — kao prava aplikacija. Bez App Store-a.')}
             </p>
           ) : (
             <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-              Klikni na <span className="inline-block px-1.5 py-0.5 bg-gray-100 rounded text-[10px] font-semibold">Share</span> u Safari-ju,
-              pa "Add to Home Screen".
+              {t('Klikni na')} <span className="inline-block px-1.5 py-0.5 bg-gray-100 rounded text-[10px] font-semibold">{t('Share')}</span> {t('u Safari-ju, pa "Add to Home Screen".')}
             </p>
           )}
 
@@ -99,20 +99,20 @@ export default function InstallPrompt() {
                 onClick={handleInstall}
                 className="px-4 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 transition-colors"
               >
-                Instaliraj
+                {t('Instaliraj')}
               </button>
             )}
             <button
               onClick={handleDismiss}
               className="px-3 py-1.5 text-xs text-gray-400 hover:text-gray-700 transition-colors"
             >
-              Ne sad
+              {t('Ne sad')}
             </button>
           </div>
         </div>
         <button
           onClick={handleDismiss}
-          aria-label="Zatvori"
+          aria-label={t('Zatvori')}
           className="text-gray-300 hover:text-gray-500 transition-colors shrink-0"
         >
           ✕

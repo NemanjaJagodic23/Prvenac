@@ -1,3 +1,5 @@
+import { t, tMaybe, locale } from '../i18n'
+
 // 'YYYY-MM-DD' → Date u lokalnoj zoni (new Date('YYYY-MM-DD') bi bio UTC i mogao bi da pomeri dan)
 export function parseLocalDate(dateStr) {
   return new Date(String(dateStr).slice(0, 10) + 'T00:00:00')
@@ -57,13 +59,13 @@ const POS_IN_WEEK = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 0: 6 }
 
 // Formatira broj kao EUR
 export function formatPrice(value) {
-  return `${Math.round(Number(value)).toLocaleString('sr-Latn-RS')} EUR`
+  return `${Math.round(Number(value)).toLocaleString(locale())} EUR`
 }
 
 // Min-max range
 export function formatRange(min, max) {
   if (min === max) return formatPrice(min)
-  return `od ${formatPrice(min)} do ${formatPrice(max)}`
+  return t('od {min} do {max}', { min: formatPrice(min), max: formatPrice(max) })
 }
 
 // Cena na kartici oglasa se više ne računa ovde: backend (App\Support\AdPricing) šalje
@@ -75,7 +77,8 @@ export function formatDays(days) {
 
   // Sortiraj prema poziciji u sedmici (Pon prvi, Ned poslednji)
   const sorted = [...days].map(Number).sort((a, b) => POS_IN_WEEK[a] - POS_IN_WEEK[b])
-  if (sorted.length === 1) return DAY_SHORT[sorted[0]]
+  const day = d => t(DAY_SHORT[d])
+  if (sorted.length === 1) return day(sorted[0])
 
   // Da li su uzastopni u sedmičnom redosledu?
   let consecutive = true
@@ -86,7 +89,40 @@ export function formatDays(days) {
     }
   }
   if (consecutive) {
-    return `${DAY_SHORT[sorted[0]]}–${DAY_SHORT[sorted[sorted.length - 1]]}`
+    return `${day(sorted[0])}–${day(sorted[sorted.length - 1])}`
   }
+  return sorted.map(day).join(', ')
+}
+
+// Kanonski (srpski) zapis dana za labelu sekcije koja se čuva u bazi — ne zavisi od jezika sajta
+export function formatDaysCanonical(days) {
+  if (!Array.isArray(days) || days.length === 0 || days.length === 7) return null
+  const sorted = [...days].map(Number).sort((a, b) => POS_IN_WEEK[a] - POS_IN_WEEK[b])
+  if (sorted.length === 1) return DAY_SHORT[sorted[0]]
+  const consecutive = sorted.every((d, i) => i === 0 || POS_IN_WEEK[d] === POS_IN_WEEK[sorted[i - 1]] + 1)
+  if (consecutive) return `${DAY_SHORT[sorted[0]]}–${DAY_SHORT[sorted[sorted.length - 1]]}`
   return sorted.map(d => DAY_SHORT[d]).join(', ')
+}
+
+// Prikaz labele sekcije cena. U bazi su automatske labele na srpskom ("Radni dani (pon–čet)",
+// "Subota", "pet–ned", "Ostali dani (sub, ned)") — prevode se pri prikazu; labela koju je
+// vlasnik sam upisao prikazuje se kako je upisana.
+const DAY_TOKEN = new Set(DAY_SHORT)
+function translateDayList(text) {
+  const parts = text.split(/(–|, )/)
+  const ok = parts.every((x, i) => i % 2 === 1 || DAY_TOKEN.has(x))
+  return ok ? parts.map((x, i) => (i % 2 === 1 ? x : t(x))).join('') : null
+}
+export function displayLabel(label) {
+  if (!label) return label
+  const direct = tMaybe(label)
+  if (direct !== label) return direct
+  const days = translateDayList(label)
+  if (days) return days
+  const other = label.match(/^Ostali dani \((.+)\)$/)
+  if (other) {
+    const inner = translateDayList(other[1]) ?? other[1].split(', ').map(d => tMaybe(d)).join(', ')
+    return t('Ostali dani ({days})', { days: inner })
+  }
+  return label
 }

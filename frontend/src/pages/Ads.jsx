@@ -4,6 +4,7 @@ import api from '../api/axios'
 import Navbar from '../components/Navbar'
 import Layout from '../components/Layout'
 import ConfirmDialog from '../components/ConfirmDialog'
+import { t, locale } from '../i18n'
 
 export default function Ads() {
   const [ads, setAds] = useState([])
@@ -31,7 +32,7 @@ export default function Ads() {
       setConfirmDelete(null)
     } catch (err) {
       setConfirmDelete(null)
-      setDeleteError(err.response?.data?.message || 'Brisanje oglasa nije uspelo.')
+      setDeleteError(err.response?.data?.message || t('Brisanje oglasa nije uspelo.'))
     } finally {
       setDeleting(null)
     }
@@ -41,19 +42,19 @@ export default function Ads() {
     <Layout>
       <div className="max-w-3xl mx-auto px-6">
         <Navbar
-          title="Početna"
+          title={t('Početna')}
           backTo="/dashboard"
           actions={
             <button
               onClick={() => navigate('/ads/new')}
               className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
             >
-              + Novi oglas
+              {t('+ Novi oglas')}
             </button>
           }
         />
 
-        <h1 className="text-xl font-bold text-gray-900 mb-5">Moji oglasi</h1>
+        <h1 className="text-xl font-bold text-gray-900 mb-5">{t('Moji oglasi')}</h1>
 
         {flash && (
           <div className="mb-5 p-3 bg-yellow-50 border border-yellow-100 rounded-xl text-yellow-800 text-sm">
@@ -76,13 +77,13 @@ export default function Ads() {
 
         {!loading && ads.length === 0 && (
           <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
-            <p className="text-gray-500 text-sm mb-1">Nemate postavljenih oglasa.</p>
-            <p className="text-gray-400 text-xs mb-6">Kreirajte oglas i privucite klijente.</p>
+            <p className="text-gray-500 text-sm mb-1">{t('Nemate postavljenih oglasa.')}</p>
+            <p className="text-gray-400 text-xs mb-6">{t('Kreirajte oglas i privucite klijente.')}</p>
             <button
               onClick={() => navigate('/ads/new')}
               className="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
             >
-              Postavi prvi oglas
+              {t('Postavi prvi oglas')}
             </button>
           </div>
         )}
@@ -103,12 +104,12 @@ export default function Ads() {
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     {ad.status === 'pending' && (
                       <span className="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold bg-yellow-100 text-yellow-800">
-                        ⏳ Čeka odobrenje
+                        {t('⏳ Čeka odobrenje')}
                       </span>
                     )}
                     {ad.status === 'rejected' && (
                       <span className="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold bg-red-100 text-red-700">
-                        ✕ Odbijen
+                        {t('✕ Odbijen')}
                       </span>
                     )}
                     {ad.status === 'approved' && (
@@ -117,18 +118,18 @@ export default function Ads() {
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-orange-50 text-orange-600'
                       }`}>
-                        {ad.is_active ? 'Aktivan' : 'Neaktivan'}
+                        {ad.is_active ? t('Aktivan') : t('Neaktivan')}
                       </span>
                     )}
                     {ad.is_sponsored && (
                       <span className="shrink-0 text-xs px-2 py-0.5 rounded-full font-bold bg-amber-500 text-white uppercase tracking-wide">
-                        ⭐ Sponzorisan
+                        {t('⭐ Sponzorisan')}
                       </span>
                     )}
                     {ad.paid_until && ad.status === 'approved' && (
                       <span className="text-xs text-gray-400">
-                        {ad.is_active ? 'do' : 'istekao'}{' '}
-                        {new Date(ad.paid_until).toLocaleDateString('sr-Latn-RS')}
+                        {ad.is_active ? t('do') : t('istekao')}{' '}
+                        {new Date(ad.paid_until).toLocaleDateString(locale())}
                       </span>
                     )}
                   </div>
@@ -136,14 +137,14 @@ export default function Ads() {
                   <p className="text-gray-500 text-sm mt-1 line-clamp-2">{ad.content}</p>
                   {ad.status === 'rejected' && ad.rejection_reason && (
                     <div className="mt-3 p-3 bg-red-50 border border-red-100 rounded-lg">
-                      <p className="text-xs font-semibold text-red-700 mb-1">Razlog odbijanja:</p>
+                      <p className="text-xs font-semibold text-red-700 mb-1">{t('Razlog odbijanja:')}</p>
                       <p className="text-xs text-red-600">{ad.rejection_reason}</p>
-                      <p className="text-xs text-red-500 mt-2">Izmenite oglas i biće ponovo poslat na proveru.</p>
+                      <p className="text-xs text-red-500 mt-2">{t('Izmenite oglas i biće ponovo poslat na proveru.')}</p>
                     </div>
                   )}
                   {ad.status === 'pending' && (
                     <p className="text-xs text-yellow-700 mt-2">
-                      Oglas neće biti vidljiv javno dok ga administrator ne odobri.
+                      {t('Oglas neće biti vidljiv javno dok ga administrator ne odobri.')}
                     </p>
                   )}
 
@@ -152,19 +153,19 @@ export default function Ads() {
                       <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 border border-blue-100 rounded-lg">
                         <span className="text-blue-500">👁</span>
                         <span className="text-xs font-bold text-blue-700">{ad.views_30d ?? 0}</span>
-                        <span className="text-[10px] text-blue-500">pregleda</span>
+                        <span className="text-[10px] text-blue-500">{t('pregleda')}</span>
                       </div>
                       <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-100 rounded-lg">
                         <span className="text-emerald-500">📞</span>
                         <span className="text-xs font-bold text-emerald-700">{ad.phone_30d ?? 0}</span>
-                        <span className="text-[10px] text-emerald-500">poziva</span>
+                        <span className="text-[10px] text-emerald-500">{t('poziva')}</span>
                       </div>
                       <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-purple-50 border border-purple-100 rounded-lg">
                         <span className="text-purple-500">✉️</span>
                         <span className="text-xs font-bold text-purple-700">{ad.email_30d ?? 0}</span>
-                        <span className="text-[10px] text-purple-500">emailova</span>
+                        <span className="text-[10px] text-purple-500">{t('emailova')}</span>
                       </div>
-                      <span className="text-[10px] text-gray-400">poslednjih 30 dana</span>
+                      <span className="text-[10px] text-gray-400">{t('poslednjih 30 dana')}</span>
                     </div>
                   )}
                 </div>
@@ -173,27 +174,27 @@ export default function Ads() {
                   <button
                     onClick={() => navigate(`/ads/${ad.id}/pay`)}
                     disabled={ad.status !== 'approved'}
-                    title={ad.status !== 'approved' ? 'Plaćanje moguće tek nakon odobrenja' : ''}
+                    title={ad.status !== 'approved' ? t('Plaćanje moguće tek nakon odobrenja') : ''}
                     className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                       ad.is_active
                         ? 'border border-blue-200 text-blue-600 hover:bg-blue-50'
                         : 'bg-blue-600 text-white hover:bg-blue-700'
                     }`}
                   >
-                    {ad.is_active ? 'Produži' : 'Aktiviraj'}
+                    {ad.is_active ? t('Produži') : t('Aktiviraj')}
                   </button>
                   <button
                     onClick={() => navigate(`/ads/${ad.id}/edit`)}
                     className="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
                   >
-                    Izmeni
+                    {t('Izmeni')}
                   </button>
                   <button
                     onClick={() => setConfirmDelete(ad)}
                     disabled={deleting === ad.id}
                     className="px-3 py-1.5 text-xs font-medium border border-red-100 rounded-lg text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors"
                   >
-                    {deleting === ad.id ? '...' : 'Obriši'}
+                    {deleting === ad.id ? '...' : t('Obriši')}
                   </button>
                 </div>
               </div>
@@ -203,9 +204,9 @@ export default function Ads() {
       </div>
       <ConfirmDialog
         open={!!confirmDelete}
-        title="Obrisati oglas?"
-        message={confirmDelete ? `Oglas „${confirmDelete.title}“ biće trajno obrisan, zajedno sa slikama i videom.` : ''}
-        confirmLabel="Obriši"
+        title={t('Obrisati oglas?')}
+        message={confirmDelete ? t('Oglas „{title}“ biće trajno obrisan, zajedno sa slikama i videom.', { title: confirmDelete.title }) : ''}
+        confirmLabel={t('Obriši')}
         danger
         busy={deleting !== null}
         onConfirm={handleDelete}

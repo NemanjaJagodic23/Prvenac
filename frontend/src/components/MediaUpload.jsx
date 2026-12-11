@@ -3,6 +3,7 @@ import {
   MAX_IMAGES, MAX_VIDEOS, IMAGE_MAX_MB, VIDEO_MAX_MB, MAX_VIDEO_DURATION,
   IMAGE_ACCEPT, VIDEO_ACCEPT, validateMediaFile, serverUploadError,
 } from '../constants/media'
+import { t, getLang } from '../i18n'
 
 // Modovi:
 //   adId postoji → fajl se odmah uploaduje na server (edit mode)
@@ -36,7 +37,7 @@ export default function MediaUpload({
     const token = localStorage.getItem('token')
     const res = await fetch(`/api/ads/${adId}/media`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Accept-Language': getLang() },
       body: formData,
     })
 
@@ -65,7 +66,7 @@ export default function MediaUpload({
     for (const file of files) {
       const err = await validateMediaFile(file, 'image')
       if (err) { found.push(err); continue }
-      if (free <= 0) { found.push(`${file.name} – dozvoljeno je najviše ${MAX_IMAGES} slika`); continue }
+      if (free <= 0) { found.push(t('{name} – dozvoljeno je najviše {MAX_IMAGES} slika', { name: file.name, MAX_IMAGES })); continue }
       try {
         if (isLocal) addLocal(file, 'image')
         else await uploadToServer(file, 'image')
@@ -97,7 +98,7 @@ export default function MediaUpload({
 
     if (videoEl.duration > MAX_VIDEO_DURATION) {
       URL.revokeObjectURL(url)
-      setErrors([`${file.name} – video ne sme biti duži od ${MAX_VIDEO_DURATION} sekundi`])
+      setErrors([t('{name} – video ne sme biti duži od {MAX_VIDEO_DURATION} sekundi', { name: file.name, MAX_VIDEO_DURATION })])
       return
     }
 
@@ -122,10 +123,10 @@ export default function MediaUpload({
     const token = localStorage.getItem('token')
     const res = await fetch(`/api/ads/${adId}/media/${mediaId}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Accept-Language': getLang() },
     }).catch(() => null)
     if (!res || !res.ok) {
-      setErrors(['Brisanje fajla nije uspelo. Pokušajte ponovo.'])
+      setErrors([t('Brisanje fajla nije uspelo. Pokušajte ponovo.')])
       return
     }
     onDeleted(mediaId)
@@ -142,12 +143,12 @@ export default function MediaUpload({
   // Dugme za brisanje sa potvrdom u samoj kartici (bez sistemskog confirm-a)
   const DeleteButton = ({ id, small }) => confirmDelete === id ? (
     <div className="absolute inset-0 bg-black/60 rounded-lg flex flex-col items-center justify-center gap-1.5 p-1">
-      <span className="text-white text-[11px] font-medium">Obrisati?</span>
+      <span className="text-white text-[11px] font-medium">{t('Obrisati?')}</span>
       <div className="flex gap-1">
         <button type="button" onClick={() => deleteServerMedia(id)}
-          className="px-2 py-0.5 bg-red-500 text-white rounded text-[11px] font-semibold">Da</button>
+          className="px-2 py-0.5 bg-red-500 text-white rounded text-[11px] font-semibold">{t('Da')}</button>
         <button type="button" onClick={() => setConfirmDelete(null)}
-          className="px-2 py-0.5 bg-white text-gray-700 rounded text-[11px]">Ne</button>
+          className="px-2 py-0.5 bg-white text-gray-700 rounded text-[11px]">{t('Ne')}</button>
       </div>
     </div>
   ) : (
@@ -158,7 +159,7 @@ export default function MediaUpload({
         ? 'absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full text-xs hidden group-hover:flex items-center justify-center'
         : 'absolute top-2 right-2 px-2 py-1 bg-red-500 text-white rounded-lg text-xs hidden group-hover:block'}
     >
-      {small ? '×' : 'Obriši video'}
+      {small ? '×' : t('Obriši video')}
     </button>
   )
 
@@ -168,7 +169,7 @@ export default function MediaUpload({
     <div className="space-y-4">
       {allErrors.length > 0 && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
-          <p className="font-semibold mb-1">Neki fajlovi nisu dodati:</p>
+          <p className="font-semibold mb-1">{t('Neki fajlovi nisu dodati:')}</p>
           <ul className="list-disc list-inside space-y-0.5">
             {allErrors.map((err, i) => <li key={i}>{err}</li>)}
           </ul>
@@ -176,14 +177,14 @@ export default function MediaUpload({
       )}
 
       {uploading > 0 && (
-        <p className="text-xs text-blue-600">Otpremanje u toku…</p>
+        <p className="text-xs text-blue-600">{t('Otpremanje u toku…')}</p>
       )}
 
       {/* Slike */}
       <div>
         <div className="flex items-center justify-between mb-2">
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            Slike ({totalImages}/{MAX_IMAGES})
+            {t('Slike (')}{totalImages}/{MAX_IMAGES})
           </label>
           {totalImages < MAX_IMAGES && (
             <button
@@ -191,7 +192,7 @@ export default function MediaUpload({
               onClick={() => imageInput.current.click()}
               className="text-xs text-blue-600 hover:text-blue-700 font-medium"
             >
-              + Dodaj slike
+              {t('+ Dodaj slike')}
             </button>
           )}
         </div>
@@ -216,7 +217,7 @@ export default function MediaUpload({
               <div key={`p-${img.key}`} className="relative group aspect-square">
                 <img src={img.preview} alt="" className="w-full h-full object-cover rounded-lg border border-gray-100" />
                 <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[9px] font-bold rounded uppercase">
-                  Novo
+                  {t('Novo')}
                 </span>
                 <button
                   type="button"
@@ -244,8 +245,8 @@ export default function MediaUpload({
             className="w-full py-8 border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 hover:border-blue-300 hover:text-blue-500 transition-colors"
           >
             <span className="text-2xl">🖼</span>
-            <span className="text-sm">{isBand ? 'Dodajte slike benda' : 'Dodajte slike sale'} (do {MAX_IMAGES})</span>
-            <span className="text-xs text-gray-300">JPG, PNG, WEBP · max {IMAGE_MAX_MB} MB po slici</span>
+            <span className="text-sm">{isBand ? t('Dodajte slike benda') : t('Dodajte slike sale')} {t('(do')} {MAX_IMAGES})</span>
+            <span className="text-xs text-gray-300">{t('JPG, PNG, WEBP · max')} {IMAGE_MAX_MB} {t('MB po slici')}</span>
           </button>
         )}
       </div>
@@ -254,7 +255,7 @@ export default function MediaUpload({
       <div>
         <div className="flex items-center justify-between mb-2">
           <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            Video ({totalVideos}/{MAX_VIDEOS})
+            {t('Video (')}{totalVideos}/{MAX_VIDEOS})
           </label>
         </div>
         <input
@@ -276,14 +277,14 @@ export default function MediaUpload({
           <div className="relative group rounded-xl overflow-hidden border border-gray-100">
             <video src={pendingVideo.preview} controls className="w-full max-h-48 object-cover bg-black" />
             <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded uppercase">
-              Novo
+              {t('Novo')}
             </span>
             <button
               type="button"
               onClick={() => removePending(pendingVideo.key)}
               className="absolute top-2 right-2 px-2 py-1 bg-red-500 text-white rounded-lg text-xs hidden group-hover:block"
             >
-              Obriši video
+              {t('Obriši video')}
             </button>
           </div>
         )}
@@ -295,15 +296,15 @@ export default function MediaUpload({
             className="w-full py-8 border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 hover:border-blue-300 hover:text-blue-500 transition-colors"
           >
             <span className="text-2xl">🎬</span>
-            <span className="text-sm">{isBand ? 'Dodajte video nastupa (opciono)' : 'Dodajte video tour sale (opciono)'}</span>
-            <span className="text-xs text-gray-300">MP4, WEBM, MOV · max 1 minut · max {VIDEO_MAX_MB} MB</span>
+            <span className="text-sm">{isBand ? t('Dodajte video nastupa (opciono)') : t('Dodajte video tour sale (opciono)')}</span>
+            <span className="text-xs text-gray-300">{t('MP4, WEBM, MOV · max 1 minut · max')} {VIDEO_MAX_MB} MB</span>
           </button>
         )}
       </div>
 
       {isLocal && pending.length > 0 && (
         <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-700">
-          ℹ Ovi fajlovi će biti otpremljeni kada kreirate oglas.
+          {t('ℹ Ovi fajlovi će biti otpremljeni kada kreirate oglas.')}
         </div>
       )}
     </div>

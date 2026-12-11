@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { t } from '../i18n'
 
 // Modal aplikacije za potvrdu radnje (umesto sistemskog dijaloga pregledača).
 // open: da li je prikazan; onConfirm / onCancel: ishodi; danger: crveno dugme za destruktivne radnje.
 export default function ConfirmDialog({
-  open, title, message, confirmLabel = 'Potvrdi', cancelLabel = 'Otkaži',
+  open, title, message, confirmLabel = t('Potvrdi'), cancelLabel = t('Otkaži'),
   danger = false, busy = false, onConfirm, onCancel,
 }) {
   const cancelRef = useRef(null)
@@ -50,7 +51,7 @@ export default function ConfirmDialog({
               danger ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'
             }`}
           >
-            {busy ? 'Sačekajte...' : confirmLabel}
+            {busy ? t('Sačekajte...') : confirmLabel}
           </button>
         </div>
       </div>

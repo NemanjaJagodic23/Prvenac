@@ -18,6 +18,7 @@ import AdminUserDetail from './pages/AdminUserDetail'
 import NotFound from './pages/NotFound'
 import { safeRedirect } from './utils/redirect'
 import InstallPrompt from './components/InstallPrompt'
+import { useLang } from './i18n'
 
 function GuestRoute({ children }) {
   const { user, loading } = useAuth()
@@ -36,6 +37,8 @@ function ProtectedRoute({ children }) {
 }
 
 export default function App() {
+  // Promena jezika ponovo iscrtava celu aplikaciju (sve ispod App-a koristi t())
+  useLang()
   return (
     <BrowserRouter>
       <AuthProvider>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import api from '../api/axios'
+import { t } from '../i18n'
 
 // Vraća skraćenu adresu iz Nominatim rezultata: "Knez Mihailova 25" umesto pune lokacije
 function formatShortAddress(item) {
@@ -25,7 +26,7 @@ const cache = new Map()
 //   onChange      — callback ({address, latitude, longitude})
 //   city          — opciono, dodaje se upitu (npr. "Beograd")
 //   placeholder, hasError
-export default function AddressAutocomplete({ value, onChange, city, placeholder = 'npr. Knez Mihailova 25', hasError = false }) {
+export default function AddressAutocomplete({ value, onChange, city, placeholder = t('npr. Knez Mihailova 25'), hasError = false }) {
   const [query, setQuery] = useState(value || '')
   const [suggestions, setSuggestions] = useState([])
   const [open, setOpen] = useState(false)
@@ -70,7 +71,7 @@ export default function AddressAutocomplete({ value, onChange, city, placeholder
       setSuggestions(results)
     } catch (err) {
       setSuggestions([])
-      setSearchError(err.response?.data?.message || 'Pretraga adresa nije uspela. Pokušajte ponovo.')
+      setSearchError(err.response?.data?.message || t('Pretraga adresa nije uspela. Pokušajte ponovo.'))
     } finally {
       setLoading(false)
     }
@@ -130,7 +131,7 @@ export default function AddressAutocomplete({ value, onChange, city, placeholder
           disabled={loading || query.trim().length < 3}
           className="shrink-0 px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          {loading ? 'Traži…' : 'Pronađi'}
+          {loading ? t('Traži…') : t('Pronađi')}
         </button>
       </div>
 
@@ -161,7 +162,7 @@ export default function AddressAutocomplete({ value, onChange, city, placeholder
 
       {open && !loading && (searchError || (suggestions.length === 0 && searched)) && (
         <div className="absolute z-50 top-full left-0 right-0 mt-1 p-3 bg-white border border-gray-200 rounded-xl shadow-lg text-xs text-gray-400 text-center">
-          {searchError || <>Nema rezultata za "<strong className="text-gray-600">{searched}</strong>"</>}
+          {searchError || <>{t('Nema rezultata za')} „<strong className="text-gray-600">{searched}</strong>“</>}
         </div>
       )}
     </div>

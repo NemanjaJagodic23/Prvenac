@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { t, getLang } from '../i18n'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
@@ -13,6 +14,8 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
+  // Jezik poruka API-ja (greške, validacija) i mejlova koje korisnik pokrene
+  config.headers['Accept-Language'] = getLang()
   return config
 })
 
@@ -28,8 +31,8 @@ api.interceptors.response.use(
       error.response.data = {
         ...(error.response.data || {}),
         message: retry
-          ? `Previše pokušaja. Pokušajte ponovo za ${retry} s.`
-          : 'Previše pokušaja. Sačekajte malo pa pokušajte ponovo.',
+          ? t('Previše pokušaja. Pokušajte ponovo za {retry} s.', { retry })
+          : t('Previše pokušaja. Sačekajte malo pa pokušajte ponovo.'),
       }
     }
 

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import api from '../api/axios'
 import Layout from '../components/Layout'
 import Navbar from '../components/Navbar'
+import { t, locale } from '../i18n'
 
 export default function AdPayment() {
   const { id } = useParams()
@@ -35,7 +36,7 @@ export default function AdPayment() {
       await api.post(`/api/ads/${id}/pay`, { plan: selected, sponsored })
       navigate('/ads')
     } catch (err) {
-      setError(err.response?.data?.message || 'Greška pri plaćanju.')
+      setError(err.response?.data?.message || t('Greška pri plaćanju.'))
     } finally {
       setLoading(false)
     }
@@ -48,7 +49,7 @@ export default function AdPayment() {
       await api.post(`/api/ads/${id}/activate-free`)
       navigate('/ads')
     } catch (err) {
-      setError(err.response?.data?.message || 'Greška pri aktivaciji.')
+      setError(err.response?.data?.message || t('Greška pri aktivaciji.'))
     } finally {
       setLoading(false)
     }
@@ -61,7 +62,7 @@ export default function AdPayment() {
   const formatLastDay = (d) => {
     if (!d) return null
     const [y, m, day] = d.split('-').map(Number)
-    return new Date(y, m - 1, day).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })
+    return new Date(y, m - 1, day).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
   }
   const promoEndDate = formatLastDay(promo?.last_day)
   const freeLaunchEndDate = formatLastDay(freeLaunch?.last_day)
@@ -70,8 +71,8 @@ export default function AdPayment() {
   const isApproved = ad?.status === 'approved'
   const freeLaunchUsed = !!ad?.free_launch_used_at
   const blockedReason =
-    ad?.status === 'pending' ? 'Oglas čeka odobrenje administratora'
-    : ad?.status === 'rejected' ? 'Oglas je odbijen i ne može se aktivirati'
+    ad?.status === 'pending' ? t('Oglas čeka odobrenje administratora')
+    : ad?.status === 'rejected' ? t('Oglas je odbijen i ne može se aktivirati')
     : null
   const blockedNotice = blockedReason && (
     <div className="mb-4 p-3 bg-amber-50 border border-amber-100 rounded-xl text-amber-700 text-sm">
@@ -83,12 +84,12 @@ export default function AdPayment() {
     return (
       <Layout>
         <div className="max-w-2xl mx-auto px-6">
-          <Navbar title="Moji oglasi" backTo="/ads" />
+          <Navbar title={t('Moji oglasi')} backTo="/ads" />
 
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">Aktiviraj oglas</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{t('Aktiviraj oglas')}</h1>
             <p className="text-gray-400 text-sm mt-1">
-              Aktivacija je besplatna tokom uvodnog perioda{freeLaunchEndDate ? ` (do ${freeLaunchEndDate})` : ''}.
+              {t('Aktivacija je besplatna tokom uvodnog perioda')}{freeLaunchEndDate ? ` (${t('do {date}', { date: freeLaunchEndDate })})` : ''}.
             </p>
           </div>
 
@@ -98,25 +99,24 @@ export default function AdPayment() {
             <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-white/10 rounded-full" />
             <div className="relative">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 backdrop-blur rounded-full text-xs font-bold uppercase tracking-wide mb-4">
-                🎁 Uvodna ponuda
+                {t('🎁 Uvodna ponuda')}
               </div>
               <h2 className="text-4xl font-bold mb-2">
-                {freeLaunch.months} meseci besplatno
+                {freeLaunch.months} {t('meseci besplatno')}
               </h2>
               <p className="text-emerald-50 text-sm leading-relaxed mb-6">
-                Vaš oglas će biti aktivan i vidljiv svim posetiocima narednih{' '}
-                <strong className="text-white">{freeLaunch.months} meseci</strong> bez ikakve naknade.
-                Bez kartica, bez plaćanja, bez obaveza.
+                {t('Vaš oglas će biti aktivan i vidljiv svim posetiocima narednih')}{' '}
+                <strong className="text-white">{freeLaunch.months} {t('meseci')}</strong> {t('bez ikakve naknade. Bez kartica, bez plaćanja, bez obaveza.')}
               </p>
 
               <div className="grid grid-cols-2 gap-3 mb-6">
                 <div className="bg-white/10 backdrop-blur rounded-xl p-3">
-                  <p className="text-[10px] uppercase tracking-wide text-emerald-100 font-semibold mb-1">Plaćate</p>
+                  <p className="text-[10px] uppercase tracking-wide text-emerald-100 font-semibold mb-1">{t('Plaćate')}</p>
                   <p className="text-2xl font-bold">0 RSD</p>
                 </div>
                 <div className="bg-white/10 backdrop-blur rounded-xl p-3">
-                  <p className="text-[10px] uppercase tracking-wide text-emerald-100 font-semibold mb-1">Trajanje</p>
-                  <p className="text-2xl font-bold">{freeLaunch.months} meseci</p>
+                  <p className="text-[10px] uppercase tracking-wide text-emerald-100 font-semibold mb-1">{t('Trajanje')}</p>
+                  <p className="text-2xl font-bold">{freeLaunch.months} {t('meseci')}</p>
                 </div>
               </div>
 
@@ -126,12 +126,12 @@ export default function AdPayment() {
                 className="w-full py-4 bg-white text-emerald-700 rounded-xl font-bold text-base hover:bg-emerald-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-md"
               >
                 {loading
-                  ? 'Aktivacija u toku...'
+                  ? t('Aktivacija u toku...')
                   : blockedReason
                   ? blockedReason
                   : freeLaunchUsed
-                  ? 'Besplatna aktivacija je već iskorišćena'
-                  : `✓ Aktiviraj besplatno na ${freeLaunch.months} meseci`}
+                  ? t('Besplatna aktivacija je već iskorišćena')
+                  : t('✓ Aktiviraj besplatno na {months} meseci', { months: freeLaunch.months })}
               </button>
             </div>
           </div>
@@ -147,7 +147,7 @@ export default function AdPayment() {
               onClick={() => navigate('/ads')}
               className="px-5 py-2 text-sm text-gray-500 hover:text-gray-700 transition-colors"
             >
-              Otkaži
+              {t('Otkaži')}
             </button>
           </div>
         </div>
@@ -158,11 +158,11 @@ export default function AdPayment() {
   return (
     <Layout>
       <div className="max-w-3xl mx-auto px-6">
-        <Navbar title="Moji oglasi" backTo="/ads" />
+        <Navbar title={t('Moji oglasi')} backTo="/ads" />
 
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Aktiviraj oglas</h1>
-          <p className="text-gray-400 text-sm mt-1">Odaberite period prikazivanja.</p>
+          <h1 className="text-2xl font-bold text-gray-900">{t('Aktiviraj oglas')}</h1>
+          <p className="text-gray-400 text-sm mt-1">{t('Odaberite period prikazivanja.')}</p>
         </div>
 
         {/* Promo banner */}
@@ -171,9 +171,9 @@ export default function AdPayment() {
             <div className="flex items-start gap-3">
               <span className="text-3xl">🎁</span>
               <div>
-                <p className="font-bold text-lg">Novogodišnja promocija — 50% popusta!</p>
+                <p className="font-bold text-lg">{t('Novogodišnja promocija — 50% popusta!')}</p>
                 <p className="text-sm text-amber-50 mt-0.5">
-                  Sve cene prikazane ispod su već sa popustom. Akcija traje do {promoEndDate}.
+                  {t('Sve cene prikazane ispod su već sa popustom. Akcija traje do')} {promoEndDate}.
                 </p>
               </div>
             </div>
@@ -203,17 +203,17 @@ export default function AdPayment() {
                 <p className="text-sm font-semibold text-gray-600">{plan.label}</p>
                 <div className="flex items-baseline gap-2 mt-1">
                   <p className="text-2xl font-bold text-gray-900">
-                    {displayPrice.toLocaleString('sr-Latn-RS')}
+                    {displayPrice.toLocaleString(locale())}
                     <span className="text-sm font-normal text-gray-400 ml-1">RSD</span>
                   </p>
                   {hasDiscount && (
                     <p className="text-sm text-gray-300 line-through">
-                      {displayBase.toLocaleString('sr-Latn-RS')}
+                      {displayBase.toLocaleString(locale())}
                     </p>
                   )}
                 </div>
                 {sponsored && (
-                  <p className="text-[10px] text-amber-600 mt-1 font-medium">2× cena (sponzorisan)</p>
+                  <p className="text-[10px] text-amber-600 mt-1 font-medium">{t('2× cena (sponzorisan)')}</p>
                 )}
               </button>
             )
@@ -237,14 +237,13 @@ export default function AdPayment() {
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-base">⭐</span>
-                <p className="text-sm font-semibold text-gray-900">Sponzorisani oglas</p>
+                <p className="text-sm font-semibold text-gray-900">{t('Sponzorisani oglas')}</p>
                 <span className="text-[10px] px-1.5 py-0.5 bg-amber-500 text-white rounded-full font-bold uppercase tracking-wide">
-                  2× cena
+                  {t('2× cena')}
                 </span>
               </div>
               <p className="text-xs text-gray-500 leading-relaxed">
-                Sponzorisani oglasi se prikazuju <strong>na vrhu pretrage</strong> i imaju
-                istaknut zlatni okvir tako da ih korisnici prvi vide.
+                {t('Sponzorisani oglasi se prikazuju')} <strong>{t('na vrhu pretrage')}</strong> {t('i imaju istaknut zlatni okvir tako da ih korisnici prvi vide.')}
               </p>
             </div>
           </div>
@@ -263,7 +262,7 @@ export default function AdPayment() {
             onClick={() => navigate('/ads')}
             className="px-5 py-3 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 transition-colors"
           >
-            Otkaži
+            {t('Otkaži')}
           </button>
           <button
             onClick={handlePay}
@@ -273,17 +272,17 @@ export default function AdPayment() {
             }`}
           >
             {loading
-              ? 'Obrada...'
+              ? t('Obrada...')
               : blockedReason
               ? blockedReason
               : finalPrice !== null
-              ? `Plati ${finalPrice.toLocaleString('sr-Latn-RS')} RSD${sponsored ? ' ⭐' : ''}`
-              : 'Odaberite period'}
+              ? t('Plati {v0} RSD{v1}', { v0: finalPrice.toLocaleString(locale()), v1: sponsored ? ' ⭐' : '' })
+              : t('Odaberite period')}
           </button>
         </div>
 
         <p className="text-center text-xs text-gray-300 -mt-6 pb-6">
-          Simulacija plaćanja — podaci kartice nisu potrebni.
+          {t('Simulacija plaćanja — podaci kartice nisu potrebni.')}
         </p>
       </div>
     </Layout>

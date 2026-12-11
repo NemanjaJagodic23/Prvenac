@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 // Podaci o pružaocu usluge / rukovaocu podacima — koriste ih Uslovi korišćenja i Politika privatnosti.
 //
 // TODO(vlasnik): popuniti pre puštanja u rad. Dok je polje null, na stranama se prikazuje
@@ -14,10 +15,10 @@ export const COMPANY = {
 }
 
 export const COMPANY_FIELD_LABELS = {
-  name:    'Naziv',
-  address: 'Adresa',
-  pib:     'PIB',
-  mb:      'Matični broj',
+  get name() { return t('Naziv') },
+  get address() { return t('Adresa') },
+  get pib() { return t('PIB') },
+  get mb() { return t('Matični broj') },
 }
 
 export const MISSING = '[nije još popunjeno]'

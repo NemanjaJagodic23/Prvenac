@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import AuthLayout from '../components/AuthLayout'
 import FormField from '../components/FormField'
 import Alert from '../components/Alert'
+import { t } from '../i18n'
 
 const inputClass = (hasError) =>
   `w-full px-3 py-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
@@ -26,11 +27,11 @@ export default function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (form.password !== form.password_confirmation) {
-      setErrors({ password_confirmation: ['Potvrda lozinke se ne poklapa.'] })
+      setErrors({ password_confirmation: [t('Potvrda lozinke se ne poklapa.')] })
       return
     }
     if (!form.terms) {
-      setErrors({ terms: ['Morate prihvatiti Uslove korišćenja i Politiku privatnosti.'] })
+      setErrors({ terms: [t('Morate prihvatiti Uslove korišćenja i Politiku privatnosti.')] })
       return
     }
     setLoading(true)
@@ -43,7 +44,7 @@ export default function Register() {
       if (err.response?.status === 422) {
         setErrors(data.errors || {})
       } else {
-        setErrors({ general: data?.message || 'Greška pri registraciji.' })
+        setErrors({ general: data?.message || t('Greška pri registraciji.') })
       }
     } finally {
       setLoading(false)
@@ -54,22 +55,22 @@ export default function Register() {
     <AuthLayout
       footer={
         <>
-          Već imate nalog?{' '}
+          {t('Već imate nalog?')}{' '}
           <Link to="/login" className="text-blue-600 hover:underline font-medium">
-            Prijavite se
+            {t('Prijavite se')}
           </Link>
         </>
       }
     >
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Kreirajte nalog</h1>
-      <p className="text-sm text-gray-400 mb-6">Besplatna registracija, bez obaveza.</p>
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">{t('Kreirajte nalog')}</h1>
+      <p className="text-sm text-gray-400 mb-6">{t('Besplatna registracija, bez obaveza.')}</p>
 
       <div className="mb-4">
         <Alert type="error">{errors.general}</Alert>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <FormField label="Ime i prezime" error={errors.name}>
+        <FormField label={t('Ime i prezime')} error={errors.name}>
           <input
             type="text"
             name="name"
@@ -81,7 +82,7 @@ export default function Register() {
           />
         </FormField>
 
-        <FormField label="Email adresa" error={errors.email}>
+        <FormField label={t('Email adresa')} error={errors.email}>
           <input
             type="email"
             name="email"
@@ -93,7 +94,7 @@ export default function Register() {
           />
         </FormField>
 
-        <FormField label="Lozinka" hint="Minimalno 8 karaktera." error={errors.password}>
+        <FormField label={t('Lozinka')} hint={t('Minimalno 8 karaktera.')} error={errors.password}>
           <input
             type="password"
             name="password"
@@ -106,7 +107,7 @@ export default function Register() {
           />
         </FormField>
 
-        <FormField label="Potvrda lozinke" error={errors.password_confirmation}>
+        <FormField label={t('Potvrda lozinke')} error={errors.password_confirmation}>
           <input
             type="password"
             name="password_confirmation"
@@ -130,10 +131,10 @@ export default function Register() {
               className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
             />
             <span>
-              Prihvatam{' '}
-              <Link to="/uslovi-koriscenja" target="_blank" className="text-blue-600 hover:underline">Uslove korišćenja</Link>
+              {t('Prihvatam')}{' '}
+              <Link to="/uslovi-koriscenja" target="_blank" className="text-blue-600 hover:underline">{t('Uslove korišćenja')}</Link>
               {' '}i{' '}
-              <Link to="/politika-privatnosti" target="_blank" className="text-blue-600 hover:underline">Politiku privatnosti</Link>
+              <Link to="/politika-privatnosti" target="_blank" className="text-blue-600 hover:underline">{t('Politiku privatnosti')}</Link>
             </span>
           </label>
         </FormField>
@@ -143,7 +144,7 @@ export default function Register() {
           disabled={loading}
           className="w-full py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors mt-2"
         >
-          {loading ? 'Registracija u toku...' : 'Registruj se'}
+          {loading ? t('Registracija u toku...') : t('Registruj se')}
         </button>
       </form>
     </AuthLayout>

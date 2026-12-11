@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Logo from './Logo'
+import LanguageSwitcher from './LanguageSwitcher'
+import { t } from '../i18n'
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth()
@@ -23,12 +25,13 @@ export default function Layout({ children }) {
           </button>
           <div className="flex items-center gap-3">
             <span className="hidden sm:block text-xs text-gray-400">{user?.email}</span>
+            <LanguageSwitcher />
             <button
               onClick={handleLogout}
               disabled={loggingOut}
               className="px-3 py-1.5 text-xs font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors"
             >
-              {loggingOut ? '...' : 'Odjavi se'}
+              {loggingOut ? '...' : t('Odjavi se')}
             </button>
           </div>
         </div>

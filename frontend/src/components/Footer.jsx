@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Logo from './Logo'
+import { t } from '../i18n'
 
 export default function Footer() {
   const year = new Date().getFullYear()
@@ -14,13 +15,13 @@ export default function Footer() {
 
           <nav className="flex items-center gap-5 text-xs text-gray-500">
             <Link to="/uslovi-koriscenja" className="hover:text-gray-900 transition-colors">
-              Uslovi korišćenja
+              {t('Uslovi korišćenja')}
             </Link>
             <Link to="/politika-privatnosti" className="hover:text-gray-900 transition-colors">
-              Politika privatnosti
+              {t('Politika privatnosti')}
             </Link>
             <a href="mailto:info@nadjisalu.rs" className="hover:text-gray-900 transition-colors">
-              Kontakt
+              {t('Kontakt')}
             </a>
           </nav>
         </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useCities } from '../hooks/useCities'
+import { t } from '../i18n'
 
 // Skida srpsku dijakritiku za poređenje (š → s, č → c, itd.)
 function normalize(s) {
@@ -13,7 +14,7 @@ function normalize(s) {
 export default function CityAutocomplete({
   value,
   onChange,
-  placeholder = 'Pretraži grad...',
+  placeholder = t('Pretraži grad...'),
   className = '',
   hasError = false,
   required = false,
@@ -134,7 +135,7 @@ export default function CityAutocomplete({
 
       {open && filtered.length === 0 && query && (
         <div className="absolute z-50 top-full left-0 right-0 mt-1 p-3 bg-white border border-gray-200 rounded-xl shadow-lg text-xs text-gray-400 text-center">
-          Nema grada koji odgovara "<strong className="text-gray-600">{query}</strong>"
+          {t('Nema grada koji odgovara pretrazi')} „<strong className="text-gray-600">{query}</strong>“
         </div>
       )}
     </div>

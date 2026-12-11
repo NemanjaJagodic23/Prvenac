@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 // Generička paginacija — koristi se u admin tabelama
 export default function Pagination({ meta, onPageChange }) {
   if (!meta || meta.last_page <= 1) return null
@@ -13,7 +14,7 @@ export default function Pagination({ meta, onPageChange }) {
   return (
     <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
       <p className="text-xs text-gray-500">
-        Strana <strong>{page}</strong> od {last} · {total} ukupno
+        {t('Strana')} <strong>{page}</strong> {t('od')} {last} · {total} {t('ukupno')}
       </p>
       <div className="flex items-center gap-1">
         <button
@@ -28,7 +29,7 @@ export default function Pagination({ meta, onPageChange }) {
           onClick={() => onPageChange(page - 1)}
           className="px-3 py-1 text-xs rounded border border-gray-200 text-gray-500 hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
-          ‹ Prethodna
+          {t('‹ Prethodna')}
         </button>
 
         {start > 1 && <span className="px-1 text-xs text-gray-300">...</span>}
@@ -54,7 +55,7 @@ export default function Pagination({ meta, onPageChange }) {
           onClick={() => onPageChange(page + 1)}
           className="px-3 py-1 text-xs rounded border border-gray-200 text-gray-500 hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
-          Sledeća ›
+          {t('Sledeća ›')}
         </button>
         <button
           disabled={page === last}

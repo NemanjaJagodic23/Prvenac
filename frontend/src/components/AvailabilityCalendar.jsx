@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import api from '../api/axios'
+import { t } from '../i18n'
 
 const DAYS = ['Ned', 'Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub']
 const MONTHS = [
@@ -134,13 +135,13 @@ export default function AvailabilityCalendar({
           type="button"
           onClick={prevMonth}
           disabled={atCurrentMonth}
-          aria-label="Prethodni mesec"
+          aria-label={t('Prethodni mesec')}
           className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         >
           ‹
         </button>
         <span className="text-sm font-semibold text-gray-800">
-          {MONTHS[month]} {year}
+          {t(MONTHS[month])} {year}
         </span>
         <button
           type="button"
@@ -154,13 +155,13 @@ export default function AvailabilityCalendar({
       {/* Day names */}
       <div className="grid grid-cols-7 mb-1">
         {DAYS.map((d) => (
-          <div key={d} className="text-center text-xs text-gray-400 font-medium py-1">{d}</div>
+          <div key={d} className="text-center text-xs text-gray-400 font-medium py-1">{t(d)}</div>
         ))}
       </div>
 
       {/* Days grid */}
       {loading ? (
-        <div className="h-32 flex items-center justify-center text-gray-300 text-sm">Učitavanje...</div>
+        <div className="h-32 flex items-center justify-center text-gray-300 text-sm">{t('Učitavanje...')}</div>
       ) : (
         <div className="grid grid-cols-7 gap-0.5">
           {cells.map((day, i) => {
@@ -207,23 +208,23 @@ export default function AvailabilityCalendar({
       <div className="flex items-center gap-3 mt-4 pt-3 border-t border-gray-50 flex-wrap">
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-sm bg-red-100" />
-          <span className="text-xs text-gray-400">Zauzeto</span>
+          <span className="text-xs text-gray-400">{t('Zauzeto')}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-sm bg-white border border-gray-200" />
-          <span className="text-xs text-gray-400">Slobodno</span>
+          <span className="text-xs text-gray-400">{t('Slobodno')}</span>
         </div>
         {isSelectable && (
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded-sm bg-blue-600" />
-            <span className="text-xs text-gray-400">Odabran</span>
+            <span className="text-xs text-gray-400">{t('Odabran')}</span>
           </div>
         )}
         {!readOnly && (
-          <span className="text-xs text-gray-300 ml-auto">Kliknite na datum da ga označite</span>
+          <span className="text-xs text-gray-300 ml-auto">{t('Kliknite na datum da ga označite')}</span>
         )}
         {isSelectable && (
-          <span className="text-xs text-gray-300 ml-auto">Kliknite da pogledate cenu</span>
+          <span className="text-xs text-gray-300 ml-auto">{t('Kliknite da pogledate cenu')}</span>
         )}
       </div>
     </div>

@@ -4,18 +4,20 @@ import ImageSlider from '../components/ImageSlider'
 import AvailabilityCalendar from '../components/AvailabilityCalendar'
 import PriceCalculator from '../components/PriceCalculator'
 import Logo from '../components/Logo'
+import LanguageSwitcher from '../components/LanguageSwitcher'
 import Footer from '../components/Footer'
 import { AMENITIES, TYPE_LABELS } from '../constants/amenities'
-import { formatDays } from '../utils/pricing'
+import { formatDays, displayLabel } from '../utils/pricing'
+import { t, locale } from '../i18n'
 
 const EVENT_LABELS = {
-  wedding:        'Svadba',
-  birthday_child: 'Dečiji rođendan',
-  birthday_adult: 'Privatna proslava',
-  corporate:      'Korporativna proslava',
-  baptism:        'Krštenje',
-  prom:           'Matura',
-  anniversary:    'Godišnjica',
+  get wedding() { return t('Svadba') },
+  get birthday_child() { return t('Dečiji rođendan') },
+  get birthday_adult() { return t('Privatna proslava') },
+  get corporate() { return t('Korporativna proslava') },
+  get baptism() { return t('Krštenje') },
+  get prom() { return t('Matura') },
+  get anniversary() { return t('Godišnjica') },
 }
 
 const DAY_LABELS = ['Ned', 'Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub']
@@ -35,7 +37,7 @@ function groupRules(rules) {
     if (!section) {
       section = {
         _sig: sig,
-        label: rule.label || 'Osnovna cena',
+        label: rule.label || t('Osnovna cena'),
         days,
         dateFrom,
         dateTo,
@@ -55,19 +57,19 @@ function buildSectionMeta(section) {
   if (daysLabel) parts.push(daysLabel)
   if (section.dateFrom && section.dateTo) {
     parts.push(section.dateFrom === section.dateTo
-      ? new Date(section.dateFrom).toLocaleDateString('sr-Latn-RS')
-      : `${new Date(section.dateFrom).toLocaleDateString('sr-Latn-RS')} – ${new Date(section.dateTo).toLocaleDateString('sr-Latn-RS')}`)
+      ? new Date(section.dateFrom).toLocaleDateString(locale())
+      : `${new Date(section.dateFrom).toLocaleDateString(locale())} – ${new Date(section.dateTo).toLocaleDateString(locale())}`)
   } else if (section.dateFrom) {
-    parts.push(`od ${new Date(section.dateFrom).toLocaleDateString('sr-Latn-RS')}`)
+    parts.push(t('od {date}', { date: new Date(section.dateFrom).toLocaleDateString(locale()) }))
   }
   return parts.join(' · ')
 }
 
 function tierGuestLabel(tier, isBand) {
-  if (tier.guest_min && tier.guest_max) return `${tier.guest_min}–${tier.guest_max} gostiju`
-  if (tier.guest_min) return `od ${tier.guest_min} gostiju`
-  if (tier.guest_max) return `do ${tier.guest_max} gostiju`
-  return isBand ? 'Cena nastupa' : 'svi gosti'
+  if (tier.guest_min && tier.guest_max) return t('{guest_min}–{guest_max} gostiju', { guest_min: tier.guest_min, guest_max: tier.guest_max })
+  if (tier.guest_min) return t('od {guest_min} gostiju', { guest_min: tier.guest_min })
+  if (tier.guest_max) return t('do {guest_max} gostiju', { guest_max: tier.guest_max })
+  return isBand ? t('Cena nastupa') : t('svi gosti')
 }
 
 function PriceSection({ section, isBand }) {
@@ -81,10 +83,10 @@ function PriceSection({ section, isBand }) {
       {/* Header */}
       <div className={`px-4 py-3 border-b ${section.is_promotion ? 'border-amber-200' : 'border-gray-100'}`}>
         <div className="flex items-center gap-1.5 flex-wrap">
-          <p className="text-sm font-semibold text-gray-800">{section.label}</p>
+          <p className="text-sm font-semibold text-gray-800">{displayLabel(section.label)}</p>
           {section.is_promotion && (
             <span className="text-[10px] px-1.5 py-0.5 bg-amber-500 text-white rounded-full font-bold uppercase tracking-wide">
-              🏷️ Promo
+              {t('🏷️ Promo')}
             </span>
           )}
         </div>
@@ -98,11 +100,11 @@ function PriceSection({ section, isBand }) {
             <p className="text-xs text-gray-600">{tierGuestLabel(tier, isBand)}</p>
             <div className="text-right shrink-0 ml-4">
               <p className="text-sm font-bold text-gray-900">
-                {Number(tier.price).toLocaleString('sr-Latn-RS')}
+                {Number(tier.price).toLocaleString(locale())}
                 <span className="text-[10px] font-normal text-gray-400 ml-1">EUR</span>
               </p>
               <p className="text-[10px] text-gray-400">
-                {tier.price_type === 'per_guest' ? 'po gostu' : 'celo veče'}
+                {tier.price_type === 'per_guest' ? t('po gostu') : t('celo veče')}
               </p>
             </div>
           </div>
@@ -120,7 +122,7 @@ function ContactCard({ ad, onPhoneClick, onEmailClick }) {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-      <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-4">Kontakt za rezervacije</h2>
+      <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-4">{t('Kontakt za rezervacije')}</h2>
 
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-base shrink-0">
@@ -128,7 +130,7 @@ function ContactCard({ ad, onPhoneClick, onEmailClick }) {
         </div>
         <div>
           <p className="text-sm font-semibold text-gray-900">{name}</p>
-          <p className="text-xs text-gray-400">{isBand ? 'Kontakt' : 'Vlasnik sale'}</p>
+          <p className="text-xs text-gray-400">{isBand ? t('Kontakt') : t('Vlasnik sale')}</p>
         </div>
       </div>
 
@@ -149,7 +151,7 @@ function ContactCard({ ad, onPhoneClick, onEmailClick }) {
 
         {email && (
           <a
-            href={`mailto:${email}?subject=${encodeURIComponent(`${isBand ? 'Upit za nastup' : 'Rezervacija sale'} - ${ad.title}`)}`}
+            href={`mailto:${email}?subject=${encodeURIComponent(`${isBand ? t('Upit za nastup') : t('Rezervacija sale')} - ${ad.title}`)}`}
             onClick={onEmailClick}
             className="flex items-center gap-3 w-full px-4 py-3 border border-gray-200 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
           >
@@ -157,12 +159,12 @@ function ContactCard({ ad, onPhoneClick, onEmailClick }) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
-            Pošalji email
+            {t('Pošalji email')}
           </a>
         )}
 
         {!phone && !email && (
-          <p className="text-xs text-gray-400 text-center py-2">Kontakt podaci nisu dostupni.</p>
+          <p className="text-xs text-gray-400 text-center py-2">{t('Kontakt podaci nisu dostupni.')}</p>
         )}
       </div>
     </div>
@@ -188,7 +190,7 @@ export default function AdDetail() {
   }, [])
 
   useEffect(() => {
-    if (ad?.title) document.title = `${ad.title} — Nađi salu`
+    if (ad?.title) document.title = t('{title} — Nađi salu', { title: ad.title })
   }, [ad])
 
   useEffect(() => {
@@ -224,7 +226,7 @@ export default function AdDetail() {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
         <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-gray-400 text-sm">Učitavanje...</p>
+        <p className="text-gray-400 text-sm">{t('Učitavanje...')}</p>
       </div>
     </div>
   )
@@ -233,13 +235,13 @@ export default function AdDetail() {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center px-6">
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 max-w-md w-full text-center">
         <p className="text-4xl mb-3">🔍</p>
-        <h1 className="text-lg font-semibold text-gray-900 mb-2">Oglas nije pronađen ili više nije aktivan</h1>
-        <p className="text-sm text-gray-500 mb-6">Možda je uklonjen ili je link neispravan.</p>
+        <h1 className="text-lg font-semibold text-gray-900 mb-2">{t('Oglas nije pronađen ili više nije aktivan')}</h1>
+        <p className="text-sm text-gray-500 mb-6">{t('Možda je uklonjen ili je link neispravan.')}</p>
         <button
           onClick={() => navigate('/')}
           className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
         >
-          Nazad na oglase
+          {t('Nazad na oglase')}
         </button>
       </div>
     </div>
@@ -267,12 +269,12 @@ export default function AdDetail() {
             }}
             className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors"
           >
-            ← Nazad
+            {t('← Nazad')}
           </button>
           <button onClick={() => navigate('/')} className="hover:opacity-80 transition-opacity">
             <Logo size="md" />
           </button>
-          <div className="w-16" /> {/* spacer */}
+          <LanguageSwitcher />
         </div>
       </header>
 
@@ -290,7 +292,7 @@ export default function AdDetail() {
           <div className="flex flex-wrap gap-1.5 mb-3 items-center">
             {ad.type === 'band' && (
               <span className="text-xs px-2.5 py-1 bg-purple-600 text-white rounded-full font-bold uppercase tracking-wide">
-                🎵 Bend
+                {t('🎵 Bend')}
               </span>
             )}
             {(ad.event_types || []).map(type => (
@@ -320,15 +322,15 @@ export default function AdDetail() {
                     d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
                 {ad.min_guests
-                  ? `${ad.min_guests} – ${ad.capacity.toLocaleString('sr-Latn-RS')} gostiju`
-                  : `do ${ad.capacity.toLocaleString('sr-Latn-RS')} gostiju`}
+                  ? t('{min_guests} – {v1} gostiju', { min_guests: ad.min_guests, v1: ad.capacity.toLocaleString(locale()) })
+                  : t('do {v0} gostiju', { v0: ad.capacity.toLocaleString(locale()) })}
               </span>
             )}
             {minPriceRule && (
               <span className="flex items-center gap-1.5 text-blue-600 font-semibold">
-                od {minPrice.toLocaleString('sr-Latn-RS')} EUR
+                {t('od {price}', { price: minPrice.toLocaleString(locale()) + ' EUR' })}
                 <span className="text-xs font-normal text-gray-400">
-                  / {minPriceRule?.price_type === 'per_guest' ? 'gost' : 'veče'}
+                  / {minPriceRule?.price_type === 'per_guest' ? t('gost') : t('veče')}
                 </span>
               </span>
             )}
@@ -343,16 +345,16 @@ export default function AdDetail() {
 
             {/* Description */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-4">{isBand ? 'O bendu' : 'O sali'}</h2>
+              <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-4">{isBand ? t('O bendu') : t('O sali')}</h2>
               <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{ad.content}</p>
             </div>
 
             {/* Amenities */}
             {(ad.amenities || []).length > 0 && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{isBand ? 'Cena uključuje' : 'Uključeno u cenu'}</h2>
+                <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{isBand ? t('Cena uključuje') : t('Uključeno u cenu')}</h2>
                 <p className="text-xs text-gray-400 mb-4">
-                  {isBand ? 'Sve sledeće stavke su deo cene nastupa.' : 'Sve sledeće stavke su deo osnovne cene zakupa.'}
+                  {isBand ? t('Sve sledeće stavke su deo cene nastupa.') : t('Sve sledeće stavke su deo osnovne cene zakupa.')}
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {ad.amenities.map(key => {
@@ -376,7 +378,7 @@ export default function AdDetail() {
             {video && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="px-6 pt-5 pb-4">
-                  <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide">{isBand ? 'Video nastupa' : 'Video tour'}</h2>
+                  <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide">{isBand ? t('Video nastupa') : t('Video tour')}</h2>
                 </div>
                 {videoOpen ? (
                   <video
@@ -404,7 +406,7 @@ export default function AdDetail() {
                       </div>
                     </div>
                     <div className="absolute bottom-4 left-4 px-3 py-1 bg-black/50 rounded-full text-white text-xs">
-                      {isBand ? 'Video nastupa' : 'Video tour sale'}
+                      {isBand ? t('Video nastupa') : t('Video tour sale')}
                     </div>
                   </div>
                 )}
@@ -414,8 +416,8 @@ export default function AdDetail() {
             {/* Pricing */}
             {prices.length > 0 && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Cenovnik</h2>
-                <p className="text-xs text-gray-400 mb-4">Kontaktirajte nas za tačnu ponudu.</p>
+                <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">{t('Cenovnik')}</h2>
+                <p className="text-xs text-gray-400 mb-4">{t('Kontaktirajte nas za tačnu ponudu.')}</p>
                 <div>
                   {groupRules(prices).map((section, i) => (
                     <PriceSection key={i} section={section} isBand={isBand} />
@@ -439,7 +441,7 @@ export default function AdDetail() {
             {isBand && ad.location && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
                 <p className="text-sm text-gray-800">
-                  <span className="text-gray-500">Nastupa u:</span> <strong>{ad.location}</strong>
+                  <span className="text-gray-500">{t('Nastupa u:')}</span> <strong>{ad.location}</strong>
                 </p>
               </div>
             )}
@@ -452,7 +454,7 @@ export default function AdDetail() {
                 : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([ad.title, ad.address, ad.location].filter(Boolean).join(', '))}`
               return (
                 <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                  <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">Lokacija</h2>
+                  <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">{t('Lokacija')}</h2>
                   {ad.address && (
                     <p className="text-sm text-gray-800 mb-1">{ad.address}</p>
                   )}
@@ -472,11 +474,11 @@ export default function AdDetail() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                         d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    Otvori u Google Maps
+                    {t('Otvori u Google Maps')}
                   </a>
                   {ad.latitude && ad.longitude && (
                     <p className="text-[10px] text-gray-400 mt-2 text-center">
-                      Tačne koordinate verifikovane
+                      {t('Tačne koordinate verifikovane')}
                     </p>
                   )}
                 </div>
@@ -485,9 +487,9 @@ export default function AdDetail() {
 
             {/* Calendar — kliknite datum za prikaz cene */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Slobodni termini</h2>
+              <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{t('Slobodni termini')}</h2>
               <p className="text-xs text-gray-400 mb-4">
-                Kliknite na slobodan datum da vidite cenu za taj dan.
+                {t('Kliknite na slobodan datum da vidite cenu za taj dan.')}
               </p>
               <AvailabilityCalendar
                 adId={id}

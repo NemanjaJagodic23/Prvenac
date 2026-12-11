@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import AuthLayout from '../components/AuthLayout'
 import FormField from '../components/FormField'
 import Alert from '../components/Alert'
+import { t } from '../i18n'
 
 const inputClass = (hasError) =>
   `w-full px-3 py-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
@@ -38,7 +39,7 @@ export default function Login() {
       if (err.response?.status === 422) {
         setErrors(data.errors || {})
       } else {
-        setErrors({ general: data?.message || 'Greška pri prijavi.' })
+        setErrors({ general: data?.message || t('Greška pri prijavi.') })
       }
     } finally {
       setLoading(false)
@@ -49,21 +50,21 @@ export default function Login() {
     <AuthLayout
       footer={
         <>
-          Nemate nalog?{' '}
+          {t('Nemate nalog?')}{' '}
           <Link to="/register" className="text-blue-600 hover:underline font-medium">
-            Registrujte se
+            {t('Registrujte se')}
           </Link>
         </>
       }
     >
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Dobrodošli</h1>
-      <p className="text-sm text-gray-400 mb-6">Prijavite se na vaš nalog.</p>
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">{t('Dobrodošli')}</h1>
+      <p className="text-sm text-gray-400 mb-6">{t('Prijavite se na vaš nalog.')}</p>
 
       {searchParams.get('verified') === '1' && (
-        <Alert type="success" children="Email adresa je uspešno potvrđena. Možete se prijaviti." />
+        <Alert type="success" children={t('Email adresa je uspešno potvrđena. Možete se prijaviti.')} />
       )}
       {searchParams.get('reset') === '1' && (
-        <Alert type="success" children="Lozinka je uspešno promenjena. Prijavite se novom lozinkom." />
+        <Alert type="success" children={t('Lozinka je uspešno promenjena. Prijavite se novom lozinkom.')} />
       )}
 
       <div className="mt-4 mb-2">
@@ -71,7 +72,7 @@ export default function Login() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <FormField label="Email adresa" error={errors.email}>
+        <FormField label={t('Email adresa')} error={errors.email}>
           <input
             type="email"
             name="email"
@@ -83,7 +84,7 @@ export default function Login() {
           />
         </FormField>
 
-        <FormField label="Lozinka" error={errors.password}>
+        <FormField label={t('Lozinka')} error={errors.password}>
           <input
             type="password"
             name="password"
@@ -95,7 +96,7 @@ export default function Login() {
           />
           <div className="mt-1.5 text-right">
             <Link to="/forgot-password" className="text-xs text-blue-600 hover:underline">
-              Zaboravili ste lozinku?
+              {t('Zaboravili ste lozinku?')}
             </Link>
           </div>
         </FormField>
@@ -105,7 +106,7 @@ export default function Login() {
           disabled={loading}
           className="w-full py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors mt-2"
         >
-          {loading ? 'Prijava u toku...' : 'Prijavi se'}
+          {loading ? t('Prijava u toku...') : t('Prijavi se')}
         </button>
       </form>
     </AuthLayout>

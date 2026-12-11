@@ -1,11 +1,12 @@
 import { useRef } from 'react'
+import { t, locale } from '../i18n'
 
 // Custom date picker — sakriva native "mm/dd/yyyy" placeholder
 // i prikazuje formatiran tekst na srpskom. Klik otvara native kalendar.
 export default function DatePicker({
   value,
   onChange,
-  placeholder = 'Izaberi datum',
+  placeholder = t('Izaberi datum'),
   min,
   max,
   className = '',
@@ -15,7 +16,7 @@ export default function DatePicker({
   const inputRef = useRef(null)
 
   const formatted = value
-    ? new Date(value + 'T00:00:00').toLocaleDateString('sr-Latn-RS', {
+    ? new Date(value + 'T00:00:00').toLocaleDateString(locale(), {
         day: 'numeric', month: 'short', year: 'numeric'
       })
     : null
@@ -62,7 +63,7 @@ export default function DatePicker({
               role="button"
               onClick={(e) => { e.stopPropagation(); onChange('') }}
               className="text-gray-300 hover:text-red-500 transition-colors px-1"
-              title="Ukloni datum"
+              title={t('Ukloni datum')}
             >
               ✕
             </span>

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 // Limiti za fajlove — isti kao na backendu (App\Models\AdMedia) i u nginx-u (client_max_body_size 220M)
 export const MAX_IMAGES = 10
 export const MAX_VIDEOS = 1
@@ -34,22 +35,24 @@ export async function validateMediaFile(file, type) {
   const maxMb = isImage ? IMAGE_MAX_MB : VIDEO_MAX_MB
 
   if (!allowedExt.includes(ext(file.name))) {
-    return `${file.name} – dozvoljeni su ${typesLabel}`
+    return t('{name} – dozvoljeni su {typesLabel}', { name: file.name, typesLabel })
   }
   if (file.size > maxMb * 1024 * 1024) {
-    return `${file.name} – veće od ${maxMb} MB`
+    return t('{name} – veće od {maxMb} MB', { name: file.name, maxMb })
   }
   const real = await sniff(file).catch(() => null)
   const okReal = isImage ? ['jpeg', 'png', 'webp'].includes(real) : ['mp4', 'webm', 'mov'].includes(real)
   if (!okReal) {
-    return `${file.name} – fajl nije ispravna ${isImage ? 'slika' : 'video'} (dozvoljeni su ${typesLabel})`
+    return isImage
+      ? t('{name} – fajl nije ispravna slika (dozvoljeni su {typesLabel})', { name: file.name, typesLabel })
+      : t('{name} – fajl nije ispravan video (dozvoljeni su {typesLabel})', { name: file.name, typesLabel })
   }
   return null
 }
 
 // Poruka greške sa servera za upload (422 / 413 / ostalo)
 export async function serverUploadError(res) {
-  if (res.status === 413) return 'fajl je prevelik za server'
+  if (res.status === 413) return t('fajl je prevelik za server')
   const data = await res.json().catch(() => ({}))
-  return data.errors?.file?.[0] || data.message || `greška servera (${res.status})`
+  return data.errors?.file?.[0] || data.message || t('greška servera ({status})', { status: res.status })
 }

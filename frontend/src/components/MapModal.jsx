@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { pluralSr } from '../utils/plural'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -8,6 +7,7 @@ import 'leaflet/dist/leaflet.css'
 import iconUrl       from 'leaflet/dist/images/marker-icon.png'
 import iconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png'
 import shadowUrl     from 'leaflet/dist/images/marker-shadow.png'
+import { t, tn } from '../i18n'
 
 const DefaultIcon = L.icon({
   iconUrl, iconRetinaUrl, shadowUrl,
@@ -81,13 +81,13 @@ export default function MapModal({ query, onClose, onOpenAd }) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100">
           <div>
-            <h2 className="text-base font-bold text-gray-900">Sale na mapi</h2>
+            <h2 className="text-base font-bold text-gray-900">{t('Sale na mapi')}</h2>
             <p className="text-xs text-gray-400">
-              {loading ? 'Učitavanje...' : (
+              {loading ? t('Učitavanje...') : (
                 <>
-                  {valid.length} {pluralSr(valid.length, ['lokacija', 'lokacije', 'lokacija'])}
+                  {tn(valid.length, '{n} lokacija|{n} lokacije|{n} lokacija')}
                   {missing > 0 && (
-                    <span className="text-gray-300"> · {missing} bez koordinata</span>
+                    <span className="text-gray-300"> · {missing} {t('bez koordinata')}</span>
                   )}
                 </>
               )}
@@ -106,9 +106,9 @@ export default function MapModal({ query, onClose, onOpenAd }) {
           {loading || error || valid.length === 0 ? (
             <div className="absolute inset-0 flex items-center justify-center bg-gray-50">
               <p className="text-gray-400 text-sm">
-                {loading ? 'Učitavanje mape...'
-                  : error ? 'Greška pri učitavanju sala za mapu.'
-                  : 'Nema sala sa koordinatama za prikaz.'}
+                {loading ? t('Učitavanje mape...')
+                  : error ? t('Greška pri učitavanju sala za mapu.')
+                  : t('Nema sala sa koordinatama za prikaz.')}
               </p>
             </div>
           ) : (
@@ -141,7 +141,7 @@ export default function MapModal({ query, onClose, onOpenAd }) {
                         <div className="flex items-center gap-1.5 mb-0.5">
                           {ad.is_sponsored && (
                             <span className="text-[9px] px-1.5 py-0.5 bg-amber-500 text-white rounded-full font-bold uppercase tracking-wide">
-                              ⭐ Sponzorisano
+                              {t('⭐ Sponzorisano')}
                             </span>
                           )}
                         </div>
@@ -153,7 +153,7 @@ export default function MapModal({ query, onClose, onOpenAd }) {
                           onClick={() => onOpenAd?.(ad.id)}
                           className="mt-2 w-full py-1.5 bg-blue-600 text-white rounded-md text-xs font-semibold hover:bg-blue-700 transition-colors"
                         >
-                          Pogledaj detalje →
+                          {t('Pogledaj detalje →')}
                         </button>
                       </div>
                     </Popup>

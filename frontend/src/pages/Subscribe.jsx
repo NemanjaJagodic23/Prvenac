@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
+import { t, locale } from '../i18n'
 
 const PLANS = [
   { key: 'monthly',     label: '1 mesec',  price: 500,  saving: null },
@@ -23,7 +24,7 @@ export default function Subscribe() {
       await api.post('/api/subscription', { plan: selected })
       navigate('/')
     } catch (err) {
-      setError(err.response?.data?.message || 'Greška pri aktivaciji pretplate.')
+      setError(err.response?.data?.message || t('Greška pri aktivaciji pretplate.'))
     } finally {
       setLoading(false)
     }
@@ -33,8 +34,8 @@ export default function Subscribe() {
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-2xl">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Odaberite plan</h1>
-          <p className="text-gray-500 mt-2">Aktivirajte pretplatu da biste mogli da postavljate oglase.</p>
+          <h1 className="text-3xl font-bold text-gray-900">{t('Odaberite plan')}</h1>
+          <p className="text-gray-500 mt-2">{t('Aktivirajte pretplatu da biste mogli da postavljate oglase.')}</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
@@ -55,7 +56,7 @@ export default function Subscribe() {
               )}
               <p className="text-lg font-semibold text-gray-900">{plan.label}</p>
               <p className="text-2xl font-bold text-blue-600 mt-1">
-                {plan.price.toLocaleString('sr-Latn-RS')} <span className="text-base font-medium text-gray-500">RSD</span>
+                {plan.price.toLocaleString(locale())} <span className="text-base font-medium text-gray-500">RSD</span>
               </p>
             </button>
           ))}
@@ -72,11 +73,11 @@ export default function Subscribe() {
           disabled={!selected || loading}
           className="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          {loading ? 'Obrada plaćanja...' : selected ? `Plati ${PLANS.find(p => p.key === selected)?.price.toLocaleString('sr-Latn-RS')} RSD` : 'Odaberite plan'}
+          {loading ? t('Obrada plaćanja...') : selected ? t('Plati {v0} RSD', { v0: PLANS.find(p => p.key === selected)?.price.toLocaleString(locale()) }) : t('Odaberite plan')}
         </button>
 
         <p className="text-center text-xs text-gray-400 mt-3">
-          Simulacija plaćanja — podaci kartice nisu potrebni.
+          {t('Simulacija plaćanja — podaci kartice nisu potrebni.')}
         </p>
       </div>
     </div>

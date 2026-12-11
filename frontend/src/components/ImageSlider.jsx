@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { t } from '../i18n'
 
 const AUTOPLAY_MS = 5000
 

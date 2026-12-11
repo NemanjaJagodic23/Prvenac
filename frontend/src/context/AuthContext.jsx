@@ -1,11 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import api from '../api/axios'
+import { useLang } from '../i18n'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const lang = useLang()
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -18,6 +20,14 @@ export function AuthProvider({ children }) {
       setLoading(false)
     }
   }, [])
+
+  // Prijavljenom korisniku pamtimo izabrani jezik — na njemu mu stižu mejlovi (npr. odobrenje oglasa)
+  useEffect(() => {
+    if (!user || user.locale === lang) return
+    api.put('/api/user/locale', { locale: lang })
+      .then(() => setUser(u => (u ? { ...u, locale: lang } : u)))
+      .catch(() => {})
+  }, [user, lang])
 
   const login = async (email, password) => {
     const res = await api.post('/api/login', { email, password })

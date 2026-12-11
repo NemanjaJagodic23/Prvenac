@@ -12,15 +12,16 @@ import { VENUE_AMENITIES, BAND_AMENITIES, amenitiesForType } from '../constants/
 import CityAutocomplete from '../components/CityAutocomplete'
 import AddressAutocomplete from '../components/AddressAutocomplete'
 import { serverUploadError } from '../constants/media'
+import { t, tn, getLang } from '../i18n'
 
 const EVENT_TYPES = {
-  wedding:        'Svadba',
-  birthday_child: 'Dečiji rođendan',
-  birthday_adult: 'Privatna proslava',
-  corporate:      'Korporativna proslava',
-  baptism:        'Krštenje',
-  prom:           'Matura',
-  anniversary:    'Godišnjica',
+  get wedding() { return t('Svadba') },
+  get birthday_child() { return t('Dečiji rođendan') },
+  get birthday_adult() { return t('Privatna proslava') },
+  get corporate() { return t('Korporativna proslava') },
+  get baptism() { return t('Krštenje') },
+  get prom() { return t('Matura') },
+  get anniversary() { return t('Godišnjica') },
 }
 
 const inputClass = (hasError) =>
@@ -125,7 +126,7 @@ export default function AdForm() {
   const [adStatus, setAdStatus] = useState(null)
   const [movedToModeration, setMovedToModeration] = useState(false)
   const [errors, setErrors] = useState(uploadErrors.length
-    ? { general: 'Oglas je sačuvan, ali neki fajlovi nisu otpremljeni — razlozi su navedeni ispod.' }
+    ? { general: t('Oglas je sačuvan, ali neki fajlovi nisu otpremljeni — razlozi su navedeni ispod.') }
     : {})
   const [loading, setLoading] = useState(false)
   const [fetching, setFetching] = useState(isEdit)
@@ -176,7 +177,7 @@ export default function AdForm() {
   // Posle kreiranja sa neuspelim otpremanjem forma prelazi u izmenu — prikaži razloge na tabu "Slike & Video"
   useEffect(() => {
     if (location.state?.uploadErrors?.length) {
-      setErrors({ general: 'Oglas je sačuvan, ali neki fajlovi nisu otpremljeni — razlozi su navedeni ispod.' })
+      setErrors({ general: t('Oglas je sačuvan, ali neki fajlovi nisu otpremljeni — razlozi su navedeni ispod.') })
       setActiveSection(location.state.section || 'media')
     }
   }, [location.state])
@@ -220,20 +221,20 @@ export default function AdForm() {
   // Sve greške koraka "Osnovni podaci" odjednom, svaka uz svoje polje
   const validateBasic = () => {
     const e = {}
-    if (!form.title.trim()) e.title = ['Unesite naziv.']
-    if (!form.location)     e.location = ['Izaberite grad sa liste.']
+    if (!form.title.trim()) e.title = [t('Unesite naziv.')]
+    if (!form.location)     e.location = [t('Izaberite grad sa liste.')]
 
     if (form.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) {
-      e.contact_email = ['Email adresa nije ispravna.']
+      e.contact_email = [t('Email adresa nije ispravna.')]
     }
 
     // Telefon — samo brojevi, razmaci, "+", "-" i bar 6 cifara
     const phone = form.contact_phone?.trim() || ''
     if (phone && phone !== '+381') {
       if (!/^\+?[\d\s\-]+$/.test(phone)) {
-        e.contact_phone = ['Telefon može sadržati samo brojeve, razmake i znak "+".']
+        e.contact_phone = [t('Telefon može sadržati samo brojeve, razmake i znak "+".')]
       } else if (phone.replace(/\D/g, '').length < 6) {
-        e.contact_phone = ['Telefon mora imati barem 6 cifara.']
+        e.contact_phone = [t('Telefon mora imati barem 6 cifara.')]
       }
     }
 
@@ -241,18 +242,18 @@ export default function AdForm() {
       const cap = form.capacity   ? parseInt(form.capacity)   : null
       const min = form.min_guests ? parseInt(form.min_guests) : null
       if (cap !== null && min !== null && min > cap) {
-        e.min_guests = ['Minimum ne može biti veći od kapaciteta.']
+        e.min_guests = [t('Minimum ne može biti veći od kapaciteta.')]
       }
       // Ukucana adresa bez izbora sa liste nema koordinate → oglas ne bi bio na mapi
       if (form.address?.trim() && !(form.latitude && form.longitude)) {
-        e.address = ['Izaberite adresu sa liste da bi oglas bio na mapi.']
+        e.address = [t('Izaberite adresu sa liste da bi oglas bio na mapi.')]
       }
     }
     return e
   }
 
   const showBasicErrors = (e) => {
-    setErrors({ ...e, general: 'Ispravite označena polja.' })
+    setErrors({ ...e, general: t('Ispravite označena polja.') })
     setActiveSection('basic')
   }
 
@@ -267,7 +268,7 @@ export default function AdForm() {
 
     const pricingErrors = getPricingErrors(pricingSections, refMin, refCap)
     if (pricingErrors.length > 0) {
-      setErrors({ general: 'Cene imaju greške — pogledajte listu ispod.' })
+      setErrors({ general: t('Cene imaju greške — pogledajte listu ispod.') })
       setActiveSection('pricing')
       return
     }
@@ -297,7 +298,7 @@ export default function AdForm() {
       if (isEdit) {
         const res = await api.put(`/api/ads/${id}`, payload)
         moderationMessage = res.data.requires_moderation || movedToModeration
-          ? 'Izmene su sačuvane i čekaju odobrenje administratora. Do tada oglas nije javno vidljiv.'
+          ? t('Izmene su sačuvane i čekaju odobrenje administratora. Do tada oglas nije javno vidljiv.')
           : null
       } else {
         const res = await api.post('/api/ads', payload)
@@ -315,12 +316,12 @@ export default function AdForm() {
           try {
             const res = await fetch(`/api/ads/${newAdId}/media`, {
               method: 'POST',
-              headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+              headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Accept-Language': getLang() },
               body: fd,
             })
             if (!res.ok) failures.push(`${item.file.name} – ${await serverUploadError(res)}`)
           } catch {
-            failures.push(`${item.file.name} – veza sa serverom je prekinuta`)
+            failures.push(t('{name} – veza sa serverom je prekinuta', { name: item.file.name }))
           }
           URL.revokeObjectURL(item.preview)
         }
@@ -363,7 +364,7 @@ export default function AdForm() {
           .filter(([k]) => k.startsWith('pricing_rules'))
           .flatMap(([k, msgs]) => {
             const m = k.match(/^pricing_rules\.(\d+)\./)
-            return msgs.map(msg => (m ? `Cena #${Number(m[1]) + 1}: ` : '') + msg)
+            return msgs.map(msg => (m ? t('Cena #{v0}: ', { v0: Number(m[1]) + 1 }) : '') + msg)
           }))]
         const basic = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('pricing_rules')))
         if (Object.keys(basic).length > 0) {
@@ -371,11 +372,11 @@ export default function AdForm() {
           setServerPricingErrors(pricing)
         } else {
           setServerPricingErrors(pricing)
-          setErrors({ general: 'Cene imaju greške — pogledajte listu ispod.' })
+          setErrors({ general: t('Cene imaju greške — pogledajte listu ispod.') })
           setActiveSection('pricing')
         }
       } else {
-        setErrors({ general: err.response?.data?.message || 'Greška.' })
+        setErrors({ general: err.response?.data?.message || t('Greška.') })
         setActiveSection('basic')
       }
     } finally {
@@ -411,18 +412,18 @@ export default function AdForm() {
   if (fetching) return null
 
   const sections = [
-    { key: 'basic',     label: 'Osnovni podaci' },
-    { key: 'media',     label: 'Slike & Video' },
-    { key: 'pricing',   label: 'Cene' },
-    { key: 'calendar',  label: 'Kalendar' },
+    { key: 'basic',     label: t('Osnovni podaci') },
+    { key: 'media',     label: t('Slike & Video') },
+    { key: 'pricing',   label: t('Cene') },
+    { key: 'calendar',  label: t('Kalendar') },
   ]
 
   // Wizard koraci (samo u create modu): basic → pricing → media → calendar
   const createSteps = [
-    { key: 'basic',    label: 'Osnovni podaci', short: 'Podaci' },
-    { key: 'pricing',  label: 'Cene',           short: 'Cene' },
-    { key: 'media',    label: 'Slike & Video',  short: 'Mediji' },
-    { key: 'calendar', label: 'Kalendar',       short: 'Kalendar' },
+    { key: 'basic',    label: t('Osnovni podaci'), short: t('Podaci') },
+    { key: 'pricing',  label: t('Cene'),           short: t('Cene') },
+    { key: 'media',    label: t('Slike & Video'),  short: t('Mediji') },
+    { key: 'calendar', label: t('Kalendar'),       short: t('Kalendar') },
   ]
   const stepIdx = createSteps.findIndex(s => s.key === activeSection)
   const isFirstStep = stepIdx === 0
@@ -439,7 +440,7 @@ export default function AdForm() {
     if (activeSection === 'pricing') {
       const errs = getPricingErrors(pricingSections, refMin, refCap)
       if (errs.length > 0) {
-        setErrors({ general: 'Cene imaju greške — pogledajte listu ispod.' })
+        setErrors({ general: t('Cene imaju greške — pogledajte listu ispod.') })
         return false
       }
     }
@@ -475,29 +476,27 @@ export default function AdForm() {
   return (
     <Layout>
       <div className="max-w-3xl mx-auto px-6">
-        <Navbar title="Moji oglasi" backTo="/ads" />
+        <Navbar title={t('Moji oglasi')} backTo="/ads" />
 
         <div className="mb-6">
           <h1 className="text-xl font-bold text-gray-900">
-            {isEdit ? 'Uredi oglas' : 'Novi oglas'}
+            {isEdit ? t('Uredi oglas') : t('Novi oglas')}
           </h1>
           {!isEdit && (
             <p className="text-xs text-gray-400 mt-1">
-              Korak {stepIdx + 1} od {createSteps.length}.
+              {t('Korak')} {stepIdx + 1} {t('od')} {createSteps.length}.
             </p>
           )}
         </div>
 
         {isEdit && adStatus === 'approved' && (
           <div className="mb-6 p-3 bg-amber-50 border border-amber-100 rounded-xl text-amber-800 text-xs leading-relaxed">
-            <strong>Oglas je odobren i javno vidljiv.</strong> Izmena sadržaja (naziv, opis, slike, video, kontakt, cene…)
-            šalje oglas na ponovno odobrenje — dok ga administrator ne odobri, oglas neće biti javno vidljiv.
-            Zauzete datume možete menjati bez odobrenja.
+            <strong>{t('Oglas je odobren i javno vidljiv.')}</strong> {t('Izmena sadržaja (naziv, opis, slike, video, kontakt, cene…) šalje oglas na ponovno odobrenje — dok ga administrator ne odobri, oglas neće biti javno vidljiv. Zauzete datume možete menjati bez odobrenja.')}
           </div>
         )}
         {isEdit && adStatus === 'pending' && (
           <div className="mb-6 p-3 bg-yellow-50 border border-yellow-100 rounded-xl text-yellow-800 text-xs">
-            Oglas čeka odobrenje administratora i do tada nije javno vidljiv.
+            {t('Oglas čeka odobrenje administratora i do tada nije javno vidljiv.')}
           </div>
         )}
 
@@ -560,13 +559,13 @@ export default function AdForm() {
           {/* ── BASIC INFO ── */}
           {activeSection === 'basic' && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
-              <SectionTitle>{form.type === 'band' ? 'Podaci o bendu' : 'Podaci o sali'}</SectionTitle>
+              <SectionTitle>{form.type === 'band' ? t('Podaci o bendu') : t('Podaci o sali')}</SectionTitle>
 
               {/* Tip oglasa — selektor */}
               {!isEdit && (
                 <div>
                   <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                    Šta oglašavate?
+                    {t('Šta oglašavate?')}
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <button
@@ -577,8 +576,8 @@ export default function AdForm() {
                       }`}
                     >
                       <div className="text-2xl mb-1">🏛</div>
-                      <p className="text-sm font-semibold text-gray-900">Sala</p>
-                      <p className="text-[10px] text-gray-400 mt-0.5">Prostor za proslave, venčanja, događaje</p>
+                      <p className="text-sm font-semibold text-gray-900">{t('Sala')}</p>
+                      <p className="text-[10px] text-gray-400 mt-0.5">{t('Prostor za proslave, venčanja, događaje')}</p>
                     </button>
                     <button
                       type="button"
@@ -588,31 +587,31 @@ export default function AdForm() {
                       }`}
                     >
                       <div className="text-2xl mb-1">🎵</div>
-                      <p className="text-sm font-semibold text-gray-900">Bend</p>
-                      <p className="text-[10px] text-gray-400 mt-0.5">Muzički bend, DJ, vokal za slavlja</p>
+                      <p className="text-sm font-semibold text-gray-900">{t('Bend')}</p>
+                      <p className="text-[10px] text-gray-400 mt-0.5">{t('Muzički bend, DJ, vokal za slavlja')}</p>
                     </button>
                   </div>
                 </div>
               )}
 
-              <FormField label={form.type === 'band' ? 'Naziv benda' : 'Naziv oglasa'} error={errors.title?.[0]}>
+              <FormField label={form.type === 'band' ? t('Naziv benda') : t('Naziv oglasa')} error={errors.title?.[0]}>
                 <input
                   type="text"
                   name="title"
                   value={form.title}
                   onChange={handleChange}
                   required
-                  placeholder={form.type === 'band' ? 'npr. Bend Veselje' : 'npr. Svečana sala Magnolija'}
+                  placeholder={form.type === 'band' ? t('npr. Bend Veselje') : t('npr. Svečana sala Magnolija')}
                   className={inputClass(errors.title)}
                 />
               </FormField>
 
               <FormField
-                label={form.type === 'band' ? 'Sedište benda (grad)' : 'Grad'}
+                label={form.type === 'band' ? t('Sedište benda (grad)') : t('Grad')}
                 error={errors.location?.[0]}
                 hint={form.type === 'band'
-                  ? 'Grad u kojem bend ima sedište. Bend može da nastupa i van ovog grada.'
-                  : 'Počnite da kucate i odaberite jedan od ponuđenih gradova.'}
+                  ? t('Grad u kojem bend ima sedište. Bend može da nastupa i van ovog grada.')
+                  : t('Počnite da kucate i odaberite jedan od ponuđenih gradova.')}
               >
                 <CityAutocomplete
                   value={form.location}
@@ -620,7 +619,7 @@ export default function AdForm() {
                     setForm(f => ({ ...f, location: city }))
                     setErrors(e => ({ ...e, location: null }))
                   }}
-                  placeholder="npr. Beograd, Novi Sad..."
+                  placeholder={t('npr. Beograd, Novi Sad...')}
                   hasError={!!errors.location}
                 />
               </FormField>
@@ -629,13 +628,13 @@ export default function AdForm() {
               {form.type === 'venue' && (
                 <>
                   <FormField
-                    label="Adresa (opciono)"
+                    label={t('Adresa (opciono)')}
                     error={errors.address?.[0]}
                     hint={form.latitude && form.longitude
-                      ? '✓ Adresa je verifikovana na mapi.'
+                      ? t('✓ Adresa je verifikovana na mapi.')
                       : form.address?.trim()
-                      ? '⚠ Izaberite adresu sa liste da bi oglas bio na mapi (ukucajte pa kliknite "Pronađi").'
-                      : 'Ukucajte ulicu i broj, kliknite "Pronađi" i izaberite adresu sa liste.'}
+                      ? t('⚠ Izaberite adresu sa liste da bi oglas bio na mapi (ukucajte pa kliknite "Pronađi").')
+                      : t('Ukucajte ulicu i broj, kliknite "Pronađi" i izaberite adresu sa liste.')}
                   >
                     <AddressAutocomplete
                       value={form.address}
@@ -649,7 +648,7 @@ export default function AdForm() {
                   </FormField>
 
                   <div className="grid grid-cols-2 gap-3">
-                    <FormField label="Min. gostiju" error={errors.min_guests?.[0]} hint="Najmanji broj">
+                    <FormField label={t('Min. gostiju')} error={errors.min_guests?.[0]} hint={t('Najmanji broj')}>
                       <input
                         type="number"
                         name="min_guests"
@@ -661,7 +660,7 @@ export default function AdForm() {
                         className={inputClass(errors.min_guests)}
                       />
                     </FormField>
-                    <FormField label="Max. gostiju (kapacitet)" error={errors.capacity?.[0]} hint="Maksimum">
+                    <FormField label={t('Max. gostiju (kapacitet)')} error={errors.capacity?.[0]} hint={t('Maksimum')}>
                       <input
                         type="number"
                         name="capacity"
@@ -677,15 +676,15 @@ export default function AdForm() {
                 </>
               )}
 
-              <FormField label={isBand ? 'Opis benda (opciono)' : 'Opis sale (opciono)'} error={errors.content?.[0]}>
+              <FormField label={isBand ? t('Opis benda (opciono)') : t('Opis sale (opciono)')} error={errors.content?.[0]}>
                 <textarea
                   name="content"
                   value={form.content}
                   onChange={handleChange}
                   rows={5}
                   placeholder={isBand
-                    ? 'Opišite repertoar, sastav, iskustvo…'
-                    : 'Opišite salu, usluge koje nudite, šta je uključeno u cenu...'}
+                    ? t('Opišite repertoar, sastav, iskustvo…')
+                    : t('Opišite salu, usluge koje nudite, šta je uključeno u cenu...')}
                   className={`${inputClass(errors.content)} resize-none`}
                 />
                 <p className="mt-1 text-xs text-gray-300 text-right">{form.content.length} / 5000</p>
@@ -693,7 +692,7 @@ export default function AdForm() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                  Tipovi proslava
+                  {t('Tipovi proslava')}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(EVENT_TYPES).map(([key, label]) => (
@@ -715,12 +714,12 @@ export default function AdForm() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
-                  {form.type === 'band' ? 'Šta nudi vaš bend?' : 'Šta je uključeno u cenu?'}
+                  {form.type === 'band' ? t('Šta nudi vaš bend?') : t('Šta je uključeno u cenu?')}
                 </label>
                 <p className="text-xs text-gray-400 mb-3">
                   {form.type === 'band'
-                    ? 'Označite usluge i specijalnosti koje vaš bend pruža.'
-                    : 'Označite stavke koje su uključene u osnovnu cenu zakupa.'}
+                    ? t('Označite usluge i specijalnosti koje vaš bend pruža.')
+                    : t('Označite stavke koje su uključene u osnovnu cenu zakupa.')}
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {Object.entries(amenitiesForType(form.type)).map(([key, { label, icon }]) => {
@@ -746,20 +745,20 @@ export default function AdForm() {
 
               <div className="border-t border-gray-100 pt-5 mt-5">
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
-                  Kontakt za rezervacije
+                  {t('Kontakt za rezervacije')}
                 </label>
                 <div className="space-y-3">
-                  <FormField label="Ime kontakt osobe" error={errors.contact_name?.[0]}>
+                  <FormField label={t('Ime kontakt osobe')} error={errors.contact_name?.[0]}>
                     <input
                       type="text"
                       name="contact_name"
                       value={form.contact_name}
                       onChange={handleChange}
-                      placeholder="npr. Marko Nikolić"
+                      placeholder={t('npr. Marko Nikolić')}
                       className={inputClass(errors.contact_name)}
                     />
                   </FormField>
-                  <FormField label="Telefon" error={errors.contact_phone?.[0]}>
+                  <FormField label={t('Telefon')} error={errors.contact_phone?.[0]}>
                     <input
                       type="tel"
                       name="contact_phone"
@@ -769,13 +768,13 @@ export default function AdForm() {
                       className={inputClass(errors.contact_phone)}
                     />
                   </FormField>
-                  <FormField label="Email za rezervacije" error={errors.contact_email?.[0]}>
+                  <FormField label={t('Email za rezervacije')} error={errors.contact_email?.[0]}>
                     <input
                       type="email"
                       name="contact_email"
                       value={form.contact_email}
                       onChange={handleChange}
-                      placeholder={isBand ? 'npr. booking@bend.rs' : 'npr. rezervacije@sala.rs'}
+                      placeholder={isBand ? t('npr. booking@bend.rs') : t('npr. rezervacije@sala.rs')}
                       className={inputClass(errors.contact_email)}
                     />
                   </FormField>
@@ -787,7 +786,7 @@ export default function AdForm() {
           {/* ── MEDIA ── */}
           {activeSection === 'media' && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <SectionTitle>Slike i video</SectionTitle>
+              <SectionTitle>{t('Slike i video')}</SectionTitle>
               <MediaUpload
                 adId={isEdit ? id : null}
                 adType={form.type}
@@ -806,15 +805,15 @@ export default function AdForm() {
             const pricingErrors = [...new Set([...getPricingErrors(pricingSections, refMin, refCap), ...serverPricingErrors])]
             return (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-                <SectionTitle>Cenovnik</SectionTitle>
+                <SectionTitle>{t('Cenovnik')}</SectionTitle>
                 <p className="text-xs text-gray-400 mb-4">
                   {isBand
-                    ? 'Definišite cenu nastupa po danu u sedmici ili za određeni datum. Potrebna je bar jedna cena.'
-                    : 'Definišite cene po danu u sedmici, datumu ili broju gostiju. Potrebna je bar jedna cena.'}
+                    ? t('Definišite cenu nastupa po danu u sedmici ili za određeni datum. Potrebna je bar jedna cena.')
+                    : t('Definišite cene po danu u sedmici, datumu ili broju gostiju. Potrebna je bar jedna cena.')}
                 </p>
                 {pendingWarnings.length > 0 && (
                   <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
-                    <p className="font-semibold mb-1">Upozorenje pre čuvanja:</p>
+                    <p className="font-semibold mb-1">{t('Upozorenje pre čuvanja:')}</p>
                     <ul className="list-disc list-inside space-y-0.5 mb-3">
                       {pendingWarnings.map((w, i) => <li key={i}>{w}</li>)}
                     </ul>
@@ -825,21 +824,21 @@ export default function AdForm() {
                         disabled={loading}
                         className="px-3 py-1.5 bg-amber-500 text-white rounded-lg font-semibold hover:bg-amber-600 disabled:opacity-50"
                       >
-                        Sačuvaj ipak
+                        {t('Sačuvaj ipak')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setPendingWarnings([])}
                         className="px-3 py-1.5 border border-amber-300 rounded-lg hover:bg-amber-100"
                       >
-                        Ispraviću cene
+                        {t('Ispraviću cene')}
                       </button>
                     </div>
                   </div>
                 )}
                 {pricingErrors.length > 0 && (
                   <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
-                    <p className="font-semibold mb-1">⚠ Pravila cena imaju greške:</p>
+                    <p className="font-semibold mb-1">{t('⚠ Pravila cena imaju greške:')}</p>
                     <ul className="list-disc list-inside space-y-0.5">
                       {pricingErrors.map((err, i) => <li key={i}>{err}</li>)}
                     </ul>
@@ -859,9 +858,9 @@ export default function AdForm() {
           {/* ── CALENDAR ── */}
           {activeSection === 'calendar' && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <SectionTitle>Zauzeti datumi</SectionTitle>
+              <SectionTitle>{t('Zauzeti datumi')}</SectionTitle>
               <p className="text-xs text-gray-400 mb-4">
-                Kliknite na datum da ga označite kao zauzet ili slobodan.
+                {t('Kliknite na datum da ga označite kao zauzet ili slobodan.')}
               </p>
               {isEdit ? (
                 <AvailabilityCalendar
@@ -879,7 +878,7 @@ export default function AdForm() {
               )}
               {!isEdit && pendingBookings.length > 0 && (
                 <p className="mt-3 text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-lg p-2.5">
-                  ℹ Označeno {pendingBookings.length} {pendingBookings.length === 1 ? 'datum' : 'datuma'} kao zauzeto. Datumi će biti sačuvani kada kreirate oglas.
+                  {tn(pendingBookings.length, 'ℹ Označen je {n} datum kao zauzet.|ℹ Označena su {n} datuma kao zauzeta.|ℹ Označeno je {n} datuma kao zauzeto.')} {t('Datumi će biti sačuvani kada kreirate oglas.')}
                 </p>
               )}
             </div>
@@ -894,14 +893,14 @@ export default function AdForm() {
                   onClick={() => navigate('/ads')}
                   className="px-5 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 transition-colors"
                 >
-                  Otkaži
+                  {t('Otkaži')}
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
                   className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors"
                 >
-                  {loading ? 'Čuvanje...' : 'Sačuvaj izmene'}
+                  {loading ? t('Čuvanje...') : t('Sačuvaj izmene')}
                 </button>
               </>
             ) : (
@@ -911,7 +910,7 @@ export default function AdForm() {
                   onClick={isFirstStep ? () => navigate('/ads') : goPrev}
                   className="px-5 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50 transition-colors"
                 >
-                  {isFirstStep ? 'Otkaži' : '← Prethodni'}
+                  {isFirstStep ? t('Otkaži') : t('← Prethodni')}
                 </button>
                 {!isLastStep ? (
                   <button
@@ -919,7 +918,7 @@ export default function AdForm() {
                     onClick={goNext}
                     className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
                   >
-                    Sledeći: {createSteps[stepIdx + 1].label} →
+                    {t('Sledeći:')} {createSteps[stepIdx + 1].label} →
                   </button>
                 ) : (
                   <button
@@ -928,7 +927,7 @@ export default function AdForm() {
                     disabled={loading}
                     className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors"
                   >
-                    {loading ? 'Čuvanje...' : '✓ Kreiraj oglas'}
+                    {loading ? t('Čuvanje...') : t('✓ Kreiraj oglas')}
                   </button>
                 )}
               </>
