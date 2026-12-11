@@ -56,7 +56,7 @@ class AdminController extends Controller
         foreach ($types as $key => $label) {
             $result[] = [
                 'key'   => $key,
-                'label' => $label,
+                'label' => __($label),
                 'count' => Ad::whereJsonContains('event_types', $key)->count(),
             ];
         }
@@ -355,7 +355,7 @@ class AdminController extends Controller
             $ad->user?->notify(new AdApproved($ad));
         }
 
-        return response()->json(['message' => 'Oglas je odobren.', 'ad' => ['id' => $ad->id, 'status' => $ad->status]]);
+        return response()->json(['message' => __('Oglas je odobren.'), 'ad' => ['id' => $ad->id, 'status' => $ad->status]]);
     }
 
     // POST /api/admin/ads/{ad}/reject
@@ -364,7 +364,7 @@ class AdminController extends Controller
         $request->validate([
             'reason' => 'required|string|max:1000',
         ], [
-            'reason.required' => 'Razlog odbijanja je obavezan.',
+            'reason.required' => __('Razlog odbijanja je obavezan.'),
         ], [
             'reason' => 'razlog odbijanja',
         ]);
@@ -378,7 +378,7 @@ class AdminController extends Controller
 
         $ad->user?->notify(new AdRejected($ad, $request->reason));
 
-        return response()->json(['message' => 'Oglas je odbijen.', 'ad' => ['id' => $ad->id, 'status' => $ad->status]]);
+        return response()->json(['message' => __('Oglas je odbijen.'), 'ad' => ['id' => $ad->id, 'status' => $ad->status]]);
     }
 
     // POST /api/admin/users/{user}/block — blokiran korisnik ne može da se prijavi,
@@ -386,10 +386,10 @@ class AdminController extends Controller
     public function blockUser(Request $request, User $user)
     {
         if ($user->id === $request->user()->id) {
-            return response()->json(['message' => 'Ne možete blokirati sopstveni nalog.'], 422);
+            return response()->json(['message' => __('Ne možete blokirati sopstveni nalog.')], 422);
         }
         if ($user->is_admin) {
-            return response()->json(['message' => 'Administrator se ne može blokirati.'], 422);
+            return response()->json(['message' => __('Administrator se ne može blokirati.')], 422);
         }
 
         if (!$user->isBlocked()) {
@@ -397,7 +397,7 @@ class AdminController extends Controller
         }
         $user->tokens()->delete();
 
-        return response()->json(['message' => 'Korisnik je blokiran.', 'blocked_at' => $user->blocked_at]);
+        return response()->json(['message' => __('Korisnik je blokiran.'), 'blocked_at' => $user->blocked_at]);
     }
 
     // POST /api/admin/users/{user}/unblock
@@ -405,7 +405,7 @@ class AdminController extends Controller
     {
         $user->forceFill(['blocked_at' => null])->save();
 
-        return response()->json(['message' => 'Korisnik je odblokiran.', 'blocked_at' => null]);
+        return response()->json(['message' => __('Korisnik je odblokiran.'), 'blocked_at' => null]);
     }
 
     public function monthlyRevenue()

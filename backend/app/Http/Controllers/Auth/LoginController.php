@@ -12,7 +12,7 @@ class LoginController extends Controller
     {
         if (!Auth::attempt($request->only('email', 'password'))) {
             return response()->json([
-                'message' => 'Uneseni podaci nisu ispravni.',
+                'message' => __('Uneseni podaci nisu ispravni.'),
             ], 401);
         }
 
@@ -21,15 +21,20 @@ class LoginController extends Controller
         if ($user->isBlocked()) {
             Auth::logout();
             return response()->json([
-                'message' => 'Vaš nalog je blokiran. Za više informacija obratite se podršci.',
+                'message' => __('Vaš nalog je blokiran. Za više informacija obratite se podršci.'),
             ], 403);
         }
 
         if (!$user->hasVerifiedEmail()) {
             Auth::logout();
             return response()->json([
-                'message' => 'Email adresa nije potvrđena. Molimo proverite inbox.',
+                'message' => __('Email adresa nije potvrđena. Molimo proverite inbox.'),
             ], 403);
+        }
+
+        // Poslednji jezik na kom se korisnik prijavio — na njemu mu stižu mejlovi
+        if ($user->locale !== app()->getLocale()) {
+            $user->forceFill(['locale' => app()->getLocale()])->save();
         }
 
         $token = $user->createToken(
@@ -39,13 +44,14 @@ class LoginController extends Controller
         )->plainTextToken;
 
         return response()->json([
-            'message' => 'Uspešna prijava.',
+            'message' => __('Uspešna prijava.'),
             'token'   => $token,
             'user'    => [
                 'id'       => $user->id,
                 'name'     => $user->name,
                 'email'    => $user->email,
                 'is_admin' => (bool) $user->is_admin,
+                'locale'   => $user->locale,
             ],
         ]);
     }

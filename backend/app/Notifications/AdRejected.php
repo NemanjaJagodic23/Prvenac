@@ -27,12 +27,12 @@ class AdRejected extends Notification implements ShouldQueue
         $editUrl = rtrim(config('frontend.url'), '/') . '/ads/' . $this->ad->id . '/edit';
 
         return (new MailMessage)
-            ->subject('Vaš oglas nije odobren')
-            ->greeting('Zdravo, ' . $notifiable->name . '!')
-            ->line('Nažalost, vaš oglas „' . $this->ad->title . '“ nije odobren.')
-            ->line('Razlog: ' . $this->reason)
-            ->line('Izmenite oglas prema napomeni i biće automatski ponovo poslat na proveru.')
-            ->action('Izmeni oglas', $editUrl)
-            ->salutation('Srdačan pozdrav, ' . config('app.name'));
+            ->subject(__('Vaš oglas nije odobren'))
+            ->greeting(__('Zdravo, :name!', ['name' => $notifiable->name]))
+            ->line(__('Nažalost, vaš oglas „:title“ nije odobren.', ['title' => $this->ad->title]))
+            ->line(__('Razlog: :reason', ['reason' => $this->reason]))
+            ->line(__('Izmenite oglas prema napomeni i biće automatski ponovo poslat na proveru.'))
+            ->action(__('Izmeni oglas'), $editUrl)
+            ->salutation(__('Srdačan pozdrav, :app', ['app' => config('app.name')]));
     }
 }

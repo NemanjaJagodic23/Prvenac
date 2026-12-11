@@ -21,8 +21,8 @@ class GeocodeController extends Controller
             'q'    => 'required|string|min:3|max:200',
             'city' => 'nullable|string|max:100',
         ], [
-            'q.required' => 'Unesite adresu.',
-            'q.min'      => 'Unesite bar 3 znaka.',
+            'q.required' => __('Unesite adresu.'),
+            'q.min'      => __('Unesite bar 3 znaka.'),
         ]);
 
         $query = trim($data['q'] . (!empty($data['city']) ? ', ' . $data['city'] : ''));
@@ -32,7 +32,7 @@ class GeocodeController extends Controller
         if ($results === null) {
             $results = $this->fetchThrottled($query);
             if ($results === null) {
-                return response()->json(['message' => 'Pretraga adresa trenutno nije dostupna. Pokušajte ponovo.'], 503);
+                return response()->json(['message' => __('Pretraga adresa trenutno nije dostupna. Pokušajte ponovo.')], 503);
             }
             Cache::put($key, $results, now()->addDays(self::CACHE_DAYS));
         }

@@ -27,21 +27,21 @@ class AdApproved extends Notification implements ShouldQueue
         $base = rtrim(config('frontend.url'), '/');
 
         $mail = (new MailMessage)
-            ->subject('Vaš oglas je odobren')
-            ->greeting('Zdravo, ' . $notifiable->name . '!');
+            ->subject(__('Vaš oglas je odobren'))
+            ->greeting(__('Zdravo, :name!', ['name' => $notifiable->name]));
 
         // Isti uslov kao javna strana oglasa: link na /oglas/{id} samo ako se oglas tamo zaista vidi.
         // Inače (nije plaćen/aktiviran ili je istekao) link vodi na aktivaciju.
         if ($this->ad->isPubliclyVisible()) {
-            $mail->line('Vaš oglas „' . $this->ad->title . '“ je odobren.')
-                ->line('Oglas je sada javno vidljiv svim posetiocima.')
-                ->action('Pogledaj oglas', $base . '/oglas/' . $this->ad->id);
+            $mail->line(__('Vaš oglas „:title“ je odobren.', ['title' => $this->ad->title]))
+                ->line(__('Oglas je sada javno vidljiv svim posetiocima.'))
+                ->action(__('Pogledaj oglas'), $base . '/oglas/' . $this->ad->id);
         } else {
-            $mail->line('Vaš oglas je odobren. Aktivirajte ga da bi postao javno vidljiv.')
-                ->line('Oglas: „' . $this->ad->title . '“')
-                ->action('Aktiviraj oglas', $base . '/ads/' . $this->ad->id . '/pay');
+            $mail->line(__('Vaš oglas je odobren. Aktivirajte ga da bi postao javno vidljiv.'))
+                ->line(__('Oglas: „:title“', ['title' => $this->ad->title]))
+                ->action(__('Aktiviraj oglas'), $base . '/ads/' . $this->ad->id . '/pay');
         }
 
-        return $mail->salutation('Srdačan pozdrav, ' . config('app.name'));
+        return $mail->salutation(__('Srdačan pozdrav, :app', ['app' => config('app.name')]));
     }
 }

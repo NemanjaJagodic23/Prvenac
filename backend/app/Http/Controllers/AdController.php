@@ -38,7 +38,7 @@ class AdController extends Controller
     public function show(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Zabranjen pristup.'], 403);
+            return response()->json(['message' => __('Zabranjen pristup.')], 403);
         }
 
         $ad->load(['media', 'pricingRules']);
@@ -83,7 +83,7 @@ class AdController extends Controller
     public function update(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Zabranjen pristup.'], 403);
+            return response()->json(['message' => __('Zabranjen pristup.')], 403);
         }
 
         $data = $request->validate([
@@ -136,8 +136,8 @@ class AdController extends Controller
             'ad'                  => $this->formatAd($ad->load(['media', 'pricingRules'])),
             'requires_moderation' => $sentToModeration,
             'message'             => $sentToModeration
-                ? 'Izmene su sačuvane i čekaju odobrenje administratora. Do tada oglas nije javno vidljiv.'
-                : 'Izmene su sačuvane.',
+                ? __('Izmene su sačuvane i čekaju odobrenje administratora. Do tada oglas nije javno vidljiv.')
+                : __('Izmene su sačuvane.'),
         ]);
     }
 
@@ -175,28 +175,28 @@ class AdController extends Controller
     public function destroy(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Zabranjen pristup.'], 403);
+            return response()->json(['message' => __('Zabranjen pristup.')], 403);
         }
 
         $ad->delete();
 
-        return response()->json(['message' => 'Oglas je obrisan.']);
+        return response()->json(['message' => __('Oglas je obrisan.')]);
     }
 
     public function pay(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Zabranjen pristup.'], 403);
+            return response()->json(['message' => __('Zabranjen pristup.')], 403);
         }
 
         // Ista provera kao u activateFree: plaća se samo odobren oglas (ni pending ni rejected)
         if ($ad->status !== Ad::STATUS_APPROVED) {
-            return response()->json(['message' => 'Oglas mora biti odobren pre plaćanja.'], 422);
+            return response()->json(['message' => __('Oglas mora biti odobren pre plaćanja.')], 422);
         }
 
         // Pravi platni sistem još nije povezan — bez simulacije se ne sme aktivirati besplatno
         if (!config('payments.simulate')) {
-            return response()->json(['message' => 'Online plaćanje trenutno nije dostupno.'], 503);
+            return response()->json(['message' => __('Online plaćanje trenutno nije dostupno.')], 503);
         }
 
         $request->validate([
@@ -233,8 +233,8 @@ class AdController extends Controller
 
         return response()->json([
             'message' => $sponsored
-                ? 'Oglas je uspešno aktiviran kao sponzorisan.'
-                : 'Oglas je uspešno aktiviran.',
+                ? __('Oglas je uspešno aktiviran kao sponzorisan.')
+                : __('Oglas je uspešno aktiviran.'),
             'ad'      => $this->formatAd($ad->fresh(['media', 'pricingRules'])),
         ]);
     }
@@ -243,16 +243,16 @@ class AdController extends Controller
     public function uploadMedia(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Zabranjen pristup.'], 403);
+            return response()->json(['message' => __('Zabranjen pristup.')], 403);
         }
 
         $request->validate([
             'file' => 'required|file',
             'type' => ['required', Rule::in(['image', 'video'])],
         ], [
-            'file.required' => 'Fajl nije poslat.',
-            'file.file'     => 'Fajl nije ispravno otpremljen.',
-            'file.uploaded' => 'Fajl nije otpremljen — verovatno je prevelik.',
+            'file.required' => __('Fajl nije poslat.'),
+            'file.file'     => __('Fajl nije ispravno otpremljen.'),
+            'file.uploaded' => __('Fajl nije otpremljen — verovatno je prevelik.'),
         ]);
 
         $imageCount = $ad->media()->where('type', 'image')->count();
@@ -260,14 +260,14 @@ class AdController extends Controller
 
         if ($request->type === 'image') {
             if ($imageCount >= AdMedia::MAX_IMAGES) {
-                throw ValidationException::withMessages(['file' => 'Dozvoljeno je najviše ' . AdMedia::MAX_IMAGES . ' slika.']);
+                throw ValidationException::withMessages(['file' => __('Dozvoljeno je najviše :max slika.', ['max' => AdMedia::MAX_IMAGES])]);
             }
             $request->validate([
                 'file' => ['bail', 'image', 'mimes:' . implode(',', AdMedia::IMAGE_MIMES), 'max:' . AdMedia::IMAGE_MAX_KB],
             ], [
-                'file.image' => 'Fajl nije ispravna slika. Dozvoljeni su JPG, PNG, WEBP.',
-                'file.mimes' => 'Dozvoljeni su JPG, PNG, WEBP.',
-                'file.max'   => 'Slika je veća od ' . (AdMedia::IMAGE_MAX_KB / 1024) . ' MB.',
+                'file.image' => __('Fajl nije ispravna slika. Dozvoljeni su JPG, PNG, WEBP.'),
+                'file.mimes' => __('Dozvoljeni su JPG, PNG, WEBP.'),
+                'file.max'   => __('Slika je veća od :size MB.', ['size' => AdMedia::IMAGE_MAX_KB / 1024]),
             ]);
         } else {
             if ($videoCount >= AdMedia::MAX_VIDEOS) {
@@ -276,8 +276,8 @@ class AdController extends Controller
             $request->validate([
                 'file' => ['bail', 'mimetypes:' . implode(',', AdMedia::VIDEO_MIMETYPES), 'max:' . AdMedia::VIDEO_MAX_KB],
             ], [
-                'file.mimetypes' => 'Dozvoljeni su MP4, WEBM, MOV.',
-                'file.max'       => 'Video je veći od ' . (AdMedia::VIDEO_MAX_KB / 1024) . ' MB.',
+                'file.mimetypes' => __('Dozvoljeni su MP4, WEBM, MOV.'),
+                'file.max'       => __('Video je veći od :size MB.', ['size' => AdMedia::VIDEO_MAX_KB / 1024]),
             ]);
         }
 
@@ -302,13 +302,13 @@ class AdController extends Controller
     public function deleteMedia(Request $request, Ad $ad, AdMedia $media)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Zabranjen pristup.'], 403);
+            return response()->json(['message' => __('Zabranjen pristup.')], 403);
         }
 
         // Fajl mora pripadati baš ovom oglasu — inače bi se preko svog oglasa
         // mogla obrisati tuđa slika (DELETE /ads/{moj}/media/{tudja})
         if ($media->ad_id !== $ad->id) {
-            return response()->json(['message' => 'Fajl nije pronađen.'], 404);
+            return response()->json(['message' => __('Fajl nije pronađen.')], 404);
         }
 
         Storage::disk('public')->delete($media->path);
@@ -319,8 +319,8 @@ class AdController extends Controller
 
         return response()->json([
             'message'             => $sentToModeration
-                ? 'Fajl je obrisan. Oglas čeka ponovno odobrenje administratora.'
-                : 'Fajl je obrisan.',
+                ? __('Fajl je obrisan. Oglas čeka ponovno odobrenje administratora.')
+                : __('Fajl je obrisan.'),
             'requires_moderation' => $sentToModeration,
         ]);
     }
@@ -340,7 +340,7 @@ class AdController extends Controller
     public function ownerCalendar(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Zabranjen pristup.'], 403);
+            return response()->json(['message' => __('Zabranjen pristup.')], 403);
         }
 
         return $this->bookedDatesResponse($request, $ad);
@@ -354,7 +354,7 @@ class AdController extends Controller
             $from = \Carbon\Carbon::parse($month . '-01')->startOfMonth();
             $to   = $from->copy()->endOfMonth();
         } catch (\Exception $e) {
-            return response()->json(['message' => 'Neispravan format meseca.'], 422);
+            return response()->json(['message' => __('Neispravan format meseca.')], 422);
         }
 
         $bookedDates = $ad->bookings()
@@ -374,14 +374,14 @@ class AdController extends Controller
     {
         return $ad->isPubliclyVisible()
             ? null
-            : response()->json(['message' => 'Oglas nije aktivan.'], 404);
+            : response()->json(['message' => __('Oglas nije aktivan.')], 404);
     }
 
     // POST /ads/{ad}/bookings — toggle datuma (zauzet/slobodan)
     public function toggleBooking(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Zabranjen pristup.'], 403);
+            return response()->json(['message' => __('Zabranjen pristup.')], 403);
         }
 
         $request->validate([
@@ -413,7 +413,7 @@ class AdController extends Controller
         foreach (Ad::PLANS as $key => $plan) {
             $plans[] = [
                 'key'             => $key,
-                'label'           => $plan['label'],
+                'label'           => __($plan['label']),
                 'months'          => $plan['months'],
                 'base_price'      => $plan['price'],
                 'price'           => Ad::effectivePrice($key),
@@ -441,15 +441,15 @@ class AdController extends Controller
     public function activateFree(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Zabranjen pristup.'], 403);
+            return response()->json(['message' => __('Zabranjen pristup.')], 403);
         }
 
         if (!Ad::isFreeLaunchActive()) {
-            return response()->json(['message' => 'Besplatan period je istekao.'], 422);
+            return response()->json(['message' => __('Besplatan period je istekao.')], 422);
         }
 
         if ($ad->status !== Ad::STATUS_APPROVED) {
-            return response()->json(['message' => 'Oglas još uvek nije odobren.'], 422);
+            return response()->json(['message' => __('Oglas još uvek nije odobren.')], 422);
         }
 
         // Besplatno lansiranje važi jednom po OGLASU (ne po korisniku): svaka sala/bend je
@@ -471,11 +471,11 @@ class AdController extends Controller
         });
 
         if ($alreadyUsed) {
-            return response()->json(['message' => 'Besplatna aktivacija je već iskorišćena za ovaj oglas.'], 422);
+            return response()->json(['message' => __('Besplatna aktivacija je već iskorišćena za ovaj oglas.')], 422);
         }
 
         return response()->json([
-            'message' => 'Oglas je aktiviran besplatno na ' . Ad::FREE_LAUNCH_MONTHS . ' meseci.',
+            'message' => __('Oglas je aktiviran besplatno na :months meseci.', ['months' => Ad::FREE_LAUNCH_MONTHS]),
             'ad'      => $this->formatAd($ad->fresh(['media', 'pricingRules'])),
         ]);
     }
@@ -557,8 +557,8 @@ class AdController extends Controller
             'max_price'  => ['nullable', 'numeric', 'min:0'],
             'price_type' => ['nullable', Rule::in(['flat', 'per_guest'])],
         ], [
-            'date.after_or_equal' => 'Datum ne može biti u prošlosti.',
-            'guests.min'          => 'Broj gostiju mora biti najmanje 1.',
+            'date.after_or_equal' => __('Datum ne može biti u prošlosti.'),
+            'guests.min'          => __('Broj gostiju mora biti najmanje 1.'),
         ]);
 
         return [
@@ -682,10 +682,10 @@ class AdController extends Controller
     private static function pricingRuleMessages(): array
     {
         return [
-            'pricing_rules.required' => 'Dodajte bar jednu cenu.',
-            'pricing_rules.min'      => 'Dodajte bar jednu cenu.',
-            'pricing_rules.*.price.required' => 'Unesite cenu.',
-            'pricing_rules.*.price.gt'       => 'Cena mora biti veća od 0.',
+            'pricing_rules.required' => __('Dodajte bar jednu cenu.'),
+            'pricing_rules.min'      => __('Dodajte bar jednu cenu.'),
+            'pricing_rules.*.price.required' => __('Unesite cenu.'),
+            'pricing_rules.*.price.gt'       => __('Cena mora biti veća od 0.'),
         ];
     }
 
@@ -718,27 +718,27 @@ class AdController extends Controller
 
             if ($isBand) {
                 if (($rule['price_type'] ?? 'flat') !== 'flat') {
-                    $errors["pricing_rules.{$i}.price_type"] = 'Cena benda se zadaje po nastupu, ne po gostu.';
+                    $errors["pricing_rules.{$i}.price_type"] = __('Cena benda se zadaje po nastupu, ne po gostu.');
                 }
                 if ($min !== null || $max !== null) {
-                    $errors["pricing_rules.{$i}.guest_min"] = 'Cena benda ne zavisi od broja gostiju.';
+                    $errors["pricing_rules.{$i}.guest_min"] = __('Cena benda ne zavisi od broja gostiju.');
                 }
             }
 
             if ($min !== null && $max !== null && $max < $min) {
-                $errors["pricing_rules.{$i}.guest_max"] = 'Maksimalan broj gostiju mora biti veći ili jednak minimalnom.';
+                $errors["pricing_rules.{$i}.guest_max"] = __('Maksimalan broj gostiju mora biti veći ili jednak minimalnom.');
             }
             if ($adMin !== null && $min !== null && $min < $adMin) {
-                $errors["pricing_rules.{$i}.guest_min"] = "Minimum gostiju ne može biti manji od {$adMin} (minimum oglasa).";
+                $errors["pricing_rules.{$i}.guest_min"] = __('Minimum gostiju ne može biti manji od :min (minimum oglasa).', ['min' => $adMin]);
             }
             if ($adMax !== null && $max !== null && $max > $adMax) {
-                $errors["pricing_rules.{$i}.guest_max"] = "Maksimum gostiju ne može biti veći od {$adMax} (kapacitet).";
+                $errors["pricing_rules.{$i}.guest_max"] = __('Maksimum gostiju ne može biti veći od :max (kapacitet).', ['max' => $adMax]);
             }
 
             $from = $rule['date_from'] ?? null;
             $to   = $rule['date_to'] ?? null;
             if ($from && $to && strtotime($to) < strtotime($from)) {
-                $errors["pricing_rules.{$i}.date_to"] = 'Krajnji datum ne može biti pre početnog.';
+                $errors["pricing_rules.{$i}.date_to"] = __('Krajnji datum ne može biti pre početnog.');
             }
 
             // Preklapanje sa prethodnim nivoima iste sekcije (isti dani / datumi / naziv / promo)
@@ -756,8 +756,10 @@ class AdController extends Controller
                 $hi = $max ?? PHP_INT_MAX;
                 foreach ($sections[$sig] ?? [] as [$pLo, $pHi]) {
                     if ($lo <= $pHi && $pLo <= $hi) {
-                        $errors["pricing_rules.{$i}.guest_min"] = 'Opseg ' . ($min ?? 0) . '–' . ($max ?? '∞')
-                            . ' se preklapa sa drugom cenom u istoj sekciji.';
+                        $errors["pricing_rules.{$i}.guest_min"] = __('Opseg :from–:to se preklapa sa drugom cenom u istoj sekciji.', [
+                            'from' => $min ?? 0,
+                            'to'   => $max ?? '∞',
+                        ]);
                         break;
                     }
                 }

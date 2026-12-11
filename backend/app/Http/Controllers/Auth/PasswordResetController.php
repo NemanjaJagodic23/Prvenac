@@ -18,8 +18,8 @@ class PasswordResetController extends Controller
         $request->validate(
             ['email' => ['required', 'email']],
             [
-                'email.required' => 'Email adresa je obavezna.',
-                'email.email'    => 'Unesite ispravnu email adresu.',
+                'email.required' => __('Email adresa je obavezna.'),
+                'email.email'    => __('Unesite ispravnu email adresu.'),
             ]
         );
 
@@ -31,7 +31,7 @@ class PasswordResetController extends Controller
 
         // Isti odgovor i kad korisnik ne postoji — da se ne otkriva koji emailovi su registrovani
         return response()->json([
-            'message' => 'Ako nalog sa ovom email adresom postoji, poslali smo link za resetovanje lozinke.',
+            'message' => __('Ako nalog sa ovom email adresom postoji, poslali smo link za resetovanje lozinke.'),
         ]);
     }
 
@@ -45,11 +45,11 @@ class PasswordResetController extends Controller
                 'password' => ['required', 'confirmed', PasswordRule::min(8)],
             ],
             [
-                'email.required'     => 'Email adresa je obavezna.',
-                'email.email'        => 'Unesite ispravnu email adresu.',
-                'password.required'  => 'Lozinka je obavezna.',
-                'password.confirmed' => 'Potvrda lozinke se ne poklapa.',
-                'password.min'       => 'Lozinka mora imati najmanje 8 karaktera.',
+                'email.required'     => __('Email adresa je obavezna.'),
+                'email.email'        => __('Unesite ispravnu email adresu.'),
+                'password.required'  => __('Lozinka je obavezna.'),
+                'password.confirmed' => __('Potvrda lozinke se ne poklapa.'),
+                'password.min'       => __('Lozinka mora imati najmanje 8 karaktera.'),
             ]
         );
 

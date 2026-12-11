@@ -12,6 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Jezik odgovora (sr/en) po zaglavlju Accept-Language — pre svih ostalih, da i greške budu prevedene
+        $middleware->api(prepend: [
+            \App\Http\Middleware\SetLocale::class,
+        ]);
+
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
         ]);
@@ -23,19 +28,19 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, $request) {
             if ($request->is('api/*')) {
-                return response()->json(['message' => 'Niste prijavljeni.'], 401);
+                return response()->json(['message' => __('Niste prijavljeni.')], 401);
             }
         });
 
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, $request) {
             if ($request->is('api/*')) {
-                return response()->json(['message' => 'Resurs nije pronađen.'], 404);
+                return response()->json(['message' => __('Resurs nije pronađen.')], 404);
             }
         });
 
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e, $request) {
             if ($request->is('api/*')) {
-                return response()->json(['message' => 'Nemate dozvolu za ovu akciju.'], 403);
+                return response()->json(['message' => __('Nemate dozvolu za ovu akciju.')], 403);
             }
         });
     })->create();

@@ -17,12 +17,12 @@ class VerifyEmail extends BaseVerifyEmail implements ShouldQueue
         $verificationUrl = $this->verificationUrl($notifiable);
 
         return (new MailMessage)
-            ->subject('Potvrdite vašu email adresu')
-            ->greeting('Zdravo, ' . $notifiable->name . '!')
-            ->line('Hvala što ste se registrovali. Molimo vas da potvrdite vašu email adresu klikom na dugme ispod.')
-            ->action('Potvrdi email adresu', $verificationUrl)
-            ->line('Link za potvrdu ističe za ' . config('auth.verification.expire', 60) . ' minuta.')
-            ->line('Ako niste kreirali nalog na našoj platformi, možete ignorisati ovaj email.')
-            ->salutation('Srdačan pozdrav, ' . config('app.name'));
+            ->subject(__('Potvrdite vašu email adresu'))
+            ->greeting(__('Zdravo, :name!', ['name' => $notifiable->name]))
+            ->line(__('Hvala što ste se registrovali. Molimo vas da potvrdite vašu email adresu klikom na dugme ispod.'))
+            ->action(__('Potvrdi email adresu'), $verificationUrl)
+            ->line(__('Link za potvrdu ističe za :minutes minuta.', ['minutes' => config('auth.verification.expire', 60)]))
+            ->line(__('Ako niste kreirali nalog na našoj platformi, možete ignorisati ovaj email.'))
+            ->salutation(__('Srdačan pozdrav, :app', ['app' => config('app.name')]));
     }
 }

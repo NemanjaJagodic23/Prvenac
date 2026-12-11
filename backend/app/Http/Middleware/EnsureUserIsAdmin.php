@@ -10,7 +10,7 @@ class EnsureUserIsAdmin
     public function handle(Request $request, Closure $next)
     {
         if (!$request->user() || !$request->user()->is_admin) {
-            return response()->json(['message' => 'Pristup zabranjen — samo administratori.'], 403);
+            return response()->json(['message' => __('Pristup zabranjen — samo administratori.')], 403);
         }
         return $next($request);
     }

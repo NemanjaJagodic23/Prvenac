@@ -36,14 +36,14 @@ class VerificationController extends Controller
 
         if (!$user || $user->hasVerifiedEmail()) {
             return response()->json([
-                'message' => 'Link za potvrdu je poslat ukoliko nalog postoji i nije već potvrđen.',
+                'message' => __('Link za potvrdu je poslat ukoliko nalog postoji i nije već potvrđen.'),
             ]);
         }
 
         $user->sendEmailVerificationNotification();
 
         return response()->json([
-            'message' => 'Link za potvrdu je poslat na vašu email adresu.',
+            'message' => __('Link za potvrdu je poslat na vašu email adresu.'),
         ]);
     }
 }

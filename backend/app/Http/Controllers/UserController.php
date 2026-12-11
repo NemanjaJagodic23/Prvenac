@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -11,5 +13,17 @@ class UserController extends Controller
         return response()->json([
             'user' => $request->user(),
         ]);
+    }
+
+    // PUT /api/user/locale — korisnik promenio jezik sajta; mejlovi mu dalje stižu na tom jeziku
+    public function updateLocale(Request $request)
+    {
+        $data = $request->validate([
+            'locale' => ['required', Rule::in(SetLocale::LOCALES)],
+        ]);
+
+        $request->user()->forceFill(['locale' => $data['locale']])->save();
+
+        return response()->json(['locale' => $data['locale']]);
     }
 }

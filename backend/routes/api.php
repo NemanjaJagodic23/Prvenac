@@ -32,6 +32,7 @@ Route::post('/ads/{ad}/track', [AdController::class, 'track'])->middleware('thro
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [LogoutController::class, 'logout']);
     Route::get('/user', [UserController::class, 'show']);
+    Route::put('/user/locale', [UserController::class, 'updateLocale']);
 
     Route::get('/geocode', [GeocodeController::class, 'search'])->middleware('throttle:geocode');
 

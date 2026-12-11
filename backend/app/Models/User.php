@@ -5,12 +5,13 @@ namespace App\Models;
 use App\Notifications\ResetPassword;
 use App\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements MustVerifyEmail, HasLocalePreference
 {
     use HasApiTokens, HasFactory, Notifiable;
 
@@ -29,14 +30,21 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    // Jezik mejlova koje korisnik ne pokreće sam (npr. odobrenje oglasa); null → podrazumevani (sr)
+    public function preferredLocale(): ?string
+    {
+        return $this->locale;
+    }
+
+    // Potvrda emaila i reset lozinke stižu na jeziku na kom je korisnik upravo zatražio radnju
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new VerifyEmail);
+        $this->notify((new VerifyEmail)->locale(app()->getLocale()));
     }
 
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new ResetPassword($token));
+        $this->notify((new ResetPassword($token))->locale(app()->getLocale()));
     }
 
     public function isBlocked(): bool

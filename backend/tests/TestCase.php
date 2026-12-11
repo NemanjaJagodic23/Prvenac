@@ -27,6 +27,15 @@ abstract class TestCase extends BaseTestCase
         return parent::setUpTraits();
     }
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Symfony test zahtevu sam dodaje "Accept-Language: en-us" — kao i frontend, šaljemo jezik
+        // izričito (srpski); test koji proverava engleski šalje svoje zaglavlje.
+        $this->withHeader('Accept-Language', 'sr');
+    }
+
     protected function admin(): User
     {
         return User::factory()->create(['is_admin' => true]);
