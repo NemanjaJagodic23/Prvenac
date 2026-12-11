@@ -80,10 +80,10 @@ class AdPaymentTest extends TestCase
         $this->assertSame(1000, Ad::effectivePrice('monthly', sponsored: true));
 
         $this->travelTo(Carbon::create(2027, 1, 1, 0, 1));
-        $this->assertFalse(Ad::isPromoActive(), 'Akcija mora da istekne posle Nove godine');
+        $this->assertFalse(Ad::isPromoActive(), 'The offer must expire after New Year');
         $this->assertSame(1000, Ad::effectivePrice('monthly'));
 
-        // Ni sledeće godine se ne aktivira ponovo
+        // It is not activated again next year either
         $this->travelTo(Carbon::create(2027, 12, 15));
         $this->assertFalse(Ad::isPromoActive());
     }
@@ -101,7 +101,7 @@ class AdPaymentTest extends TestCase
     {
         $ad = $this->makeAd($this->user);
 
-        $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/pay", ['plan' => 'zauvek'])->assertStatus(422);
+        $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/pay", ['plan' => 'forever'])->assertStatus(422);
     }
 
     public function test_free_activation_during_launch_period(): void
@@ -112,7 +112,7 @@ class AdPaymentTest extends TestCase
         $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/activate-free")->assertOk();
 
         $this->assertSame('2027-06-10', $ad->fresh()->paid_until->toDateString());
-        $this->assertSame(0, Payment::count(), 'Besplatna aktivacija ne pravi zapis o plaćanju');
+        $this->assertSame(0, Payment::count(), 'Free activation does not create a payment record');
     }
 
     public function test_free_activation_after_launch_period_fails(): void
@@ -140,7 +140,7 @@ class AdPaymentTest extends TestCase
         $this->actingAs($this->user)
             ->postJson("/api/ads/{$ad->id}/pay", ['plan' => 'monthly', 'sponsored' => true])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'Oglas mora biti odobren pre plaćanja.');
+            ->assertJsonPath('message', 'The listing must be approved before payment.');
 
         $ad->refresh();
         $this->assertNull($ad->paid_until);
@@ -167,10 +167,10 @@ class AdPaymentTest extends TestCase
         $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/activate-free")->assertOk();
         $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/activate-free")
             ->assertStatus(422)
-            ->assertJsonPath('message', 'Besplatna aktivacija je već iskorišćena za ovaj oglas.');
+            ->assertJsonPath('message', 'The free activation has already been used for this listing.');
 
         $ad->refresh();
-        $this->assertSame('2027-06-10', $ad->paid_until->toDateString(), 'Drugi poziv ne sme da produži oglas');
+        $this->assertSame('2027-06-10', $ad->paid_until->toDateString(), 'A second call must not extend the listing');
         $this->assertNotNull($ad->free_launch_used_at);
     }
 

@@ -1,4 +1,4 @@
-// error može biti string ili niz poruka (Laravel vraća niz po polju) — prikazuju se sve
+// error can be a string or an array of messages (Laravel returns an array per field) — all are shown
 export default function FormField({ label, error, hint, children }) {
   const messages = (Array.isArray(error) ? error : [error]).filter(Boolean)
   return (

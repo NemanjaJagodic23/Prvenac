@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 
 class VideoSeeder extends Seeder
 {
-    // Sale koje dobijaju video tour
+    // Venues that get a video tour
     private const VENUES_WITH_VIDEO = [
         'Svečana sala Magnolija',
         'Grand Hall Belvedere',
@@ -45,13 +45,13 @@ class VideoSeeder extends Seeder
                 continue;
             }
 
-            // Obriši postojeći video ako postoji
+            // Delete the existing video if there is one
             $ad->media()->where('type', 'video')->each(function ($m) {
                 Storage::disk('public')->delete($m->path);
                 $m->delete();
             });
 
-            // Sačuvaj video fajl i kreiraj media zapis
+            // Store the video file and create the media record
             $path = "ads/{$ad->id}/video.mp4";
             Storage::disk('public')->put($path, $videoContents);
             $ad->media()->create(['type' => 'video', 'path' => $path, 'order' => 99]);

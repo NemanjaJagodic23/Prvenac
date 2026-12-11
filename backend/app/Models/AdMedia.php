@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 
 class AdMedia extends Model
 {
-    // Limiti — isti kao u frontend/src/constants/media.js i nginx client_max_body_size (220M)
+    // Limits — same as in frontend/src/constants/media.js and nginx client_max_body_size (220M)
     public const MAX_IMAGES     = 10;
     public const MAX_VIDEOS     = 1;
     public const IMAGE_MAX_KB   = 10 * 1024;   // 10 MB

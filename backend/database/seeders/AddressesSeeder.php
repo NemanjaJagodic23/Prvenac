@@ -9,7 +9,7 @@ class AddressesSeeder extends Seeder
 {
     public function run(): void
     {
-        // Realne lokacije sa približnim koordinatama u Srbiji
+        // Real locations with approximate coordinates in Serbia
         $map = [
             'Svečana sala Magnolija'        => ['address' => 'Bulevar oslobođenja 165',  'lat' => 44.7861, 'lng' => 20.4625],
             'Grand Hall Belvedere'           => ['address' => 'Senjak 5',                  'lat' => 44.7795, 'lng' => 20.4396],

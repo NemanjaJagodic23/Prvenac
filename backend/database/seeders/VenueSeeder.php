@@ -75,18 +75,18 @@ class VenueSeeder extends Seeder
         $this->command->info('Seeder završen — ukupno: ' . count($venues) . ' sala, ' . Payment::count() . ' plaćanja.');
     }
 
-    // ─── Istorija plaćanja (raspoređena ravnomerno kroz 12 meseci) ────────────
+    // ─── Payment history (spread evenly over 12 months) ───────────────────────
 
     private function seedMonthlyPayments(): void
     {
         $allAds = Ad::all();
         $planKeys = array_keys(Ad::PLANS);
 
-        // Profili po mesecima — broj plaćanja varira (raste prema vrhu sezone)
-        // index 0 = pre 12 meseci, index 12 = trenutni mesec
+        // Monthly profiles — the number of payments varies (grows towards peak season)
+        // index 0 = 12 months ago, index 12 = current month
         $monthlyVolume = [12, 14, 16, 18, 20, 22, 24, 26, 22, 18, 16, 14, 10];
 
-        // Promo akcija je počela pre 3 meseca (simulacija) → poslednji 3 meseca 30% plaćanja sa popustom
+        // The promo started 3 months ago (simulated) → last 3 months 30% of payments discounted
         for ($monthsAgo = 12; $monthsAgo >= 0; $monthsAgo--) {
             $volume = $monthlyVolume[12 - $monthsAgo] + rand(-3, 3);
             $isPromoMonth = $monthsAgo <= 3;
@@ -96,18 +96,18 @@ class VenueSeeder extends Seeder
                 $planKey = $planKeys[array_rand($planKeys)];
                 $base = Ad::PLANS[$planKey]['price'];
 
-                // Sponzorisano — ~20% šanse za sponzorisane sale, 0 za ostale
+                // Sponsored — ~20% chance for sponsored venues, 0 for the rest
                 $sponsored = $ad->sponsored_until !== null && rand(1, 5) === 1;
 
-                // Promo cena — 40% u promo mesecima, 0% pre toga
+                // Promo price — 40% in promo months, 0% before that
                 $usePromo = $isPromoMonth && rand(1, 100) <= 40;
                 $price = $usePromo ? (int) round($base * 0.5) : $base;
                 $amount = $sponsored ? $price * 2 : $price;
 
-                // Random datum unutar tog meseca
+                // Random date within that month
                 $startOfMonth = Carbon::now()->subMonths($monthsAgo)->startOfMonth();
                 $endOfMonth   = Carbon::now()->subMonths($monthsAgo)->endOfMonth();
-                // Za trenutni mesec, ne prelaziti današnji dan
+                // For the current month, do not go past today
                 if ($monthsAgo === 0) {
                     $endOfMonth = Carbon::now();
                 }
@@ -126,7 +126,7 @@ class VenueSeeder extends Seeder
         }
     }
 
-    // ─── Korisnici ────────────────────────────────────────────────────────────
+    // ─── Users ────────────────────────────────────────────────────────────────
 
     private function createUsers(): array
     {
@@ -155,7 +155,7 @@ class VenueSeeder extends Seeder
 
         $users = [];
 
-        // Admin korisnik
+        // Admin user
         User::create([
             'name'              => 'Admin',
             'email'             => 'admin@nadjisalu.rs',
@@ -176,7 +176,7 @@ class VenueSeeder extends Seeder
         return $users;
     }
 
-    // ─── Zauzeti datumi ───────────────────────────────────────────────────────
+    // ─── Booked dates ─────────────────────────────────────────────────────────
 
     private function seedBookings(Ad $ad): void
     {
@@ -193,7 +193,7 @@ class VenueSeeder extends Seeder
         }
     }
 
-    // ─── Slike ────────────────────────────────────────────────────────────────
+    // ─── Images ───────────────────────────────────────────────────────────────
 
     private function downloadImages(Ad $ad, array $seeds): void
     {
@@ -227,7 +227,7 @@ class VenueSeeder extends Seeder
         } catch (\Exception $e) {}
     }
 
-    // ─── Helper za standardne amenities setove ────────────────────────────────
+    // ─── Helper for standard amenity sets ─────────────────────────────────────
 
     private function aSet(string $type): array
     {
@@ -242,14 +242,14 @@ class VenueSeeder extends Seeder
         return $sets[$type] ?? [];
     }
 
-    // ─── Podaci o salama (50) ─────────────────────────────────────────────────
+    // ─── Venue data (50) ──────────────────────────────────────────────────────
 
     private function venueData(): array
     {
         $video = 'https://download.samplelib.com/mp4/sample-5s.mp4';
 
         $venues = [
-            // ── 1-20: Postojeće sale (cene u EUR) ───────────────────────────
+            // ── 1-20: Existing venues (prices in EUR) ───────────────────────
             [
                 'title' => 'Svečana sala Magnolija', 'location' => 'Beograd',
                 'address' => 'Bulevar oslobođenja 165', 'lat' => 44.7861, 'lng' => 20.4625,
@@ -258,7 +258,7 @@ class VenueSeeder extends Seeder
                 'amenities' => $this->aSet('wedding_full'),
                 'content' => "Elegantna svečana sala Magnolija smještena u mirnom delu Voždovca nudi savršen prostor za nezaboravna venčanja i proslave. Sala raspolaže modernom klimatizacijom, LED rasvjetom i prostranim foajeom.",
                 'pricing' => [
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1670],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1670],
                     ['label' => 'Radni dan',        'price_type' => 'flat', 'price' => 1110],
                     ['label' => 'Korporativna',     'price_type' => 'per_guest', 'price' => 16, 'guest_max' => 80],
                 ],
@@ -275,7 +275,7 @@ class VenueSeeder extends Seeder
                 'content' => "Luksuzni Grand Hall Belvedere na Dedinjem pruža jedinstven doživljaj proslave u prestoničkom ambijentu sa pogledom na Savu. Tri odvojena prostora, sommelier usluga, valet parking.",
                 'pricing' => [
                     ['label' => 'Standardna',      'price_type' => 'flat', 'price' => 2390],
-                    ['label' => 'Subota',          'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2990],
+                    ['label' => 'Saturday',          'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2990],
                     ['label' => 'Matura',          'price_type' => 'per_guest', 'price' => 19, 'guest_min' => 100, 'guest_max' => 450],
                 ],
                 'img_seeds' => ['belvedere1', 'belvedere2', 'belvedere3', 'belvedere4', 'belvedere5', 'belvedere6', 'belvedere7'],
@@ -320,7 +320,7 @@ class VenueSeeder extends Seeder
                 'content' => "Jedna od najvećih event lokacija u Beogradu, kapacitet 500 gostiju. Modularna sala, sopstveni restoran, valet parking.",
                 'pricing' => [
                     ['label' => 'Radni dan',  'price_type' => 'flat', 'price' => 1880],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2735],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2735],
                     ['label' => 'Matura',     'price_type' => 'per_guest', 'price' => 21, 'guest_min' => 150, 'guest_max' => 500],
                 ],
                 'img_seeds' => ['imperijal1', 'imperijal2', 'imperijal3', 'imperijal4', 'imperijal5', 'imperijal6'],
@@ -336,7 +336,7 @@ class VenueSeeder extends Seeder
                 'pricing' => [
                     ['label' => 'Osnovna (do 50)', 'price_type' => 'flat', 'price' => 555, 'guest_max' => 50],
                     ['label' => 'Do 90 gostiju',    'price_type' => 'flat', 'price' => 810, 'guest_min' => 51, 'guest_max' => 90],
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 940],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 940],
                 ],
                 'img_seeds' => ['etno1', 'etno2', 'etno3', 'etno4', 'etno5'],
                 'video' => null,
@@ -351,8 +351,8 @@ class VenueSeeder extends Seeder
                 'content' => "Na 22. spratu sa panoramskim pogledom na Beograd. Moderan enterijer, otvoreni bar, plesni podij. Posebno popularno za korporativne događaje.",
                 'pricing' => [
                     ['label' => 'Standardno',                'price_type' => 'flat', 'price' => 1280],
-                    ['label' => 'Petak',                     'days_of_week' => [5], 'price_type' => 'flat', 'price' => 1710],
-                    ['label' => 'Subota',                    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2050],
+                    ['label' => 'Friday',                     'days_of_week' => [5], 'price_type' => 'flat', 'price' => 1710],
+                    ['label' => 'Saturday',                    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2050],
                     ['label' => 'Mali korporativni (<30)',   'price_type' => 'per_guest', 'price' => 36, 'guest_max' => 30],
                     ['label' => 'Srednji (31-60)',           'price_type' => 'per_guest', 'price' => 26, 'guest_min' => 31, 'guest_max' => 60],
                     ['label' => 'Veliki (61-120)',           'price_type' => 'per_guest', 'price' => 21, 'guest_min' => 61, 'guest_max' => 120],
@@ -369,7 +369,7 @@ class VenueSeeder extends Seeder
                 'content' => "Neobarokna vila iz 1910. sa vrtom od 5000 m². Venčanja u vrtu pod vedrim nebom — sa pergolom od divlje lozice i fontanom.",
                 'pricing' => [
                     ['label' => 'Venčanje',         'price_type' => 'flat', 'price' => 1880],
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2310],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2310],
                 ],
                 'img_seeds' => ['garden1', 'garden2', 'garden3', 'garden4', 'garden5', 'garden6'],
                 'video' => null,
@@ -383,7 +383,7 @@ class VenueSeeder extends Seeder
                 'content' => "Posluje 25 godina, jedna od najcenjenijih destinacija za proslave u Šumadiji. Interijerne sale i letnja bašta sa fontanom.",
                 'pricing' => [
                     ['label' => 'Osnovna',          'price_type' => 'flat', 'price' => 810],
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1070],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1070],
                 ],
                 'img_seeds' => ['fontana1', 'fontana2', 'fontana3', 'fontana4', 'fontana5'],
                 'video' => null,
@@ -397,8 +397,8 @@ class VenueSeeder extends Seeder
                 'content' => "Otvoren 2021. — najmoderniji event prostor u Beogradu. Bioklimatska pergola, 600 gostiju u koktelu, underground parking za 200 vozila.",
                 'pricing' => [
                     ['label' => 'Radni dan',        'price_type' => 'flat', 'price' => 1455],
-                    ['label' => 'Petak',            'days_of_week' => [5], 'price_type' => 'flat', 'price' => 1795],
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2225],
+                    ['label' => 'Friday',            'days_of_week' => [5], 'price_type' => 'flat', 'price' => 1795],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2225],
                 ],
                 'img_seeds' => ['nova1', 'nova2', 'nova3', 'nova4', 'nova5', 'nova6'],
                 'video' => $video,
@@ -412,7 +412,7 @@ class VenueSeeder extends Seeder
                 'content' => "Referentna lokacija u Nišu — kolonade, mramorni foaje, profesionalni event menadžer i live streaming proslave.",
                 'pricing' => [
                     ['label' => 'Osnovna',          'price_type' => 'flat', 'price' => 1540],
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2050],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2050],
                 ],
                 'img_seeds' => ['olimp1', 'olimp2', 'olimp3', 'olimp4', 'olimp5'],
                 'video' => null,
@@ -426,7 +426,7 @@ class VenueSeeder extends Seeder
                 'content' => "Rustično imanje 10km od Sremske Mitrovice. Stara štala renovirana u luksuzni event prostor, sopstveni vinograd, sobe za smeštaj.",
                 'pricing' => [
                     ['label' => 'Venčanje',         'price_type' => 'flat', 'price' => 1325],
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1665],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1665],
                 ],
                 'img_seeds' => ['rustica1', 'rustica2', 'rustica3', 'rustica4', 'rustica5'],
                 'video' => $video,
@@ -441,7 +441,7 @@ class VenueSeeder extends Seeder
                 'content' => "Najelegantnija event lokacija u Vojvodini. Luster od Murano stakla, svilene tapete, parket od egzotičnog drveta. Michelin-iskusni kuvar.",
                 'pricing' => [
                     ['label' => 'Standardno',                'price_type' => 'flat', 'price' => 1965],
-                    ['label' => 'Subota',                    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2650],
+                    ['label' => 'Saturday',                    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2650],
                     ['label' => 'VIP grupa (<30)',           'price_type' => 'per_guest', 'price' => 43, 'guest_max' => 30],
                     ['label' => 'Premium (31-80)',           'price_type' => 'per_guest', 'price' => 30, 'guest_min' => 31, 'guest_max' => 80],
                     ['label' => 'Standardni (81-200)',       'price_type' => 'per_guest', 'price' => 24, 'guest_min' => 81, 'guest_max' => 200],
@@ -473,7 +473,7 @@ class VenueSeeder extends Seeder
                 'content' => "Direktno na obali Dunava, jedinstven pogled na reku i Kalemegdan. Sunset venčanja na terasi od maja do oktobra.",
                 'pricing' => [
                     ['label' => 'Radni dan',        'price_type' => 'flat', 'price' => 1410],
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1925],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1925],
                 ],
                 'img_seeds' => ['dunav1', 'dunav2', 'dunav3', 'dunav4', 'dunav5'],
                 'video' => $video,
@@ -487,7 +487,7 @@ class VenueSeeder extends Seeder
                 'content' => "U centru Kragujevca, idealna za intimna porodična slavlja i venčanja do 130 gostiju. Bašta za letnje proslave.",
                 'pricing' => [
                     ['label' => 'Osnovna',          'price_type' => 'flat', 'price' => 685],
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 900],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 900],
                 ],
                 'img_seeds' => ['zora1', 'zora2', 'zora3', 'zora4', 'zora5'],
                 'video' => null,
@@ -502,7 +502,7 @@ class VenueSeeder extends Seeder
                 'pricing' => [
                     ['label' => 'Sala bez bazena',  'price_type' => 'flat', 'price' => 1450],
                     ['label' => 'Sala + bazen',     'price_type' => 'flat', 'price' => 2050],
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2565],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2565],
                 ],
                 'img_seeds' => ['aqua1', 'aqua2', 'aqua3', 'aqua4', 'aqua5'],
                 'video' => $video,
@@ -516,8 +516,8 @@ class VenueSeeder extends Seeder
                 'content' => "Renomirani kreativni event prostor u renoviranoj fabrici iz 1935. Sirovi beton, plafoni 8m, stalni DJ booth, LED wall 20m².",
                 'pricing' => [
                     ['label' => 'Radni dan',                 'price_type' => 'flat', 'price' => 1195],
-                    ['label' => 'Petak',                     'days_of_week' => [5], 'price_type' => 'flat', 'price' => 1580],
-                    ['label' => 'Subota',                    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2010],
+                    ['label' => 'Friday',                     'days_of_week' => [5], 'price_type' => 'flat', 'price' => 1580],
+                    ['label' => 'Saturday',                    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2010],
                     ['label' => 'Intimno (<25)',             'price_type' => 'per_guest', 'price' => 32, 'guest_max' => 25],
                     ['label' => 'Privatno (26-60)',          'price_type' => 'per_guest', 'price' => 23, 'guest_min' => 26, 'guest_max' => 60],
                 ],
@@ -547,13 +547,13 @@ class VenueSeeder extends Seeder
                 'content' => "Palata iz 1928. — secesijski ornamenti, mramorni podovi. Biblioteka i Balska sala. U pješačkoj zoni Starog grada.",
                 'pricing' => [
                     ['label' => 'Osnovna',          'price_type' => 'flat', 'price' => 1495],
-                    ['label' => 'Subota',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1965],
+                    ['label' => 'Saturday',           'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1965],
                 ],
                 'img_seeds' => ['palatium1', 'palatium2', 'palatium3', 'palatium4', 'palatium5', 'palatium6'],
                 'video' => $video,
             ],
 
-            // ── 21-50: Novih 30 sala ────────────────────────────────────────
+            // ── 21-50: 30 new venues ────────────────────────────────────────
             [
                 'title' => 'Sala Carmen', 'location' => 'Niš',
                 'address' => 'Bulevar 12 februar 18', 'lat' => 43.3170, 'lng' => 21.9015,
@@ -563,7 +563,7 @@ class VenueSeeder extends Seeder
                 'content' => "Moderna sala u centru Niša sa prostranim foajeom i terasom. Idealna za maturske proslave i venčanja srednje veličine.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1110],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1410],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1410],
                     ['label' => 'Matura',     'price_type' => 'per_guest', 'price' => 18, 'guest_min' => 80],
                 ],
                 'img_seeds' => ['carmen1', 'carmen2', 'carmen3', 'carmen4'],
@@ -578,7 +578,7 @@ class VenueSeeder extends Seeder
                 'content' => "Tradicionalni restoran sa salom za proslave u Kraljevu. Domaća kuhinja, živa muzika vikendom.",
                 'pricing' => [
                     ['label' => 'Osnovna', 'price_type' => 'flat', 'price' => 770],
-                    ['label' => 'Subota',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 985],
+                    ['label' => 'Saturday',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 985],
                 ],
                 'img_seeds' => ['bagdala1', 'bagdala2', 'bagdala3', 'bagdala4'],
                 'video' => null,
@@ -592,7 +592,7 @@ class VenueSeeder extends Seeder
                 'content' => "Romantična vila na uzvišenju iznad Užica, sa terasom i vrtom. Pogled na grad — idealna za pre-svadbene fotografije.",
                 'pricing' => [
                     ['label' => 'Osnovna', 'price_type' => 'flat', 'price' => 855],
-                    ['label' => 'Subota',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1110],
+                    ['label' => 'Saturday',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1110],
                 ],
                 'img_seeds' => ['marija1', 'marija2', 'marija3', 'marija4', 'marija5'],
                 'video' => $video,
@@ -606,7 +606,7 @@ class VenueSeeder extends Seeder
                 'content' => "Najveća sala u Šablučkom kraju, prostor podeljen na dva dela koja se mogu spojiti. Kompletna usluga uključujući DJ.",
                 'pricing' => [
                     ['label' => 'Standard', 'price_type' => 'flat', 'price' => 1455],
-                    ['label' => 'Subota',   'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1880],
+                    ['label' => 'Saturday',   'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1880],
                     ['label' => 'Matura',   'price_type' => 'per_guest', 'price' => 17, 'guest_min' => 120],
                 ],
                 'img_seeds' => ['kasina1', 'kasina2', 'kasina3', 'kasina4', 'kasina5'],
@@ -621,7 +621,7 @@ class VenueSeeder extends Seeder
                 'content' => "U srcu banje, vezana za hotel. Idealno za venčanja sa smeštajem gostiju — wellness paket za mladence uključen.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1325],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1710],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1710],
                 ],
                 'img_seeds' => ['vrnjci1', 'vrnjci2', 'vrnjci3', 'vrnjci4'],
                 'video' => null,
@@ -635,7 +635,7 @@ class VenueSeeder extends Seeder
                 'content' => "Autentično etno selo uz reku Drinu, pogled na nacionalni park Tara. Brvnare za smeštaj, tradicionalni roštilj.",
                 'pricing' => [
                     ['label' => 'Osnovna', 'price_type' => 'flat', 'price' => 770],
-                    ['label' => 'Subota',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 985],
+                    ['label' => 'Saturday',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 985],
                 ],
                 'img_seeds' => ['drina1', 'drina2', 'drina3', 'drina4', 'drina5'],
                 'video' => $video,
@@ -649,7 +649,7 @@ class VenueSeeder extends Seeder
                 'content' => "Tradicionalni hotel u Somboru, klasična sala sa lusterima. Catering iz hotelske kuhinje, mogućnost smeštaja.",
                 'pricing' => [
                     ['label' => 'Radni dan', 'price_type' => 'flat', 'price' => 940],
-                    ['label' => 'Subota',    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1280],
+                    ['label' => 'Saturday',    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1280],
                 ],
                 'img_seeds' => ['slavija1', 'slavija2', 'slavija3', 'slavija4'],
                 'video' => null,
@@ -663,7 +663,7 @@ class VenueSeeder extends Seeder
                 'content' => "U centru Pančeva, u staroj zgradi sa istorijskim šarmom. Krštenja, godišnjice, manje korporativne događaje.",
                 'pricing' => [
                     ['label' => 'Osnovna', 'price_type' => 'flat', 'price' => 855],
-                    ['label' => 'Subota',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1110],
+                    ['label' => 'Saturday',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1110],
                 ],
                 'img_seeds' => ['staripa1', 'staripa2', 'staripa3', 'staripa4'],
                 'video' => null,
@@ -677,8 +677,8 @@ class VenueSeeder extends Seeder
                 'content' => "Moderni lounge bar u Vračaru sa profesionalnim ozvučenjem i LED rasvjetom. Korporativne zabave, rođendani, maturska promotivna druženja.",
                 'pricing' => [
                     ['label' => 'Radni dan', 'price_type' => 'flat', 'price' => 1110],
-                    ['label' => 'Petak',     'days_of_week' => [5], 'price_type' => 'flat', 'price' => 1455],
-                    ['label' => 'Subota',    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1750],
+                    ['label' => 'Friday',     'days_of_week' => [5], 'price_type' => 'flat', 'price' => 1455],
+                    ['label' => 'Saturday',    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1750],
                 ],
                 'img_seeds' => ['glow1', 'glow2', 'glow3', 'glow4', 'glow5'],
                 'video' => $video,
@@ -706,7 +706,7 @@ class VenueSeeder extends Seeder
                 'content' => "U klasičnom kraljevskom stilu — zlatni ornamenti, ručno tkani tepisi, kristalni lusteri. Specijalno za venčanja u tradicionalnom maniru.",
                 'pricing' => [
                     ['label' => 'Standard', 'price_type' => 'flat', 'price' => 1110],
-                    ['label' => 'Subota',   'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1495],
+                    ['label' => 'Saturday',   'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1495],
                 ],
                 'img_seeds' => ['kmarija1', 'kmarija2', 'kmarija3', 'kmarija4', 'kmarija5'],
                 'video' => $video,
@@ -720,7 +720,7 @@ class VenueSeeder extends Seeder
                 'content' => "Hotel na Tari sa konferencijskom dvoranom za do 400 osoba. Bagrem, sneg, planinski venčani paketi.",
                 'pricing' => [
                     ['label' => 'Konferencija', 'price_type' => 'flat', 'price' => 1880],
-                    ['label' => 'Subota',       'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2480],
+                    ['label' => 'Saturday',       'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2480],
                 ],
                 'img_seeds' => ['tara1', 'tara2', 'tara3', 'tara4', 'tara5'],
                 'video' => null,
@@ -735,7 +735,7 @@ class VenueSeeder extends Seeder
                 'content' => "Premium sala u Voždovcu, sa pozadinom od kristalnih dijamanata. Bilo koji event u stilu glamuroznosti.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1665],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2225],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2225],
                 ],
                 'img_seeds' => ['diamond1', 'diamond2', 'diamond3', 'diamond4', 'diamond5'],
                 'video' => $video,
@@ -749,7 +749,7 @@ class VenueSeeder extends Seeder
                 'content' => "Kultni boemski kvart, restoran sa živom muzikom svaku noć. Tradicionalna srpska jela, vino, harmonika.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 940],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1240],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1240],
                 ],
                 'img_seeds' => ['skadar1', 'skadar2', 'skadar3', 'skadar4'],
                 'video' => null,
@@ -777,7 +777,7 @@ class VenueSeeder extends Seeder
                 'content' => "Moderni salon u centru Pirota, kreativna ekipa za dekoraciju, in-house DJ.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 770],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1025],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1025],
                 ],
                 'img_seeds' => ['aurora1', 'aurora2', 'aurora3', 'aurora4'],
                 'video' => null,
@@ -791,7 +791,7 @@ class VenueSeeder extends Seeder
                 'content' => "Tradicionalan hotel u srcu Banje, ogroman park i bogati cvetni vrtovi. Smeštaj za 60 gostiju.",
                 'pricing' => [
                     ['label' => 'Standard', 'price_type' => 'flat', 'price' => 1280],
-                    ['label' => 'Subota',   'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1665],
+                    ['label' => 'Saturday',   'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1665],
                 ],
                 'img_seeds' => ['park1', 'park2', 'park3', 'park4'],
                 'video' => null,
@@ -820,7 +820,7 @@ class VenueSeeder extends Seeder
                 'content' => "Tradicionalna sala u Smederevu, posebno popularna za krštenja i dečje proslave. Animator uključen.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 855],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1110],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1110],
                 ],
                 'img_seeds' => ['prince1', 'prince2', 'prince3', 'prince4'],
                 'video' => null,
@@ -834,7 +834,7 @@ class VenueSeeder extends Seeder
                 'content' => "Tradicionalni restoran u Valjevu sa domaćom kuhinjom, posluje preko 30 godina.",
                 'pricing' => [
                     ['label' => 'Osnovna', 'price_type' => 'flat', 'price' => 685],
-                    ['label' => 'Subota',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 900],
+                    ['label' => 'Saturday',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 900],
                 ],
                 'img_seeds' => ['lipa1', 'lipa2', 'lipa3', 'lipa4'],
                 'video' => null,
@@ -848,8 +848,8 @@ class VenueSeeder extends Seeder
                 'content' => "Urbani lounge u Karaburmi, popularan među mlađom publikom. Konstantno menjajući set DJ-eva vikendom.",
                 'pricing' => [
                     ['label' => 'Radni dan', 'price_type' => 'flat', 'price' => 685],
-                    ['label' => 'Petak',     'days_of_week' => [5], 'price_type' => 'flat', 'price' => 940],
-                    ['label' => 'Subota',    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1110],
+                    ['label' => 'Friday',     'days_of_week' => [5], 'price_type' => 'flat', 'price' => 940],
+                    ['label' => 'Saturday',    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1110],
                 ],
                 'img_seeds' => ['mood1', 'mood2', 'mood3', 'mood4'],
                 'video' => null,
@@ -864,7 +864,7 @@ class VenueSeeder extends Seeder
                 'content' => "Na obali Palićkog jezera, sa terasom i ogromnim vrtovima lavandinog cveća. Letnja venčanja na otvorenom — naša najveća priča.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1325],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1750],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1750],
                 ],
                 'img_seeds' => ['lavanda1', 'lavanda2', 'lavanda3', 'lavanda4', 'lavanda5'],
                 'video' => $video,
@@ -878,7 +878,7 @@ class VenueSeeder extends Seeder
                 'content' => "Najnoviji hotel u Loznici, otvoren 2024. Korporativni eventi, venčanja, sale za sastanke.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1325],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1710],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1710],
                 ],
                 'img_seeds' => ['premier1', 'premier2', 'premier3', 'premier4'],
                 'video' => null,
@@ -892,7 +892,7 @@ class VenueSeeder extends Seeder
                 'content' => "Moderan lounge na Voždovcu, klasičan dizajn sa zlatnim detaljima. Sve vrste eventa — od privatnih do korporativnih.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1025],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1325],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1325],
                 ],
                 'img_seeds' => ['tiamo1', 'tiamo2', 'tiamo3', 'tiamo4'],
                 'video' => null,
@@ -906,7 +906,7 @@ class VenueSeeder extends Seeder
                 'content' => "Sala sa modernim atrijumom, prirodno osvetljenje. Specijalitet: maturske proslave i prolećna venčanja.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1025],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1325],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1325],
                     ['label' => 'Matura',     'price_type' => 'per_guest', 'price' => 17, 'guest_min' => 80],
                 ],
                 'img_seeds' => ['atrijum1', 'atrijum2', 'atrijum3', 'atrijum4'],
@@ -921,7 +921,7 @@ class VenueSeeder extends Seeder
                 'content' => "Tradicionalni restoran u Vranju, ambijent stare gradske kuće. Domaća jela i živa muzika.",
                 'pricing' => [
                     ['label' => 'Osnovna', 'price_type' => 'flat', 'price' => 600],
-                    ['label' => 'Subota',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 810],
+                    ['label' => 'Saturday',  'days_of_week' => [6], 'price_type' => 'flat', 'price' => 810],
                 ],
                 'img_seeds' => ['vrana1', 'vrana2', 'vrana3', 'vrana4'],
                 'video' => null,
@@ -935,7 +935,7 @@ class VenueSeeder extends Seeder
                 'content' => "Na obali jezera Ada Ciganlija. Velike letnje terase, mogućnost vožnje brodom za mladence.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1240],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1625],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1625],
                     ['label' => 'Leto',       'date_from' => '2026-06-01', 'date_to' => '2026-09-01', 'price_type' => 'flat', 'price' => 1495],
                 ],
                 'img_seeds' => ['marina1', 'marina2', 'marina3', 'marina4', 'marina5'],
@@ -951,7 +951,7 @@ class VenueSeeder extends Seeder
                 'content' => "Botanička bašta unutar sale — venčanja u zelenoj oazi usred grada. Cvetne dekoracije po porudžbini.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1240],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1665],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1665],
                 ],
                 'img_seeds' => ['hortik1', 'hortik2', 'hortik3', 'hortik4', 'hortik5'],
                 'video' => null,
@@ -965,7 +965,7 @@ class VenueSeeder extends Seeder
                 'content' => "Najveći hotel u Vrnjačkoj Banji, sale do 350 gostiju. Wellness paketi za venčane parove uključeni.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1880],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2480],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2480],
                 ],
                 'img_seeds' => ['splendid1', 'splendid2', 'splendid3', 'splendid4'],
                 'video' => $video,
@@ -980,13 +980,13 @@ class VenueSeeder extends Seeder
                 'content' => "Premium lounge na Dedinju, prepoznatljiv po stilu i diskreciji. Visoka klijentela, posebne mere obezbeđenja.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 1495],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2010],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2010],
                 ],
                 'img_seeds' => ['coca1', 'coca2', 'coca3', 'coca4', 'coca5'],
                 'video' => $video,
             ],
 
-            // ── BENDOVI (10) ─────────────────────────────────────────────
+            // ── BANDS (10) ───────────────────────────────────────────────
             [
                 'type' => 'band', 'title' => 'Trio Zlatibor', 'location' => 'Beograd',
                 'event_types' => ['wedding', 'anniversary', 'baptism'],
@@ -1020,7 +1020,7 @@ class VenueSeeder extends Seeder
                 'content' => "12-člani jazz/swing big band za luksuzne događaje. Repertoar pokriva američki swing, jazz standards i modernije aranžmane.",
                 'pricing' => [
                     ['label' => 'Standardno',  'price_type' => 'flat', 'price' => 1800],
-                    ['label' => 'Subota',      'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2200],
+                    ['label' => 'Saturday',      'days_of_week' => [6], 'price_type' => 'flat', 'price' => 2200],
                 ],
                 'img_seeds' => ['bigband1','bigband2','bigband3','bigband4','bigband5'],
                 'video' => $video,
@@ -1033,7 +1033,7 @@ class VenueSeeder extends Seeder
                 'content' => "Tradicionalni vojvođanski bend sa harmonikom, gitarom i vokalom. Specijalisti za svadbe i krštenja u Vojvodini.",
                 'pricing' => [
                     ['label' => 'Cela noć',  'price_type' => 'flat', 'price' => 600],
-                    ['label' => 'Subota',    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 750],
+                    ['label' => 'Saturday',    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 750],
                 ],
                 'img_seeds' => ['sljiva1','sljiva2','sljiva3'],
                 'video' => null,
@@ -1081,7 +1081,7 @@ class VenueSeeder extends Seeder
                 'content' => "Klasični srpski svadbeni bend (harmonika, klavijature, vokal, gitara). Specijalitet: tradicionalne svadbe sa narodnim kolom.",
                 'pricing' => [
                     ['label' => 'Cela noć',  'price_type' => 'flat', 'price' => 550],
-                    ['label' => 'Subota',    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 700],
+                    ['label' => 'Saturday',    'days_of_week' => [6], 'price_type' => 'flat', 'price' => 700],
                 ],
                 'img_seeds' => ['veselje1','veselje2','veselje3'],
                 'video' => null,
@@ -1105,7 +1105,7 @@ class VenueSeeder extends Seeder
                 'content' => "5-člani bend sa latinoameričkim ritmovima — salsa, bachata, samba. Energična zabava za otvoreni podijum.",
                 'pricing' => [
                     ['label' => 'Standardno', 'price_type' => 'flat', 'price' => 950],
-                    ['label' => 'Subota',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1200],
+                    ['label' => 'Saturday',     'days_of_week' => [6], 'price_type' => 'flat', 'price' => 1200],
                 ],
                 'img_seeds' => ['latino1','latino2','latino3','latino4'],
                 'video' => $video,

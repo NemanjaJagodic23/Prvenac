@@ -4,14 +4,14 @@ import api from '../api/axios'
 import { useAuth } from '../context/AuthContext'
 import Logo from '../components/Logo'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { t, locale } from '../i18n'
+import { t, tc, locale } from '../i18n'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
 const PLAN_LABELS = {
-  get monthly() { return t('1 mesec') },
-  get quarterly() { return t('3 meseca') },
-  get semi_annual() { return t('6 meseci') },
-  get annual() { return t('1 godina') },
+  get monthly() { return t('1 month') },
+  get quarterly() { return t('3 months') },
+  get semi_annual() { return t('6 months') },
+  get annual() { return t('1 year') },
 }
 
 function StatCard({ label, value, sub }) {
@@ -24,13 +24,13 @@ function StatCard({ label, value, sub }) {
   )
 }
 
-// Status oglasa: moderacija ima prednost, a za odobren oglas odlučuje paid_until
+// Ad status: moderation takes precedence, and for an approved ad paid_until decides
 function adStatus(ad) {
-  if (ad.status === 'rejected') return { label: t('Odbijen'),    cls: 'bg-red-50 text-red-700' }
-  if (ad.status === 'pending')  return { label: t('Na čekanju'), cls: 'bg-yellow-50 text-yellow-800' }
-  if (ad.is_active)             return { label: t('Aktivan'),    cls: 'bg-emerald-50 text-emerald-700' }
-  if (!ad.paid_until)           return { label: t('Nije aktiviran'), cls: 'bg-gray-100 text-gray-500' }
-  return { label: t('Istekao'), cls: 'bg-orange-50 text-orange-600' }
+  if (ad.status === 'rejected') return { label: t('Rejected'),    cls: 'bg-red-50 text-red-700' }
+  if (ad.status === 'pending')  return { label: t('Pending'), cls: 'bg-yellow-50 text-yellow-800' }
+  if (ad.is_active)             return { label: t('Active'),    cls: 'bg-emerald-50 text-emerald-700' }
+  if (!ad.paid_until)           return { label: t('Not activated'), cls: 'bg-gray-100 text-gray-500' }
+  return { label: t('Expired'), cls: 'bg-orange-50 text-orange-600' }
 }
 
 export default function AdminUserDetail() {
@@ -48,13 +48,13 @@ export default function AdminUserDetail() {
     }
     api.get(`/api/admin/users/${id}`)
       .then(res => setData(res.data.user))
-      .catch(err => setError(err.response?.data?.message || t('Greška')))
+      .catch(err => setError(err.response?.data?.message || t('Error')))
       .finally(() => setLoading(false))
   }, [id, currentUser, navigate])
 
   const [blockBusy, setBlockBusy] = useState(false)
   const [blockError, setBlockError] = useState(null)
-  const [confirmBlock, setConfirmBlock] = useState(false) // modal za potvrdu (umesto window.confirm)
+  const [confirmBlock, setConfirmBlock] = useState(false) // confirmation modal (instead of window.confirm)
 
   const handleToggleBlock = async () => {
     const blocking = !data.blocked_at
@@ -64,7 +64,7 @@ export default function AdminUserDetail() {
       const res = await api.post(`/api/admin/users/${data.id}/${blocking ? 'block' : 'unblock'}`)
       setData(d => ({ ...d, blocked_at: res.data.blocked_at }))
     } catch (err) {
-      setBlockError(err.response?.data?.message || t('Greška pri izmeni statusa korisnika.'))
+      setBlockError(err.response?.data?.message || t("Failed to change the user's status."))
     } finally {
       setBlockBusy(false)
       setConfirmBlock(false)
@@ -85,7 +85,7 @@ export default function AdminUserDetail() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link to="/admin" className="hover:opacity-80">
-              {/* Na telefonu samo znak, bez teksta — da zaglavlje ne bude šire od ekrana */}
+              {/* On a phone only the icon, no text — so the header is not wider than the screen */}
               <Logo size="md" tone="light" textClassName="hidden sm:inline-flex" />
             </Link>
             <span className="px-2 py-0.5 bg-amber-500 text-xs font-bold rounded">ADMIN</span>
@@ -96,14 +96,14 @@ export default function AdminUserDetail() {
               {t('← Admin panel')}
             </button>
             <button onClick={handleLogout} className="px-3 py-1.5 text-xs font-semibold border border-gray-600 rounded-lg hover:bg-gray-800">
-              {t('Odjavi se')}
+              {t('Log out')}
             </button>
           </div>
         </div>
       </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {loading && <p className="text-center py-20 text-gray-300 text-sm">{t('Učitavanje...')}</p>}
+        {loading && <p className="text-center py-20 text-gray-300 text-sm">{t('Loading...')}</p>}
         {error && <p className="text-center py-20 text-red-500 text-sm">{error}</p>}
 
         {data && (
@@ -121,16 +121,16 @@ export default function AdminUserDetail() {
                       <span className="text-[10px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-bold tracking-wide">ADMIN</span>
                     )}
                     {data.blocked_at && (
-                      <span className="text-[10px] px-1.5 py-0.5 bg-red-600 text-white rounded font-bold tracking-wide">{t('BLOKIRAN')}</span>
+                      <span className="text-[10px] px-1.5 py-0.5 bg-red-600 text-white rounded font-bold tracking-wide">{t('BLOCKED')}</span>
                     )}
                   </div>
                   <p className="text-sm text-gray-500 break-all">{data.email}</p>
                   <p className="text-xs text-gray-400 mt-1">
-                    {t('Registrovan:')} {new Date(data.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}
+                    {t('Registered:')} {new Date(data.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}
                   </p>
                   {data.blocked_at && (
                     <p className="text-xs text-red-500 mt-1">
-                      {t('Blokiran:')} {new Date(data.blocked_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}
+                      {t('Blocked:')} {new Date(data.blocked_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}
                     </p>
                   )}
                 </div>
@@ -144,7 +144,7 @@ export default function AdminUserDetail() {
                         : 'border border-red-200 text-red-600 hover:bg-red-50'
                     }`}
                   >
-                    {blockBusy ? t('Čuvanje...') : data.blocked_at ? t('Odblokiraj') : t('Blokiraj')}
+                    {blockBusy ? t('Saving...') : data.blocked_at ? t('Unblock') : t('Block')}
                   </button>
                 )}
               </div>
@@ -155,21 +155,21 @@ export default function AdminUserDetail() {
 
             {/* Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-              <StatCard label={t('Oglasa')} value={data.ads.length} sub={t('{length} aktivnih', { length: data.ads.filter(a => a.is_active).length })} />
-              <StatCard label={t('Plaćanja')} value={data.payments_count} sub="ukupno" />
-              <StatCard label={t('Potrošeno')} value={`${Math.round(data.total_spent).toLocaleString(locale())} RSD`} sub={t('na sajt')} />
+              <StatCard label={tc('count', 'Listings')} value={data.ads.length} sub={t('{length} active', { length: data.ads.filter(a => a.is_active).length })} />
+              <StatCard label={t('Payments')} value={data.payments_count} sub={t('total')} />
+              <StatCard label={t('Spent')} value={`${Math.round(data.total_spent).toLocaleString(locale())} RSD`} sub={t('on the site')} />
             </div>
 
-            {/* Oglasi */}
+            {/* Ads */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-6">
               <div className="px-6 py-4 border-b border-gray-100">
-                <h2 className="text-base font-bold text-gray-900">{t('Oglasi korisnika (')}{data.ads.length})</h2>
+                <h2 className="text-base font-bold text-gray-900">{t("User's listings (")}{data.ads.length})</h2>
               </div>
               {data.ads.length === 0 ? (
-                <p className="px-6 py-8 text-center text-sm text-gray-400">{t('Korisnik nema oglase.')}</p>
+                <p className="px-6 py-8 text-center text-sm text-gray-400">{t('The user has no listings.')}</p>
               ) : (
                 <>
-                {/* Telefon — kartice umesto tabele */}
+                {/* Phone — cards instead of a table */}
                 <ul className="sm:hidden divide-y divide-gray-50">
                   {data.ads.map(ad => {
                     const s = adStatus(ad)
@@ -177,7 +177,7 @@ export default function AdminUserDetail() {
                       <li key={ad.id}>
                         <button
                           type="button"
-                          onClick={() => navigate(`/oglas/${ad.id}`)}
+                          onClick={() => navigate(`/listing/${ad.id}`)}
                           className="w-full text-left px-4 py-3 hover:bg-gray-50"
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -189,10 +189,10 @@ export default function AdminUserDetail() {
                           </div>
                           <p className="text-xs text-gray-500 mt-1">
                             {ad.location || '—'}
-                            {ad.paid_until && <> {t('· plaćen do')} {new Date(ad.paid_until).toLocaleDateString(locale())}</>}
+                            {ad.paid_until && <> {t('· paid until')} {new Date(ad.paid_until).toLocaleDateString(locale())}</>}
                           </p>
                           <p className="text-xs text-gray-500 mt-0.5">
-                            {t('Plaćanja:')} {ad.payments_count} {t('· Prihod:')}{' '}
+                            {t('Payments:')} {ad.payments_count} {t('· Revenue:')}{' '}
                             <span className="font-semibold text-blue-600">{Math.round(ad.revenue).toLocaleString(locale())} RSD</span>
                           </p>
                         </button>
@@ -204,19 +204,19 @@ export default function AdminUserDetail() {
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 border-b border-gray-100">
                     <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                      <th className="px-6 py-3">{t('Oglas')}</th>
-                      <th className="px-6 py-3">{t('Grad')}</th>
+                      <th className="px-6 py-3">{t('Listing')}</th>
+                      <th className="px-6 py-3">{t('City')}</th>
                       <th className="px-6 py-3">{t('Status')}</th>
-                      <th className="px-6 py-3">{t('Aktivan do')}</th>
-                      <th className="px-6 py-3 text-right">{t('Plaćanja')}</th>
-                      <th className="px-6 py-3 text-right">{t('Prihod (RSD)')}</th>
+                      <th className="px-6 py-3">{t('Active until')}</th>
+                      <th className="px-6 py-3 text-right">{t('Payments')}</th>
+                      <th className="px-6 py-3 text-right">{t('Revenue (RSD)')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.ads.map(ad => (
                       <tr
                         key={ad.id}
-                        onClick={() => navigate(`/oglas/${ad.id}`)}
+                        onClick={() => navigate(`/listing/${ad.id}`)}
                         className="border-b border-gray-50 last:border-0 hover:bg-gray-50 cursor-pointer transition-colors"
                       >
                         <td className="px-6 py-3 text-gray-800 font-medium">
@@ -250,16 +250,16 @@ export default function AdminUserDetail() {
               )}
             </div>
 
-            {/* Plaćanja */}
+            {/* Payments */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-100">
-                <h2 className="text-base font-bold text-gray-900">{t('Istorija plaćanja (')}{data.payments.length})</h2>
+                <h2 className="text-base font-bold text-gray-900">{t('Payment history (')}{data.payments.length})</h2>
               </div>
               {data.payments.length === 0 ? (
-                <p className="px-6 py-8 text-center text-sm text-gray-400">{t('Nema plaćanja.')}</p>
+                <p className="px-6 py-8 text-center text-sm text-gray-400">{t('No payments.')}</p>
               ) : (
                 <>
-                {/* Telefon — kartice umesto tabele */}
+                {/* Phone — cards instead of a table */}
                 <ul className="sm:hidden divide-y divide-gray-50">
                   {data.payments.map(p => (
                     <li key={p.id} className="px-4 py-3">
@@ -284,10 +284,10 @@ export default function AdminUserDetail() {
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 border-b border-gray-100">
                     <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                      <th className="px-6 py-3">{t('Datum')}</th>
-                      <th className="px-6 py-3">{t('Oglas')}</th>
-                      <th className="px-6 py-3">{t('Paket')}</th>
-                      <th className="px-6 py-3 text-right">{t('Iznos')}</th>
+                      <th className="px-6 py-3">{t('Date')}</th>
+                      <th className="px-6 py-3">{t('Listing')}</th>
+                      <th className="px-6 py-3">{t('Plan')}</th>
+                      <th className="px-6 py-3 text-right">{t('Amount')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -322,11 +322,11 @@ export default function AdminUserDetail() {
       {data && (
         <ConfirmDialog
           open={confirmBlock}
-          title={data.blocked_at ? t('Odblokirati korisnika {name}?', { name: data.name }) : t('Blokirati korisnika {name}?', { name: data.name })}
+          title={data.blocked_at ? t('Unblock user {name}?', { name: data.name }) : t('Block user {name}?', { name: data.name })}
           message={data.blocked_at
-            ? t('Ponovo će moći da se prijavi, a njegovi odobreni i plaćeni oglasi biće javno vidljivi.')
-            : t('Neće moći da se prijavi, biće odmah odjavljen, a njegovi oglasi neće biti javno vidljivi.')}
-          confirmLabel={data.blocked_at ? t('Odblokiraj') : t('Blokiraj')}
+            ? t('They will be able to log in again, and their approved and paid listings will be publicly visible.')
+            : t('They will not be able to log in, they will be logged out immediately, and their listings will not be publicly visible.')}
+          confirmLabel={data.blocked_at ? t('Unblock') : t('Block')}
           danger={!data.blocked_at}
           busy={blockBusy}
           onConfirm={handleToggleBlock}

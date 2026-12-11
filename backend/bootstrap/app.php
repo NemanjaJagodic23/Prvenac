@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Jezik odgovora (sr/en) po zaglavlju Accept-Language — pre svih ostalih, da i greške budu prevedene
+        // Response language (sr/en) from the Accept-Language header — before everything else, so errors are translated too
         $middleware->api(prepend: [
             \App\Http\Middleware\SetLocale::class,
         ]);
@@ -22,25 +22,25 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        // API uvek vraća JSON greške (npr. 422 za validaciju), i kad klijent
-        // ne pošalje "Accept: application/json" — inače Laravel radi redirect.
+        // The API always returns JSON errors (e.g. 422 for validation), even when the client
+        // does not send "Accept: application/json" — otherwise Laravel redirects.
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
 
         $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, $request) {
             if ($request->is('api/*')) {
-                return response()->json(['message' => __('Niste prijavljeni.')], 401);
+                return response()->json(['message' => __('You are not logged in.')], 401);
             }
         });
 
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, $request) {
             if ($request->is('api/*')) {
-                return response()->json(['message' => __('Resurs nije pronađen.')], 404);
+                return response()->json(['message' => __('Resource not found.')], 404);
             }
         });
 
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e, $request) {
             if ($request->is('api/*')) {
-                return response()->json(['message' => __('Nemate dozvolu za ovu akciju.')], 403);
+                return response()->json(['message' => __('You do not have permission for this action.')], 403);
             }
         });
     })->create();

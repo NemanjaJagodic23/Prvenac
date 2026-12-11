@@ -30,13 +30,13 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
         ];
     }
 
-    // Jezik mejlova koje korisnik ne pokreće sam (npr. odobrenje oglasa); null → podrazumevani (sr)
+    // Language of emails the user does not trigger themselves (e.g. ad approval); null → default (sr)
     public function preferredLocale(): ?string
     {
         return $this->locale;
     }
 
-    // Potvrda emaila i reset lozinke stižu na jeziku na kom je korisnik upravo zatražio radnju
+    // Email verification and password reset are sent in the language the user just made the request in
     public function sendEmailVerificationNotification(): void
     {
         $this->notify((new VerifyEmail)->locale(app()->getLocale()));

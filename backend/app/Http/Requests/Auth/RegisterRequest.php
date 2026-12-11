@@ -25,15 +25,15 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required'      => __('Ime i prezime je obavezno.'),
-            'name.max'           => __('Ime i prezime ne sme biti duže od 255 karaktera.'),
-            'email.required'     => __('Email adresa je obavezna.'),
-            'email.email'        => __('Unesite ispravnu email adresu.'),
-            'email.unique'       => __('Korisnik sa ovom email adresom već postoji.'),
-            'password.required'  => __('Lozinka je obavezna.'),
-            'password.confirmed' => __('Potvrda lozinke se ne poklapa.'),
-            'password.min'       => __('Lozinka mora imati najmanje 8 karaktera.'),
-            'terms.accepted'     => __('Morate prihvatiti Uslove korišćenja i Politiku privatnosti.'),
+            'name.required'      => __('Full name is required.'),
+            'name.max'           => __('Full name may not be longer than 255 characters.'),
+            'email.required'     => __('Email address is required.'),
+            'email.email'        => __('Enter a valid email address.'),
+            'email.unique'       => __('A user with this email address already exists.'),
+            'password.required'  => __('Password is required.'),
+            'password.confirmed' => __('The password confirmation does not match.'),
+            'password.min'       => __('The password must be at least 8 characters.'),
+            'terms.accepted'     => __('You must accept the Terms of Service and the Privacy Policy.'),
         ];
     }
 }

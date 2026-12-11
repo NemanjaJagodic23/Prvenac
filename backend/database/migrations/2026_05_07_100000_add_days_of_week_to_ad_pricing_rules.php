@@ -13,7 +13,7 @@ return new class extends Migration
             $table->json('days_of_week')->nullable()->after('day_of_week');
         });
 
-        // Migracija: kopiraj day_of_week (jedan broj) u days_of_week ([broj])
+        // Migration: copy day_of_week (a single number) into days_of_week ([number])
         DB::table('ad_pricing_rules')
             ->whereNotNull('day_of_week')
             ->orderBy('id')

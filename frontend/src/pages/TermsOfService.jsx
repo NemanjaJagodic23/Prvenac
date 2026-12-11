@@ -23,131 +23,131 @@ export default function TermsOfService() {
           </Link>
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
-            <Link to="/" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">{t('← Nazad')}</Link>
+            <Link to="/" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">{t('← Back')}</Link>
           </div>
         </div>
       </header>
 
       <div className="max-w-3xl mx-auto px-6 py-10">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('Uslovi korišćenja')}</h1>
-        <p className="text-xs text-gray-400 mb-8">{t('Verzija 1.0 — poslednje ažurirano 12.05.2026.')}</p>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('Terms of Service')}</h1>
+        <p className="text-xs text-gray-400 mb-8">{t('Version 1.0 — last updated 12 May 2026.')}</p>
 
-        <Section title={t('1. Opšte odredbe')}>
+        <Section title={t('1. General provisions')}>
           <p>
-            {t('Ovi Uslovi korišćenja (u daljem tekstu:')} <strong>{t('Uslovi')}</strong>{t(') regulišu pravni odnos između pružaoca usluge i korisnika sajta')} <strong>nadjisalu.rs</strong> {t('(u daljem tekstu:')} <strong>{t('Sajt')}</strong>).
+            {t('These Terms of Service (hereinafter:')} <strong>{t('Terms')}</strong>{t(') govern the legal relationship between the service provider and the users of the website')} <strong>nadjisalu.rs</strong> {t('(hereinafter:')} <strong>{t('Website')}</strong>).
           </p>
           <p>
-            {t('Korišćenjem Sajta — pregledanjem, registracijom, postavljanjem oglasa ili na bilo koji drugi način — korisnik potvrđuje da je upoznat sa Uslovima i da ih u celosti prihvata.')}
+            {t('By using the Website — by browsing, signing up, posting listings or in any other way — the user confirms that they have read the Terms and accept them in full.')}
           </p>
         </Section>
 
-        <Section title={t('2. Predmet usluge')}>
+        <Section title={t('2. Subject of the service')}>
           <p>
-            {t('Sajt nadjisalu.rs predstavlja')} <strong>{t('oglasnu platformu')}</strong> {t('koja omogućava vlasnicima sala i poslovnih prostora da objavljuju oglase za izdavanje u svrhu organizacije proslava (venčanja, rođendana, korporativnih i privatnih događaja), kao i posetiocima da pretražuju te oglase i stupe u kontakt sa vlasnicima.')}
+            {t('The website nadjisalu.rs is an')} <strong>{t('online listings platform')}</strong> {t('that allows owners of venues and business premises to publish rental listings for organising celebrations (weddings, birthdays, corporate and private events), and allows visitors to search these listings and contact the owners.')}
           </p>
           <p>
-            {t('Sajt funkcioniše isključivo kao')} <strong>{t('posrednik / oglasni servis')}</strong>{t('. Sajt nije strana u ugovoru između vlasnika sale i korisnika koji rezerviše. Ne snosi odgovornost za stvarno stanje sale, kvalitet usluge, tačnost cena, niti za ispunjenje obaveza vlasnika.')}
+            {t('The Website operates solely as an')} <strong>{t('intermediary / listings service')}</strong>{t(". The Website is not a party to the contract between the venue owner and the user making the booking. It is not responsible for the actual condition of the venue, the quality of the service, the accuracy of prices, or the fulfilment of the owner's obligations.")}
           </p>
         </Section>
 
-        <Section title={t('3. Registracija i korisnički nalog')}>
+        <Section title={t('3. Registration and user account')}>
           <p>
-            {t('Pregledanje oglasa moguće je bez registracije. Postavljanje oglasa zahteva registraciju i potvrdu email adrese.')}
+            {t('Listings can be browsed without registering. Posting a listing requires registration and email address verification.')}
           </p>
-          <p>{t('Pri registraciji korisnik garantuje da:')}</p>
+          <p>{t('When registering, the user guarantees that they:')}</p>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li>{t('su uneti podaci tačni, potpuni i ažurni;')}</li>
-            <li>{t('je punoletna fizička osoba ili ovlašćeni zastupnik pravnog lica;')}</li>
-            <li>{t('neće dozvoliti trećim licima korišćenje svog naloga;')}</li>
-            <li>{t('obezbeđuje tajnost lozinke i odgovara za sve aktivnosti pod svojim nalogom.')}</li>
+            <li>{t('have entered accurate, complete and up-to-date information;')}</li>
+            <li>{t('are an adult natural person or an authorised representative of a legal entity;')}</li>
+            <li>{t('will not allow third parties to use their account;')}</li>
+            <li>{t('will keep their password secret and are responsible for all activity under their account.')}</li>
           </ul>
         </Section>
 
-        <Section title={t('4. Obaveze korisnika koji objavljuje oglas')}>
-          <p>{t('Vlasnik oglasa se obavezuje da:')}</p>
+        <Section title={t('4. Obligations of users who publish listings')}>
+          <p>{t('The listing owner undertakes to:')}</p>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li>{t('objavljuje istinite i tačne podatke o sali i ceni;')}</li>
-            <li>{t('postavlja samo fotografije i video snimke za koje ima autorska prava ili ovlašćenje;')}</li>
-            <li>{t('poštuje propise o zaštiti od požara, sanitarne i druge propise koji se odnose na ugostiteljske objekte;')}</li>
-            <li>{t('blagovremeno ažurira kalendar zauzetosti i cene;')}</li>
-            <li>{t('ne objavljuje sadržaj koji vređa, diskriminiše ili je u suprotnosti sa zakonom.')}</li>
+            <li>{t('publish true and accurate information about the venue and the price;')}</li>
+            <li>{t('upload only photos and videos they hold the copyright to or are authorised to use;')}</li>
+            <li>{t('comply with fire safety, sanitary and other regulations that apply to hospitality venues;')}</li>
+            <li>{t('keep the availability calendar and prices up to date;')}</li>
+            <li>{t('not publish content that is offensive, discriminatory or unlawful.')}</li>
           </ul>
           <p>
-            {t('Pružalac usluge zadržava pravo da bez prethodne najave ukloni oglas koji krši Uslove ili propise, kao i da privremeno ili trajno suspenduje nalog korisnika.')}
+            {t("The service provider reserves the right to remove, without prior notice, any listing that breaches the Terms or the law, and to suspend a user's account temporarily or permanently.")}
           </p>
         </Section>
 
-        <Section title={t('5. Obaveze korisnika koji pretražuje')}>
+        <Section title={t('5. Obligations of users who search')}>
           <p>
-            {t('Korisnici koji pretražuju oglase obavezuju se da Sajt koriste u skladu sa namenom, neće zloupotrebljavati kontakt podatke vlasnika za neželjenu komunikaciju (spam), i neće preuzimati sadržaj Sajta u komercijalne svrhe bez pisane saglasnosti.')}
+            {t("Users who search listings undertake to use the Website for its intended purpose, not to misuse owners' contact details for unsolicited communication (spam), and not to copy the Website's content for commercial purposes without written consent.")}
           </p>
         </Section>
 
-        <Section title={t('6. Cene i plaćanje')}>
+        <Section title={t('6. Prices and payment')}>
           <p>
-            {t('Postavljanje i pregled oglasa su besplatni za osnovnu vidljivost u određenom periodu prema važećem cenovniku (mesečno, kvartalno, polugodišnje, godišnje).')}
+            {t('Posting and viewing listings are free for basic visibility for a given period according to the current price list (monthly, quarterly, semi-annual, annual).')}
           </p>
           <p>
-            <strong>{t('Sponzorisani oglasi')}</strong> {t('— opciono unapređenje uz dvostruku cenu osnovnog paketa, koje obezbeđuje prikaz oglasa na vrhu rezultata pretrage i vizuelno isticanje.')}
+            <strong>{t('Sponsored listings')}</strong> {t('— an optional upgrade at twice the price of the basic plan, which shows the listing at the top of search results and highlights it visually.')}
           </p>
           <p>
-            {t('Sve cene izražene su u evrima (EUR). Plaćanje se vrši elektronski putem provajdera platnog prometa. Sajt ne čuva podatke o platnim karticama.')}
+            {t('All prices are in euros (EUR). Payment is made electronically through a payment provider. The Website does not store payment card details.')}
           </p>
           <p>
-            {t('U skladu sa Zakonom o zaštiti potrošača, vlasnik oglasa ima pravo na odustanak u roku od 14 dana od dana zaključenja ugovora, osim ako je usluga već započela sa korišćenjem na izričit zahtev korisnika.')}
+            {t("In accordance with the Consumer Protection Law, the listing owner may withdraw within 14 days of concluding the contract, unless the service has already started at the user's express request.")}
           </p>
         </Section>
 
-        <Section title={t('7. Odgovornost')}>
+        <Section title={t('7. Liability')}>
           <p>
-            {t('Sajt nadjisalu.rs nije strana u ugovornom odnosu između vlasnika sale i korisnika koji vrši rezervaciju.')}
-            <strong> {t('Sajt ne odgovara')}</strong> {t('za:')}
+            {t('The website nadjisalu.rs is not a party to the contractual relationship between the venue owner and the user making the booking.')}
+            <strong> {t('The Website is not liable')}</strong> {t('for:')}
           </p>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li>{t('tačnost, potpunost i aktuelnost podataka koje su uneli korisnici;')}</li>
-            <li>{t('realno stanje, kvalitet i karakteristike sale;')}</li>
-            <li>{t('ispunjavanje preuzetih obaveza vlasnika sale;')}</li>
-            <li>{t('štetu nastalu zbog otkaza rezervacije od strane vlasnika;')}</li>
-            <li>{t('privremenu nedostupnost Sajta zbog tehničkih razloga, održavanja ili više sile.')}</li>
+            <li>{t('the accuracy, completeness and timeliness of information entered by users;')}</li>
+            <li>{t('the actual condition, quality and features of the venue;')}</li>
+            <li>{t("the fulfilment of the venue owner's obligations;")}</li>
+            <li>{t('damage caused by the owner cancelling a booking;')}</li>
+            <li>{t('temporary unavailability of the Website due to technical reasons, maintenance or force majeure.')}</li>
           </ul>
         </Section>
 
-        <Section title={t('8. Intelektualna svojina')}>
+        <Section title={t('8. Intellectual property')}>
           <p>
-            {t('Sav sadržaj Sajta (dizajn, logo, programski kod, struktura baze podataka) predmet je autorskog prava i ne sme se kopirati, preuzimati niti redistribuirati bez pisane saglasnosti.')}
+            {t('All content of the Website (design, logo, source code, database structure) is protected by copyright and may not be copied, downloaded or redistributed without written consent.')}
           </p>
           <p>
-            {t('Korisnici zadržavaju autorska prava na sadržaj koji postavljaju (slike, video, tekst), ali pružaocu usluge daju neisključivu, besplatnu licencu za prikaz tog sadržaja u okviru Sajta.')}
-          </p>
-        </Section>
-
-        <Section title={t('9. Izmene Uslova')}>
-          <p>
-            {t('Pružalac zadržava pravo izmene Uslova u svakom trenutku. Izmene stupaju na snagu danom objave na Sajtu. Nastavkom korišćenja nakon izmena smatra se da korisnik prihvata izmenjene Uslove.')}
+            {t('Users keep the copyright to the content they upload (photos, video, text), but grant the service provider a non-exclusive, free licence to display that content on the Website.')}
           </p>
         </Section>
 
-        <Section title={t('10. Rešavanje sporova')}>
+        <Section title={t('9. Changes to the Terms')}>
           <p>
-            {t('Na ove Uslove primenjuje se pravo Republike Srbije. Sve sporove proistekle iz korišćenja Sajta rešavaće stvarno nadležan sud u Beogradu, ako mirno rešavanje ne uspe.')}
-          </p>
-          <p>
-            {t('Potrošači imaju pravo da podnesu prigovor Ministarstvu trgovine, turizma i telekomunikacija (Sektor za zaštitu potrošača).')}
+            {t('The provider reserves the right to change the Terms at any time. Changes take effect on the day they are published on the Website. By continuing to use the Website after the changes, the user is deemed to accept the amended Terms.')}
           </p>
         </Section>
 
-        <Section title={t('11. Kontakt')}>
+        <Section title={t('10. Dispute resolution')}>
           <p>
-            {t('Za sva pitanja u vezi sa Uslovima korišćenja, možete nas kontaktirati na:')}
+            {t('These Terms are governed by the law of the Republic of Serbia. Any disputes arising from the use of the Website will be resolved by the competent court in Belgrade if they cannot be settled amicably.')}
           </p>
           <p>
-            {t('E-mail:')} <strong>{COMPANY.email}</strong><br />
+            {t('Consumers have the right to file a complaint with the Ministry of Trade, Tourism and Telecommunications (Consumer Protection Sector).')}
+          </p>
+        </Section>
+
+        <Section title={t('11. Contact')}>
+          <p>
+            {t('For any questions about the Terms of Service, you can contact us at:')}
+          </p>
+          <p>
+            {t('Email:')} <strong>{COMPANY.email}</strong><br />
             <CompanyDetails />
           </p>
         </Section>
 
         <div className="mt-12 p-4 bg-amber-50 border border-amber-100 rounded-xl text-xs text-amber-900">
-          <strong>{t('Napomena:')}</strong> {t('ovaj dokument predstavlja standardni template usaglašen sa zakonima Republike Srbije. Pre puštanja u rad preporučuje se pravna provera od strane stručnog lica, posebno radi prilagođavanja stvarnoj poslovnoj praksi.')}
+          <strong>{t('Note:')}</strong> {t('this document is a standard template aligned with the laws of the Republic of Serbia. A legal review by a qualified professional is recommended before going live, especially to adapt it to actual business practice.')}
         </div>
       </div>
 

@@ -23,183 +23,183 @@ export default function PrivacyPolicy() {
           </Link>
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
-            <Link to="/" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">{t('← Nazad')}</Link>
+            <Link to="/" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">{t('← Back')}</Link>
           </div>
         </div>
       </header>
 
       <div className="max-w-3xl mx-auto px-6 py-10">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('Politika privatnosti')}</h1>
-        <p className="text-xs text-gray-400 mb-8">{t('Verzija 1.0 — poslednje ažurirano 12.05.2026.')}</p>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('Privacy Policy')}</h1>
+        <p className="text-xs text-gray-400 mb-8">{t('Version 1.0 — last updated 12 May 2026.')}</p>
 
-        <Section title={t('1. Uvod')}>
+        <Section title={t('1. Introduction')}>
           <p>
-            {t('Ova Politika privatnosti opisuje koje podatke o ličnosti prikupljamo, u koje svrhe ih obrađujemo, koja su Vaša prava i kako možete ostvariti kontrolu nad svojim podacima.')}
+            {t('This Privacy Policy describes what personal data we collect, for what purposes we process it, what your rights are and how you can control your data.')}
           </p>
           <p>
-            {t('Politika je usaglašena sa')} <strong>{t('Zakonom o zaštiti podataka o ličnosti')}</strong> {t('Republike Srbije ("Sl. glasnik RS", br. 87/2018) i u skladu je sa principima Opšte uredbe o zaštiti podataka EU (GDPR).')}
+            {t('This Policy complies with the')} <strong>{t('Law on Personal Data Protection')}</strong> {t('of the Republic of Serbia ("Official Gazette of RS", No. 87/2018) and is in line with the principles of the EU General Data Protection Regulation (GDPR).')}
           </p>
         </Section>
 
-        <Section title={t('2. Rukovalac podacima')}>
+        <Section title={t('2. Data controller')}>
           <p>
-            {t('Rukovalac podacima o ličnosti, u smislu Zakona, je pružalac usluge sajta')} <strong>nadjisalu.rs</strong>.
+            {t('The personal data controller, within the meaning of the Law, is the provider of the website')} <strong>nadjisalu.rs</strong>.
           </p>
           <p>
-            {t('Kontakt:')} <strong>{COMPANY.privacyEmail}</strong><br />
+            {t('Contact:')} <strong>{COMPANY.privacyEmail}</strong><br />
             <CompanyDetails />
           </p>
         </Section>
 
-        <Section title={t('3. Koje podatke prikupljamo')}>
-          <p>{t('U zavisnosti od tipa interakcije sa Sajtom, prikupljamo sledeće kategorije podataka:')}</p>
+        <Section title={t('3. What data we collect')}>
+          <p>{t('Depending on how you interact with the Website, we collect the following categories of data:')}</p>
 
-          <p className="font-semibold mt-3">{t('Pri registraciji:')}</p>
+          <p className="font-semibold mt-3">{t('When you sign up:')}</p>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li>{t('ime i prezime;')}</li>
-            <li>{t('email adresa (potrebna za verifikaciju i komunikaciju);')}</li>
-            <li>{t('lozinka (čuva se u kriptovanom obliku, nikada u izvornom).')}</li>
+            <li>{t('full name;')}</li>
+            <li>{t('email address (needed for verification and communication);')}</li>
+            <li>{t('password (stored in encrypted form, never in plain text).')}</li>
           </ul>
 
-          <p className="font-semibold mt-3">{t('Pri objavljivanju oglasa:')}</p>
+          <p className="font-semibold mt-3">{t('When you publish a listing:')}</p>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li>{t('podaci o sali (naziv, opis, kapacitet, adresa, koordinate);')}</li>
-            <li>{t('kontakt podaci za rezervaciju (ime, telefon, email — opciono);')}</li>
-            <li>{t('fotografije i video snimci koje korisnik dobrovoljno postavlja.')}</li>
+            <li>{t('venue details (name, description, capacity, address, coordinates);')}</li>
+            <li>{t('booking contact details (name, phone, email — optional);')}</li>
+            <li>{t('photos and videos the user uploads voluntarily.')}</li>
           </ul>
 
-          <p className="font-semibold mt-3">{t('Tehnički podaci (automatski):')}</p>
+          <p className="font-semibold mt-3">{t('Technical data (automatic):')}</p>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li>{t('IP adresa i podaci o pristupu (logovi);')}</li>
-            <li>{t('tip pretraživača i operativnog sistema;')}</li>
-            <li>{t('session cookies za autentifikaciju.')}</li>
+            <li>{t('IP address and access data (logs);')}</li>
+            <li>{t('browser and operating system type;')}</li>
+            <li>{t('session cookies for authentication.')}</li>
           </ul>
         </Section>
 
-        <Section title={t('4. Svrha i pravni osnov obrade')}>
-          <p>{t('Vaše podatke obrađujemo isključivo u sledeće svrhe:')}</p>
+        <Section title={t('4. Purpose and legal basis of processing')}>
+          <p>{t('We process your data only for the following purposes:')}</p>
           <ul className="list-disc list-inside ml-3 space-y-1">
             <li>
-              <strong>{t('Pružanje usluge')}</strong> {t('(registracija, objavljivanje oglasa, prikaz na pretrazi) — pravni osnov:')} <em>{t('izvršenje ugovora')}</em> {t('(čl. 12 st. 1 t. 2 ZZPL);')}
+              <strong>{t('Providing the service')}</strong> {t('(registration, publishing listings, display in search) — legal basis:')} <em>{t('performance of a contract')}</em> {t('(Art. 12(1)(2) ZZPL);')}
             </li>
             <li>
-              <strong>{t('Komunikacija')}</strong> {t('(verifikacioni email, obaveštenja o nalogu) — pravni osnov:')} <em>{t('izvršenje ugovora')}</em>;
+              <strong>{t('Communication')}</strong> {t('(verification email, account notifications) — legal basis:')} <em>{t('performance of a contract')}</em>;
             </li>
             <li>
-              <strong>{t('Bezbednost i sprečavanje zloupotreba')}</strong> {t('(logovi, IP adresa) — pravni osnov:')} <em>{t('legitimni interes')}</em> {t('rukovaoca (čl. 12 st. 1 t. 6 ZZPL);')}
+              <strong>{t('Security and abuse prevention')}</strong> {t('(logs, IP address) — legal basis:')} <em>{t('legitimate interest')}</em> {t('of the controller (Art. 12(1)(6) ZZPL);')}
             </li>
             <li>
-              <strong>{t('Ispunjenje zakonskih obaveza')}</strong> {t('(računovodstveni i poreski propisi) — pravni osnov:')} <em>{t('zakonska obaveza')}</em>.
+              <strong>{t('Compliance with legal obligations')}</strong> {t('(accounting and tax regulations) — legal basis:')} <em>{t('legal obligation')}</em>.
             </li>
           </ul>
           <p>
-            {t('Vaše podatke')} <strong>{t('ne koristimo')}</strong> {t('za marketing trećih lica, niti ih prodajemo.')}
+            {t('Your data is')} <strong>{t('not used')}</strong> {t('for third-party marketing, and we do not sell it.')}
           </p>
         </Section>
 
-        <Section title={t('5. Period čuvanja podataka')}>
+        <Section title={t('5. Data retention period')}>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li>{t('Podaci o nalogu — dok je nalog aktivan + 12 meseci nakon brisanja (radi sprečavanja zloupotreba);')}</li>
-            <li>{t('Podaci o oglasu — dok je oglas objavljen + 12 meseci nakon isteka;')}</li>
-            <li>{t('Računovodstveni podaci o plaćanjima — 10 godina (čl. 12. Zakona o računovodstvu);')}</li>
-            <li>{t('Logovi pristupa — do 6 meseci.')}</li>
+            <li>{t('Account data — while the account is active + 12 months after deletion (to prevent abuse);')}</li>
+            <li>{t('Listing data — while the listing is published + 12 months after it expires;')}</li>
+            <li>{t('Accounting data about payments — 10 years (Art. 12 of the Accounting Law);')}</li>
+            <li>{t('Access logs — up to 6 months.')}</li>
           </ul>
         </Section>
 
-        <Section title={t('6. Ko ima pristup Vašim podacima')}>
-          <p>{t('Pristup podacima imaju:')}</p>
+        <Section title={t('6. Who has access to your data')}>
+          <p>{t('Access to the data is limited to:')}</p>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li>{t('ovlašćeni zaposleni rukovaoca, isključivo u meri potrebnoj za obavljanje posla;')}</li>
-            <li>{t('pružaoci tehničkih usluga (hosting provider, provajder platnog prometa) — vezani ugovorom o obradi;')}</li>
-            <li>{t('državni organi po zahtevu na osnovu zakona (sud, policija, poreska uprava).')}</li>
+            <li>{t("the controller's authorised employees, only to the extent needed for their work;")}</li>
+            <li>{t('technical service providers (hosting provider, payment provider) — bound by a data processing agreement;')}</li>
+            <li>{t('public authorities on request under the law (courts, police, tax administration).')}</li>
           </ul>
           <p>
-            {t('Kontakt podaci vlasnika oglasa (ime, telefon, email) su')} <strong>{t('javno dostupni')}</strong> {t('na stranici oglasa — to je suština oglasne platforme. Korisnik unosom ovih podataka pristaje na njihovu javnu objavu.')}
+            {t("The listing owner's contact details (name, phone, email) are")} <strong>{t('publicly available')}</strong> {t('on the listing page — that is the essence of a listings platform. By entering these details, the user agrees to their public display.')}
           </p>
         </Section>
 
-        <Section title={t('7. Prenos podataka u inostranstvo')}>
+        <Section title={t('7. Transfer of data abroad')}>
           <p>
-            {t('Podaci o ličnosti čuvaju se na serverima u Republici Srbiji i ne prenose se izvan EU/EEA.')}
+            {t('Personal data is stored on servers in the Republic of Serbia and is not transferred outside the EU/EEA.')}
           </p>
           <p>
-            {t('Sajt koristi')} <strong>OpenStreetMap Nominatim</strong> {t('servis za pretragu adresa — pri kucanju adrese, tekst upita se šalje serveru Nominatim-a (Nemačka, EU). Za otvaranje lokacije sale, korisnik opciono pokreće preusmeravanje na Google Maps (treća strana sa sopstvenom politikom privatnosti).')}
+            {t('The Website uses the')} <strong>OpenStreetMap Nominatim</strong> {t("address search service — when you type an address, the query text is sent to Nominatim's server (Germany, EU). To open a venue's location, the user can optionally be redirected to Google Maps (a third party with its own privacy policy).")}
           </p>
         </Section>
 
-        <Section title={t('8. Kolačići (cookies)')}>
-          <p>{t('Sajt koristi:')}</p>
+        <Section title={t('8. Cookies')}>
+          <p>{t('The Website uses:')}</p>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li><strong>{t('Tehničke kolačiće')}</strong> {t('neophodne za rad sajta (session token za autentifikaciju);')}</li>
-            <li><strong>localStorage</strong> {t('za čuvanje pristupnog tokena nakon prijave.')}</li>
+            <li><strong>{t('Technical cookies')}</strong> {t('necessary for the website to work (session token for authentication);')}</li>
+            <li><strong>localStorage</strong> {t('to store the access token after login.')}</li>
           </ul>
           <p>
-            {t('Trenutno ne koristimo marketing niti analitičke kolačiće. Ako u budućnosti dodamo takve, zatražićemo izričitu saglasnost putem kolačić bannera.')}
+            {t('We currently do not use marketing or analytics cookies. If we add any in the future, we will ask for explicit consent through a cookie banner.')}
           </p>
         </Section>
 
-        <Section title={t('9. Vaša prava')}>
-          <p>{t('U skladu sa ZZPL i GDPR, imate sledeća prava:')}</p>
+        <Section title={t('9. Your rights')}>
+          <p>{t('Under the ZZPL and the GDPR, you have the following rights:')}</p>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li><strong>{t('Pravo na pristup')}</strong> {t('— da dobijete informaciju koje Vaše podatke obrađujemo;')}</li>
-            <li><strong>{t('Pravo na ispravku')}</strong> {t('— da ažurirate netačne ili nepotpune podatke;')}</li>
-            <li><strong>{t('Pravo na brisanje')}</strong> {t('("zaborav") — da zatražite brisanje podataka kada više nisu neophodni;')}</li>
-            <li><strong>{t('Pravo na ograničenje obrade')}</strong>;</li>
-            <li><strong>{t('Pravo na prenos podataka')}</strong> {t('drugom rukovaocu u strukturisanom formatu;')}</li>
-            <li><strong>{t('Pravo na prigovor')}</strong> {t('protiv obrade zasnovane na legitimnom interesu;')}</li>
-            <li><strong>{t('Pravo na opoziv saglasnosti')}</strong> {t('u svakom trenutku;')}</li>
-            <li><strong>{t('Pravo na pritužbu')}</strong> {t('Povereniku za informacije od javnog značaja i zaštitu podataka o ličnosti (')}<a href="https://www.poverenik.rs" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">www.poverenik.rs</a>).</li>
+            <li><strong>{t('Right of access')}</strong> {t('— to find out which of your data we process;')}</li>
+            <li><strong>{t('Right to rectification')}</strong> {t('— to update inaccurate or incomplete data;')}</li>
+            <li><strong>{t('Right to erasure')}</strong> {t('("to be forgotten") — to request deletion of data that is no longer needed;')}</li>
+            <li><strong>{t('Right to restriction of processing')}</strong>;</li>
+            <li><strong>{t('Right to data portability')}</strong> {t('to another controller in a structured format;')}</li>
+            <li><strong>{t('Right to object')}</strong> {t('to processing based on legitimate interest;')}</li>
+            <li><strong>{t('Right to withdraw consent')}</strong> {t('at any time;')}</li>
+            <li><strong>{t('Right to lodge a complaint')}</strong> {t('with the Commissioner for Information of Public Importance and Personal Data Protection (')}<a href="https://www.poverenik.rs" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">www.poverenik.rs</a>).</li>
           </ul>
           <p>
-            {t('Zahtev za ostvarivanje prava možete podneti na email')} <strong>privacy@nadjisalu.rs</strong> {t('ili putem kontakt forme. Odgovor ćete dobiti najkasnije u roku od 30 dana.')}
+            {t('You can submit a request to exercise your rights by email to')} <strong>privacy@nadjisalu.rs</strong> {t('or through the contact form. You will receive a reply within 30 days at the latest.')}
           </p>
         </Section>
 
-        <Section title={t('10. Bezbednost podataka')}>
+        <Section title={t('10. Data security')}>
           <p>
-            {t('Primjenjujemo razumne tehničke i organizacione mere za zaštitu Vaših podataka od neovlašćenog pristupa, gubitka ili otkrivanja:')}
+            {t('We apply reasonable technical and organisational measures to protect your data from unauthorised access, loss or disclosure:')}
           </p>
           <ul className="list-disc list-inside ml-3 space-y-1">
-            <li>{t('kriptovanje lozinki (hashing);')}</li>
-            <li>{t('HTTPS enkripcija u prenosu;')}</li>
-            <li>{t('periodični security audit i ažuriranja softvera;')}</li>
-            <li>{t('ograničen pristup po principu "minimalnih ovlašćenja".')}</li>
+            <li>{t('password hashing;')}</li>
+            <li>{t('HTTPS encryption in transit;')}</li>
+            <li>{t('periodic security audits and software updates;')}</li>
+            <li>{t('restricted access based on the principle of "least privilege".')}</li>
           </ul>
           <p>
-            {t('U slučaju povrede bezbednosti podataka koja može da prouzrokuje rizik za Vaša prava, obavestićemo Vas i nadležnog Poverenika u roku od 72 sata.')}
+            {t('In the event of a data breach that may pose a risk to your rights, we will notify you and the competent Commissioner within 72 hours.')}
           </p>
         </Section>
 
-        <Section title={t('11. Maloletna lica')}>
+        <Section title={t('11. Minors')}>
           <p>
-            {t('Usluge Sajta nisu namenjene licima mlađim od 18 godina. Ako ste maloletni, registraciju može izvršiti isključivo Vaš roditelj ili staratelj.')}
+            {t("The Website's services are not intended for persons under 18. If you are a minor, only your parent or guardian may register.")}
           </p>
         </Section>
 
-        <Section title={t('12. Izmene Politike privatnosti')}>
+        <Section title={t('12. Changes to the Privacy Policy')}>
           <p>
-            {t('Pružalac zadržava pravo izmene Politike. O značajnim izmenama korisnici će biti obavešteni email-om i obaveštenjem na Sajtu najmanje 30 dana pre stupanja izmena na snagu.')}
+            {t('The provider reserves the right to change the Policy. Users will be informed of significant changes by email and by a notice on the Website at least 30 days before the changes take effect.')}
           </p>
         </Section>
 
-        <Section title={t('13. Kontakt')}>
+        <Section title={t('13. Contact')}>
           <p>
-            {t('Za sva pitanja u vezi sa zaštitom podataka o ličnosti:')}
+            {t('For any questions about personal data protection:')}
           </p>
           <p>
-            {t('E-mail:')} <strong>{COMPANY.privacyEmail}</strong><br />
+            {t('Email:')} <strong>{COMPANY.privacyEmail}</strong><br />
             <CompanyDetails />
           </p>
           <p>
-            {t('Pritužbu možete podneti i direktno Povereniku:')}<br />
-            <strong>{t('Poverenik za informacije od javnog značaja i zaštitu podataka o ličnosti')}</strong><br />
-            {t('Bulevar kralja Aleksandra 15, 11000 Beograd')}<br />
+            {t('You can also file a complaint directly with the Commissioner:')}<br />
+            <strong>{t('Commissioner for Information of Public Importance and Personal Data Protection')}</strong><br />
+            {t('Bulevar kralja Aleksandra 15, 11000 Belgrade')}<br />
             <a href="https://www.poverenik.rs" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">www.poverenik.rs</a>
           </p>
         </Section>
 
         <div className="mt-12 p-4 bg-amber-50 border border-amber-100 rounded-xl text-xs text-amber-900">
-          <strong>{t('Napomena:')}</strong> {t('ovaj dokument je usaglašen sa ZZPL i GDPR principima i predstavlja standardni template. Pre puštanja u prod preporučuje se pravna i DPO provera.')}
+          <strong>{t('Note:')}</strong> {t('this document is aligned with ZZPL and GDPR principles and is a standard template. A legal and DPO review is recommended before going live.')}
         </div>
       </div>
 

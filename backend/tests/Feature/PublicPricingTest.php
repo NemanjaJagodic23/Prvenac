@@ -8,8 +8,8 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Filter cene i cena na kartici (`price`) — oba koriste App\Support\AdPricing.
- * Datum je fiksiran na četvrtak 10. 12. 2026.
+ * Price filter and the price on the card (`price`) — both use App\Support\AdPricing.
+ * The date is fixed to Thursday 10. 12. 2026.
  */
 class PublicPricingTest extends TestCase
 {
@@ -33,14 +33,14 @@ class PublicPricingTest extends TestCase
             ->firstWhere('id', $ad->id)['price'] ?? null;
     }
 
-    /** Kao sala 315: 1.025 za veče, 1.325 subotom, 17 po gostu za 80+ */
+    /** Like venue 315: 1,025 per evening, 1,325 on Saturdays, 17 per guest for 80+ */
     private function atrium(): Ad
     {
         $ad = $this->makeAd(null, ['title' => 'Atrijum', 'capacity' => 300]);
         $ad->pricingRules()->createMany([
-            ['label' => 'Standardno', 'price' => 1025, 'price_type' => 'flat'],
-            ['label' => 'Subota', 'price' => 1325, 'price_type' => 'flat', 'days_of_week' => [6]],
-            ['label' => 'Po gostu', 'price' => 17, 'price_type' => 'per_guest', 'guest_min' => 80],
+            ['label' => 'Standard', 'price' => 1025, 'price_type' => 'flat'],
+            ['label' => 'Saturday', 'price' => 1325, 'price_type' => 'flat', 'days_of_week' => [6]],
+            ['label' => 'Per guest', 'price' => 17, 'price_type' => 'per_guest', 'guest_min' => 80],
         ]);
         return $ad;
     }
@@ -51,7 +51,7 @@ class PublicPricingTest extends TestCase
         $cheap = $this->makeAd();
         $cheap->pricingRules()->create(['price' => 700, 'price_type' => 'flat']);
 
-        // Atrijum ima 17 EUR po gostu, ali veče je 1.025 > 800
+        // Atrijum has 17 EUR per guest, but the evening is 1,025 > 800
         $this->assertSame([$cheap->id], $this->ids('max_price=800'));
         $this->assertNotContains($atrium->id, $this->ids('max_price=800'));
     }
@@ -67,7 +67,7 @@ class PublicPricingTest extends TestCase
 
     public function test_price_filter_uses_only_rules_for_given_guest_count(): void
     {
-        // Kao sala 284/276: cena raste sa brojem gostiju
+        // Like venue 284/276: the price grows with the guest count
         $ad = $this->makeAd(null, ['capacity' => 200]);
         $ad->pricingRules()->createMany([
             ['price' => 280, 'price_type' => 'flat', 'guest_max' => 30],
@@ -84,9 +84,9 @@ class PublicPricingTest extends TestCase
     {
         $ad = $this->atrium();
 
-        // Subota 12. 12.: važi samo subotnja cena 1.325
+        // Saturday 12. 12.: only the Saturday price of 1,325 applies
         $this->assertSame([], $this->ids('date=2026-12-12&max_price=1200&price_type=flat'));
-        // Četvrtak 17. 12.: važi 1.025
+        // Thursday 17. 12.: 1,025 applies
         $this->assertSame([$ad->id], $this->ids('date=2026-12-17&max_price=1200&price_type=flat'));
     }
 
@@ -110,14 +110,14 @@ class PublicPricingTest extends TestCase
     {
         $price = $this->price($this->atrium(), 'guests=100');
 
-        // 1.025 za veče ili 17 × 100 = 1.700
+        // 1,025 per evening or 17 × 100 = 1,700
         $this->assertEquals(['min' => 1025, 'max' => 1700], $price['total']);
         $this->assertSame(100, $price['guests']);
     }
 
     public function test_expired_seasonal_rules_are_ignored(): void
     {
-        // Kao sala 305: letnja sezona je istekla, zimska važi
+        // Like venue 305: the summer season has ended, the winter one applies
         $ad = $this->makeAd();
         $ad->pricingRules()->createMany([
             ['price' => 1495, 'price_type' => 'flat', 'date_from' => '2026-06-01', 'date_to' => '2026-09-01'],
@@ -125,7 +125,7 @@ class PublicPricingTest extends TestCase
         ]);
 
         $this->assertEquals(['min' => 1880, 'max' => 1880], $this->price($ad)['flat']);
-        $this->assertSame([], $this->ids('max_price=1500'), 'Istekla cena ne sme da utiče na filter');
+        $this->assertSame([], $this->ids('max_price=1500'), 'An expired price must not affect the filter');
     }
 
     public function test_promotion_flag_only_with_date(): void
@@ -158,7 +158,7 @@ class PublicPricingTest extends TestCase
         $this->get('/api/ads/active?guests=0')->assertStatus(422);
         $this->get('/api/ads/active?date=2025-01-01')->assertStatus(422);
         $this->get('/api/ads/active?date=12.12.2026')->assertStatus(422);
-        $this->get('/api/ads/active?date=2026-12-10')->assertOk(); // danas je dozvoljeno
+        $this->get('/api/ads/active?date=2026-12-10')->assertOk(); // today is allowed
     }
 
     public function test_map_returns_all_matching_venues_without_pagination(): void
@@ -166,13 +166,13 @@ class PublicPricingTest extends TestCase
         for ($i = 0; $i < 15; $i++) {
             $this->makeAd(null, ['latitude' => 44.8, 'longitude' => 20.4 + $i / 100]);
         }
-        $this->makeAd(null, ['title' => 'Bez koordinata']);
-        $this->makeAd(null, ['type' => 'band', 'title' => 'Bend']);
+        $this->makeAd(null, ['title' => 'Without coordinates']);
+        $this->makeAd(null, ['type' => 'band', 'title' => 'Band']);
 
         $response = $this->getJson('/api/ads/map')->assertOk();
 
         $this->assertCount(15, $response->json('ads'));
-        $response->assertJsonPath('without_coordinates', 1); // bend se ne broji
+        $response->assertJsonPath('without_coordinates', 1); // a band is not counted
         $this->assertEqualsCanonicalizing(
             ['id', 'title', 'address', 'location', 'latitude', 'longitude', 'is_sponsored', 'thumbnail'],
             array_keys($response->json('ads.0'))

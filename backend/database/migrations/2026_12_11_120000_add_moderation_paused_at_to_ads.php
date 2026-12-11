@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('ads', function (Blueprint $table) {
-            // Kada je aktivan oglas skinut sa javnog prikaza zbog ponovne moderacije.
-            // Pri odobravanju se paid_until (i sponsored_until) produžava za vreme čekanja.
+            // When an active ad was taken off public view because of re-moderation.
+            // On approval, paid_until (and sponsored_until) is extended by the waiting time.
             $table->timestamp('moderation_paused_at')->nullable()->after('free_launch_used_at');
         });
     }

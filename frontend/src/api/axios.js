@@ -14,7 +14,7 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
-  // Jezik poruka API-ja (greške, validacija) i mejlova koje korisnik pokrene
+  // Language of API messages (errors, validation) and of emails the user triggers
   config.headers['Accept-Language'] = getLang()
   return config
 })
@@ -25,23 +25,23 @@ api.interceptors.response.use(
     const url = error.config?.url || ''
     const isAuthEndpoint = url.includes('/api/login') || url.includes('/api/register')
 
-    // Previše pokušaja (throttle) — Laravel vraća poruku na engleskom
+    // Too many attempts (throttle) — Laravel returns the message in English
     if (error.response?.status === 429) {
       const retry = parseInt(error.response.headers?.['retry-after'])
       error.response.data = {
         ...(error.response.data || {}),
         message: retry
-          ? t('Previše pokušaja. Pokušajte ponovo za {retry} s.', { retry })
-          : t('Previše pokušaja. Sačekajte malo pa pokušajte ponovo.'),
+          ? t('Too many attempts. Try again in {retry} s.', { retry })
+          : t('Too many attempts. Please wait a moment and try again.'),
       }
     }
 
-    // 401 redirect samo ako korisnik nije već na auth endpointu
-    // (inače bi se gubila poruka greške na login formi)
+    // Redirect on 401 only if the user is not already on an auth endpoint
+    // (otherwise the error message on the login form would be lost)
     if (error.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('token')
-      // Provera sesije pri učitavanju (/api/user): istekao token samo odjavljuje —
-      // javne strane ostaju gde jesu, zaštićene same šalju na /login
+      // Session check on load (/api/user): an expired token only logs the user out —
+      // public pages stay where they are, protected ones redirect to /login themselves
       if (!url.endsWith('/api/user')) {
         window.location.href = '/login'
       }

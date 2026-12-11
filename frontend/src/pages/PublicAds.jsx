@@ -8,76 +8,76 @@ import MapModal from '../components/MapModal'
 import Footer from '../components/Footer'
 import DatePicker from '../components/DatePicker'
 import Logo from '../components/Logo'
-import { t, tn, locale } from '../i18n'
+import { t, tc, tn, locale } from '../i18n'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
 const EVENT_LABELS = {
-  get wedding() { return t('Svadba') },
-  get birthday_child() { return t('Dečiji rođendan') },
-  get birthday_adult() { return t('Privatna proslava') },
-  get corporate() { return t('Korporativna proslava') },
-  get baptism() { return t('Krštenje') },
-  get prom() { return t('Matura') },
-  get anniversary() { return t('Godišnjica') },
+  get wedding() { return t('Wedding') },
+  get birthday_child() { return t("Children's birthday") },
+  get birthday_adult() { return t('Private celebration') },
+  get corporate() { return t('Corporate event') },
+  get baptism() { return t('Christening') },
+  get prom() { return t('Prom') },
+  get anniversary() { return t('Anniversary') },
 }
 
-// Cena na kartici. Sažetak `price` računa backend (App\Support\AdPricing) — istom
-// funkcijom kojom filtrira po ceni, pa se kartica i filter ne mogu razići.
+// Price on the card. The `price` summary is computed by the backend (App\Support\AdPricing) — with the same
+// function it uses to filter by price, so the card and the filter cannot disagree.
 function CardPrice({ price, hasPricing, isBand }) {
   if (!price) {
     return hasPricing
-      ? <p className="mt-3 text-xs text-gray-400 italic">{t('Nema cene za izabrane uslove')}</p>
+      ? <p className="mt-3 text-xs text-gray-400 italic">{t('No price for the selected options')}</p>
       : null
   }
 
   const perGuestText = price.per_guest
-    ? t('{v0} / gost', { v0: formatRange(price.per_guest.min, price.per_guest.max) }) +
-      (price.per_guest.from_guests ? t(' za {from_guests}+ gostiju', { from_guests: price.per_guest.from_guests }) : '')
+    ? t('{v0} / guest', { v0: formatRange(price.per_guest.min, price.per_guest.max) }) +
+      (price.per_guest.from_guests ? t(' for {from_guests}+ guests', { from_guests: price.per_guest.from_guests }) : '')
     : null
 
-  // Sa brojem gostiju: ukupna cena za taj broj gostiju.
-  // Ne za bendove: njihova cena ne zavisi od broja gostiju, pa ostaje "/ veče".
+  // With a guest count: the total price for that number of guests.
+  // Not for bands: their price does not depend on the guest count, so it stays "/ veče".
   if (price.guests && price.total && !isBand) {
     return (
       <div className="mt-3 space-y-0.5">
         <p className="text-sm font-bold text-gray-900">
           {formatFrom(price.total)}
-          <span className="text-xs font-normal text-gray-400 ml-1">{t('ukupno za')} {price.guests} {t('gostiju')}</span>
+          <span className="text-xs font-normal text-gray-400 ml-1">{t('total for')} {price.guests} {t('guests')}</span>
         </p>
         {perGuestText && <p className="text-[11px] text-gray-400">{perGuestText}</p>}
       </div>
     )
   }
 
-  // Bez broja gostiju: cena za veče je glavna, cena po gostu samo dodatna informacija
+  // Without a guest count: the evening price is the main one, the per-guest price only extra information
   if (price.flat) {
     return (
       <div className="mt-3 space-y-0.5">
         <p className="text-sm font-bold text-gray-900">
           {formatFrom(price.flat)}
-          <span className="text-xs font-normal text-gray-400 ml-1">{t('/ veče')}</span>
+          <span className="text-xs font-normal text-gray-400 ml-1">{t('/ evening')}</span>
         </p>
-        {perGuestText && <p className="text-[11px] text-gray-400">{t('ili')} {perGuestText}</p>}
+        {perGuestText && <p className="text-[11px] text-gray-400">{t('or')} {perGuestText}</p>}
       </div>
     )
   }
 
-  // Samo cene po gostu
+  // Per-guest prices only
   return (
     <div className="mt-3">
       <p className="text-sm font-bold text-gray-900">
         {formatFrom(price.per_guest)}
         <span className="text-xs font-normal text-gray-400 ml-1">
-          {t('/ gost')}{price.per_guest.from_guests ? t(' za {from_guests}+ gostiju', { from_guests: price.per_guest.from_guests }) : ''}
+          {t('/ guest')}{price.per_guest.from_guests ? t(' for {from_guests}+ guests', { from_guests: price.per_guest.from_guests }) : ''}
         </span>
       </p>
     </div>
   )
 }
 
-// {min, max} → "1.025 EUR" ili "od 1.025 EUR"
+// {min, max} → "1.025 EUR" or "od 1.025 EUR"
 function formatFrom({ min, max }) {
-  return min === max ? formatPrice(min) : t('od {price}', { price: formatPrice(min) })
+  return min === max ? formatPrice(min) : t('from {price}', { price: formatPrice(min) })
 }
 
 function AdCard({ ad, href, onOpen }) {
@@ -96,21 +96,21 @@ function AdCard({ ad, href, onOpen }) {
           : 'bg-white border border-gray-100 hover:shadow-md hover:border-blue-200'
       }`}
     >
-      {/* Tip oglasa — bendovi imaju ljubičasti badge */}
+      {/* Ad type — bands have a purple badge */}
       {ad.type === 'band' && (
         <div className="absolute top-3 left-3 z-10 px-2.5 py-1 bg-purple-600 text-white rounded-full text-[10px] font-bold uppercase tracking-wide shadow-md">
-          {t('🎵 Bend')}
+          {t('🎵 Band')}
         </div>
       )}
-      {/* Sponzorisano — gore desno */}
+      {/* Sponsored — top right */}
       {isSponsored && (
         <div className="absolute top-3 right-3 z-10 px-2.5 py-1 bg-amber-500 text-white rounded-full text-[10px] font-bold uppercase tracking-wide shadow-md flex items-center gap-1">
-          {t('⭐ Sponzorisano')}
+          {t('⭐ Sponsored')}
         </div>
       )}
       {hasPromo && !ad.type !== 'band' && (
         <div className="absolute top-12 left-3 z-10 px-2.5 py-1 bg-amber-500 text-white rounded-full text-[10px] font-bold uppercase tracking-wide shadow-md flex items-center gap-1">
-          {t('🏷️ Promocija')}
+          {t('🏷️ Promotion')}
         </div>
       )}
 
@@ -143,7 +143,7 @@ function AdCard({ ad, href, onOpen }) {
           {ad.location && <span>📍 {ad.location}</span>}
           {ad.capacity && (
             <span>
-              👥 {ad.min_guests ? `${ad.min_guests}–${ad.capacity.toLocaleString(locale())}` : t('do {n}', { n: ad.capacity.toLocaleString(locale()) })}
+              👥 {ad.min_guests ? `${ad.min_guests}–${ad.capacity.toLocaleString(locale())}` : t('up to {n}', { n: ad.capacity.toLocaleString(locale()) })}
             </span>
           )}
         </div>
@@ -184,14 +184,14 @@ const FILTER_KEYS = ['type', 'city', 'date', 'guests', 'max_price', 'price_type'
 const EMPTY_FILTERS = Object.fromEntries(FILTER_KEYS.map(k => [k, '']))
 const SCROLL_KEY = 'publicAds:scroll'
 
-// Današnji datum (lokalno) u formatu YYYY-MM-DD
+// Today's date (local) in YYYY-MM-DD format
 function todayStr() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// Vrednosti koje se ne smeju primeniti postaju '' (filter se ne primenjuje):
-// broj gostiju < 1, negativna cena, datum iz prošlosti, nepoznat tip
+// Values that must not be applied become '' (the filter is not applied):
+// guest count < 1, negative price, past date, unknown type
 function sanitizeFilters(f) {
   const out = { ...EMPTY_FILTERS, ...f }
   const guests = parseInt(out.guests, 10)
@@ -208,7 +208,7 @@ function filtersFromParams(sp) {
   return sanitizeFilters(Object.fromEntries(FILTER_KEYS.map(k => [k, sp.get(k) || ''])))
 }
 
-// Samo popunjeni filteri, uvek istim redosledom → stabilan URL i query string
+// Only filled-in filters, always in the same order → stable URL and query string
 function filtersToQuery(f) {
   const qs = new URLSearchParams()
   FILTER_KEYS.forEach(k => { if (f[k]) qs.set(k, f[k]) })
@@ -219,18 +219,18 @@ export default function PublicAds() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [ads, setAds] = useState([])
   const [loading, setLoading] = useState(true)
-  // Filteri se čitaju iz URL-a (?type=band&city=Beograd…), pa preživljavaju
-  // povratak sa oglasa, osvežavanje strane i deljenje linka
+  // Filters are read from the URL (?type=band&city=Beograd…), so they survive
+  // coming back from an ad, a page refresh and sharing the link
   const [filters, setFilters] = useState(() => filtersFromParams(searchParams))
   const [applied, setApplied] = useState(() => filtersFromParams(searchParams))
   const [mapOpen, setMapOpen] = useState(false)
-  const [filtersOpen, setFiltersOpen] = useState(false) // samo za mobilni
+  const [filtersOpen, setFiltersOpen] = useState(false) // mobile only
   const { user } = useAuth()
   const navigate = useNavigate()
   const appliedQuery = filtersToQuery(applied)
 
-  // Menja `applied` samo ako se vrednost zaista promenila — inače bi svaki
-  // efekat napravio novi objekat i okinuo ponovni zahtev ka /api/ads/active
+  // Changes `applied` only if the value actually changed — otherwise every
+  // effect would create a new object and trigger another request to /api/ads/active
   const patchApplied = useCallback((patch) => {
     setApplied(a => {
       const next = sanitizeFilters({ ...a, ...patch })
@@ -238,7 +238,7 @@ export default function PublicAds() {
     })
   }, [])
 
-  // Primenjeni filteri → URL (replace, da svaka promena filtera ne pravi novi korak u istoriji)
+  // Applied filters → URL (replace, so each filter change does not add a history entry)
   useEffect(() => {
     if (searchParams.toString() !== appliedQuery) {
       setSearchParams(appliedQuery, { replace: true })
@@ -246,7 +246,7 @@ export default function PublicAds() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appliedQuery])
 
-  // URL promenjen spolja (npr. klik na logo → "/") → preuzmi filtere iz URL-a
+  // URL changed from outside (e.g. click on the logo → "/") → take the filters from the URL
   useEffect(() => {
     const fromUrl = filtersFromParams(searchParams)
     if (filtersToQuery(fromUrl) !== appliedQuery) {
@@ -256,8 +256,8 @@ export default function PublicAds() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
 
-  // Pozicija skrola i broj učitanih oglasa se pamte pri odlasku na oglas,
-  // da bi se posle povratka učitao isti broj oglasa i vratio skrol
+  // The scroll position and the number of loaded ads are remembered when opening an ad,
+  // so that after coming back the same number of ads is loaded and the scroll restored
   const restoreRef = useRef(null)
   if (restoreRef.current === null) {
     try {
@@ -275,12 +275,12 @@ export default function PublicAds() {
     }))
   }
 
-  // Datum, tip proslave, grad, tip oglasa i tip cene se primenjuju odmah
+  // Date, celebration type, city, ad type and price type apply immediately
   useEffect(() => {
     patchApplied({ date: filters.date, event_type: filters.event_type, city: filters.city, type: filters.type, price_type: filters.price_type })
   }, [filters.date, filters.event_type, filters.city, filters.type, filters.price_type, patchApplied])
 
-  // Broj gostiju i max cena se debounce-uju 500ms
+  // Guest count and max price are debounced by 500ms
   useEffect(() => {
     const t = setTimeout(() => {
       patchApplied({ guests: filters.guests, max_price: filters.max_price })
@@ -288,13 +288,13 @@ export default function PublicAds() {
     return () => clearTimeout(t)
   }, [filters.guests, filters.max_price, patchApplied])
 
-  // Link ka oglasu — prenosi datum i broj gostiju iz filtera
+  // Link to the ad — carries the date and guest count from the filters
   const adHref = (id) => {
     const qs = new URLSearchParams()
     if (applied.date)   qs.set('date', applied.date)
     if (applied.guests) qs.set('guests', applied.guests)
     const s = qs.toString()
-    return `/oglas/${id}${s ? '?' + s : ''}`
+    return `/listing/${id}${s ? '?' + s : ''}`
   }
 
   const [page, setPage] = useState(1)
@@ -303,7 +303,7 @@ export default function PublicAds() {
   const [loadingMore, setLoadingMore] = useState(false)
   const sentinelRef = useRef(null)
 
-  // Zajednička funkcija za fetch jedne strane
+  // Shared function for fetching one page
   const fetchPage = useCallback(async (pageNum, perPage = PER_PAGE) => {
     const params = new URLSearchParams(appliedQuery)
     params.set('page', pageNum)
@@ -314,8 +314,8 @@ export default function PublicAds() {
     return res.json()
   }, [appliedQuery])
 
-  // Reset & fetch prve strane kad se promeni filter.
-  // Posle povratka sa oglasa odjednom se učitava onoliko strana koliko je bilo učitano (najviše 4).
+  // Reset & fetch the first page when a filter changes.
+  // After coming back from an ad, as many pages are loaded at once as were loaded before (at most 4).
   useEffect(() => {
     setLoading(true)
     let cancelled = false
@@ -344,7 +344,7 @@ export default function PublicAds() {
     return () => { cancelled = true }
   }, [fetchPage])
 
-  // Vrati skrol kad se oglasi iscrtaju
+  // Restore the scroll once the ads are rendered
   useEffect(() => {
     if (loading || pendingScrollRef.current === null) return
     const y = pendingScrollRef.current
@@ -352,7 +352,7 @@ export default function PublicAds() {
     requestAnimationFrame(() => window.scrollTo(0, y))
   }, [loading, ads])
 
-  // Učitaj sledeću stranu (infinite scroll)
+  // Load the next page (infinite scroll)
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore || loading) return
     setLoadingMore(true)
@@ -373,7 +373,7 @@ export default function PublicAds() {
     }
   }, [page, hasMore, loadingMore, loading, fetchPage])
 
-  // IntersectionObserver — kad sentinel uđe u viewport, učitaj sledeću stranu
+  // IntersectionObserver — when the sentinel enters the viewport, load the next page
   useEffect(() => {
     if (!hasMore || !sentinelRef.current) return
     const obs = new IntersectionObserver(entries => {
@@ -385,8 +385,8 @@ export default function PublicAds() {
 
   const clearFilters = () => setFilters({ date: '', guests: '', max_price: '', price_type: '', event_type: '', city: '', type: '' })
   const activeFilterCount = Object.values(filters).filter(Boolean).length
-  // Unet broj gostiju koji se ne može primeniti (npr. 0 ili nalepljen "-50") —
-  // sanitizeFilters ga ionako izbacuje iz filtera i URL-a, ovde se samo prikazuje poruka
+  // An entered guest count that cannot be applied (e.g. 0 or a pasted "-50") —
+  // sanitizeFilters drops it from the filters and the URL anyway, here only a message is shown
   const guestsInvalid = filters.guests !== '' && !(parseInt(filters.guests, 10) >= 1)
 
   return (
@@ -403,28 +403,28 @@ export default function PublicAds() {
               onClick={() => navigate('/dashboard')}
               className="px-4 py-1.5 text-xs font-semibold text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
             >
-              {t('Moj nalog →')}
+              {t('My account →')}
             </button>
           ) : (
             <button
               onClick={() => navigate('/login')}
               className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
             >
-              {t('Prijava')}
+              {tc('header', 'Log in')}
             </button>
           )}
           </div>
         </div>
       </header>
 
-      {/* Hero sekcija */}
+      {/* Hero section */}
       <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white">
         <div className="max-w-5xl mx-auto px-6 py-12 sm:py-16 text-center">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
-            {t('Sve za savršeno slavlje na jednom mestu')}
+            {t('Everything for the perfect celebration in one place')}
           </h1>
           <p className="text-blue-100 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            <strong className="text-white">{t('🏛 Sale')}</strong> {t('i')} <strong className="text-white">{t('🎵 bendovi')}</strong> {t('za venčanja, dečje rođendane, korporativne događaje i privatne proslave. Uporedi cene, proveri dostupnost i kontaktiraj direktno u par klikova.')}
+            <strong className="text-white">{t('🏛 Venues')}</strong> {t('and')} <strong className="text-white">{t('🎵 bands')}</strong> {t("for weddings, children's birthdays, corporate events and private parties. Compare prices, check availability and get in touch directly in a few clicks.")}
           </p>
         </div>
       </div>
@@ -433,21 +433,21 @@ export default function PublicAds() {
         <div className="mb-5 flex items-end justify-between gap-4 flex-wrap">
           <div>
             <h2 className="text-xl font-bold text-gray-900">
-              {filters.type === 'venue' ? t('Sale za proslave') : filters.type === 'band' ? t('Bendovi za proslave') : t('Sve ponude')}
+              {filters.type === 'venue' ? t('Venues for celebrations') : filters.type === 'band' ? t('Bands for celebrations') : t('All offers')}
             </h2>
             <p className="text-sm text-gray-400 mt-0.5">
               {loading
-                ? t('Učitavanje...')
-                : tn(totalCount, '{n} oglas|{n} oglasa|{n} oglasa')}
+                ? t('Loading...')
+                : tn(totalCount, '{n} listing|{n} listings')}
             </p>
           </div>
 
-          {/* Segment toggle: Sve / Sale / Bendovi */}
+          {/* Segment toggle: All / Venues / Bands */}
           <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
             {[
-              { key: '',      label: t('Sve') },
-              { key: 'venue', label: t('🏛 Sale') },
-              { key: 'band',  label: t('🎵 Bendovi') },
+              { key: '',      label: t('All') },
+              { key: 'venue', label: t('🏛 Venues') },
+              { key: 'band',  label: t('🎵 Bands') },
             ].map(opt => (
               <button
                 key={opt.key}
@@ -464,10 +464,10 @@ export default function PublicAds() {
           </div>
         </div>
 
-        {/* Filter panel — na desktopu uvek vidljiv, na mobilnom se otvara dugmetom */}
+        {/* Filter panel — always visible on desktop, opened with a button on mobile */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
           <div className={`flex items-center justify-between flex-wrap gap-2 ${filtersOpen ? 'mb-3' : 'sm:mb-3'}`}>
-            <h2 className="hidden sm:block text-xs font-bold text-gray-500 uppercase tracking-wide">{t('Filteri')}</h2>
+            <h2 className="hidden sm:block text-xs font-bold text-gray-500 uppercase tracking-wide">{t('Filters')}</h2>
             <button
               type="button"
               onClick={() => setFiltersOpen(o => !o)}
@@ -477,7 +477,7 @@ export default function PublicAds() {
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h18M6 12h12M10 20h4" />
               </svg>
-              {t('Filteri')}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              {t('Filters')}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
               <span className={`transition-transform ${filtersOpen ? 'rotate-180' : ''}`}>▾</span>
             </button>
             <div className="flex items-center gap-3">
@@ -486,49 +486,49 @@ export default function PublicAds() {
                   onClick={clearFilters}
                   className="text-xs text-gray-400 hover:text-red-500 transition-colors"
                 >
-                  {t('✕ Ukloni sve (')}{activeFilterCount})
+                  {t('✕ Clear all (')}{activeFilterCount})
                 </button>
               )}
               <button
                 onClick={() => setMapOpen(true)}
                 disabled={loading || totalCount === 0 || applied.type === 'band'}
-                title={applied.type === 'band' ? t('Bendovi nemaju lokaciju na mapi') : undefined}
+                title={applied.type === 'band' ? t('Bands have no location on the map') : undefined}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                     d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
-                {t('Prikaži na mapi')}
+                {t('Show on map')}
               </button>
             </div>
           </div>
           <div className={`${filtersOpen ? 'grid' : 'hidden'} sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4`}>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                  {t('Grad')}
+                  {t('City')}
                 </label>
                 <CityAutocomplete
                   value={filters.city}
                   onChange={(c) => setFilters(f => ({ ...f, city: c }))}
-                  placeholder={t('Svi gradovi')}
+                  placeholder={t('All cities')}
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                  {t('Datum')}
+                  {t('Date')}
                 </label>
                 <DatePicker
                   value={filters.date}
                   min={todayStr()}
-                  // Datum iz prošlosti se ne prihvata ni kad se otkuca ručno
+                  // A past date is not accepted even when typed by hand
                   onChange={(d) => setFilters(f => ({ ...f, date: d && d < todayStr() ? '' : d }))}
-                  placeholder={t('Izaberi datum')}
+                  placeholder={t('Pick a date')}
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                  {t('Broj gostiju')}
+                  {t('Number of guests')}
                 </label>
                 <input
                   type="number"
@@ -536,21 +536,21 @@ export default function PublicAds() {
                   step="1"
                   value={filters.guests}
                   onChange={e => setFilters(f => ({ ...f, guests: e.target.value }))}
-                  // Broj gostiju je ceo pozitivan broj: bez minusa, plusa, eksponenta i decimala
+                  // The guest count is a positive whole number: no minus, plus, exponent or decimals
                   onKeyDown={e => { if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) e.preventDefault() }}
-                  placeholder="npr. 100"
+                  placeholder={t('e.g. {example}', { example: 100 })}
                   aria-invalid={guestsInvalid}
                   className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                     guestsInvalid ? 'border-red-300 bg-red-50' : 'border-gray-200'
                   }`}
                 />
                 {guestsInvalid && (
-                  <p className="mt-1 text-xs text-red-500">{t('Unesite broj veći od 0')}</p>
+                  <p className="mt-1 text-xs text-red-500">{t('Enter a number greater than 0')}</p>
                 )}
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                  {t('Maks. cena (EUR)')}
+                  {t('Max. price (EUR)')}
                 </label>
                 <input
                   type="number"
@@ -558,15 +558,15 @@ export default function PublicAds() {
                   step="any"
                   value={filters.max_price}
                   onChange={e => setFilters(f => ({ ...f, max_price: e.target.value }))}
-                  placeholder="npr. 2000"
+                  placeholder={t('e.g. {example}', { example: 2000 })}
                   className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                {/* Tip cene — po gostu ili za veče */}
+                {/* Price type — per guest or per evening */}
                 <div className="flex gap-1 mt-1.5 bg-gray-100 rounded-lg p-0.5">
                   {[
-                    { key: '',          label: t('Bilo koja') },
-                    { key: 'per_guest', label: t('/ gost') },
-                    { key: 'flat',      label: t('/ veče') },
+                    { key: '',          label: t('Any') },
+                    { key: 'per_guest', label: t('/ guest') },
+                    { key: 'flat',      label: t('/ evening') },
                   ].map(opt => (
                     <button
                       key={opt.key}
@@ -585,14 +585,14 @@ export default function PublicAds() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                  {t('Tip proslave')}
+                  {t('Type of celebration')}
                 </label>
                 <select
                   value={filters.event_type}
                   onChange={e => setFilters(f => ({ ...f, event_type: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="">{t('Svi tipovi')}</option>
+                  <option value="">{t('All types')}</option>
                   {Object.entries(EVENT_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>{v}</option>
                   ))}
@@ -615,18 +615,18 @@ export default function PublicAds() {
             <p className="text-gray-400 text-sm">
               {activeFilterCount > 0
                 ? applied.type === 'venue'
-                  ? t('Nema sala koje odgovaraju zadatim filterima.')
+                  ? t('No venues match the selected filters.')
                   : applied.type === 'band'
-                    ? t('Nema bendova koji odgovaraju zadatim filterima.')
-                    : t('Nema oglasa koji odgovaraju zadatim filterima.')
-                : t('Trenutno nema aktivnih oglasa.')}
+                    ? t('No bands match the selected filters.')
+                    : t('No listings match the selected filters.')
+                : t('There are no active listings at the moment.')}
             </p>
             {activeFilterCount > 0 && (
               <button
                 onClick={clearFilters}
                 className="mt-3 text-sm text-blue-600 hover:underline"
               >
-                {t('Ukloni filtere')}
+                {t('Clear filters')}
               </button>
             )}
           </div>
@@ -647,13 +647,13 @@ export default function PublicAds() {
           </div>
         )}
 
-        {/* Infinite scroll sentinel + indikator */}
+        {/* Infinite scroll sentinel + indicator */}
         {hasMore && (
           <div ref={sentinelRef} className="py-8 flex justify-center">
             {loadingMore ? (
               <div className="flex items-center gap-2 text-gray-400 text-sm">
                 <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                {t('Učitavanje...')}
+                {t('Loading...')}
               </div>
             ) : (
               <div className="h-1" />
@@ -661,7 +661,7 @@ export default function PublicAds() {
           </div>
         )}
         {!hasMore && ads.length > 0 && !loading && (
-          <p className="text-xs text-gray-300 text-center py-8">{t('To su svi oglasi.')}</p>
+          <p className="text-xs text-gray-300 text-center py-8">{t("That's all the listings.")}</p>
         )}
       </div>
 

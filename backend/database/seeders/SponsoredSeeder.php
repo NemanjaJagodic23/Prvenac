@@ -10,7 +10,7 @@ class SponsoredSeeder extends Seeder
 {
     public function run(): void
     {
-        // Sale koje dobijaju sponzorisani status (demo)
+        // Venues that get sponsored status (demo)
         $titles = [
             'Grand Hall Belvedere',
             'Sky Lounge 360°',

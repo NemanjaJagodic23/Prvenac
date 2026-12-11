@@ -21,7 +21,7 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  // Prijavljenom korisniku pamtimo izabrani jezik — na njemu mu stižu mejlovi (npr. odobrenje oglasa)
+  // For a logged-in user we store the selected language — their emails are sent in it (e.g. ad approval)
   useEffect(() => {
     if (!user || user.locale === lang) return
     api.put('/api/user/locale', { locale: lang })

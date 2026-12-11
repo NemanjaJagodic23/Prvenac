@@ -1,5 +1,5 @@
-// Putanja za povratak posle prijave — dozvoljene su samo interne putanje ("/nesto"),
-// nikad "//domen", "/\domen", "http://..." i slično.
+// Return path after login — only internal paths are allowed ("/something"),
+// never "//domain", "/\domain", "http://..." and the like.
 export function safeRedirect(from, fallback = '/dashboard') {
   if (typeof from !== 'string') return fallback
   if (!from.startsWith('/') || from.startsWith('//') || from.startsWith('/\\')) return fallback

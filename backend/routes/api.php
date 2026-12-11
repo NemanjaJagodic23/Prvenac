@@ -12,7 +12,7 @@ use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-// Ograničenje pokušaja — limiteri su definisani u AppServiceProvider
+// Attempt limits — the limiters are defined in AppServiceProvider
 Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:login');
 Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:password-reset');

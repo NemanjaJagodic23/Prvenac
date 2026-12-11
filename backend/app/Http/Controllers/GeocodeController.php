@@ -6,11 +6,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-// Pretraga adresa preko OpenStreetMap Nominatim-a, po njihovim pravilima korišćenja:
-//  - identifikacija aplikacije (User-Agent iz config/services.php)
-//  - najviše 1 zahtev u sekundi za celu aplikaciju (globalni lock)
-//  - keš rezultata (isti upit se ne šalje ponovo)
-//  - pretraga se pokreće na zahtev korisnika (dugme / Enter), ne na svaki taster
+// Address search via OpenStreetMap Nominatim, following its usage policy:
+//  - application identification (User-Agent from config/services.php)
+//  - at most 1 request per second for the whole application (global lock)
+//  - cached results (the same query is not sent again)
+//  - search runs on user request (button / Enter), not on every keystroke
 class GeocodeController extends Controller
 {
     private const CACHE_DAYS = 30;
@@ -21,8 +21,8 @@ class GeocodeController extends Controller
             'q'    => 'required|string|min:3|max:200',
             'city' => 'nullable|string|max:100',
         ], [
-            'q.required' => __('Unesite adresu.'),
-            'q.min'      => __('Unesite bar 3 znaka.'),
+            'q.required' => __('Enter an address.'),
+            'q.min'      => __('Enter at least 3 characters.'),
         ]);
 
         $query = trim($data['q'] . (!empty($data['city']) ? ', ' . $data['city'] : ''));
@@ -32,7 +32,7 @@ class GeocodeController extends Controller
         if ($results === null) {
             $results = $this->fetchThrottled($query);
             if ($results === null) {
-                return response()->json(['message' => __('Pretraga adresa trenutno nije dostupna. Pokušajte ponovo.')], 503);
+                return response()->json(['message' => __('Address search is currently unavailable. Please try again.')], 503);
             }
             Cache::put($key, $results, now()->addDays(self::CACHE_DAYS));
         }
@@ -42,7 +42,7 @@ class GeocodeController extends Controller
 
     private function fetchThrottled(string $query): ?array
     {
-        // Globalno: najviše jedan zahtev ka Nominatim-u u sekundi
+        // Global: at most one request to Nominatim per second
         try {
             return $this->fetchLocked($query);
         } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
@@ -62,7 +62,7 @@ class GeocodeController extends Controller
             try {
                 $response = Http::withHeaders([
                     'User-Agent'      => config('services.nominatim.user_agent'),
-                    'Accept-Language' => 'sr-Latn,sr;q=0.8', // latinica, kao ostatak aplikacije
+                    'Accept-Language' => 'sr-Latn,sr;q=0.8', // Latin script, like the rest of the application
                 ])->timeout(8)->get(rtrim(config('services.nominatim.url'), '/') . '/search', [
                     'q'              => $query,
                     'format'         => 'json',

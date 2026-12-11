@@ -14,14 +14,14 @@ export default function Footer() {
           </div>
 
           <nav className="flex items-center gap-5 text-xs text-gray-500">
-            <Link to="/uslovi-koriscenja" className="hover:text-gray-900 transition-colors">
-              {t('Uslovi korišćenja')}
+            <Link to="/terms" className="hover:text-gray-900 transition-colors">
+              {t('Terms of Service')}
             </Link>
-            <Link to="/politika-privatnosti" className="hover:text-gray-900 transition-colors">
-              {t('Politika privatnosti')}
+            <Link to="/privacy" className="hover:text-gray-900 transition-colors">
+              {t('Privacy Policy')}
             </Link>
             <a href="mailto:info@nadjisalu.rs" className="hover:text-gray-900 transition-colors">
-              {t('Kontakt')}
+              {t('Contact')}
             </a>
           </nav>
         </div>

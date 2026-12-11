@@ -19,11 +19,11 @@ class PublicAdsApiTest extends TestCase
             'user_id'       => $owner->id,
             'type'          => 'venue',
             'status'        => Ad::STATUS_APPROVED,
-            'title'         => 'Test sala',
-            'content'       => 'Opis',
+            'title'         => 'Test venue',
+            'content'       => 'Description',
             'location'      => 'Beograd',
             'paid_until'    => now()->addMonth(),
-            'contact_name'  => 'Pera Perić',
+            'contact_name'  => 'John Smith',
             'contact_phone' => '+381601234567',
             'contact_email' => 'kontakt@example.com',
         ]);
@@ -37,9 +37,9 @@ class PublicAdsApiTest extends TestCase
 
         foreach (['contact_name', 'contact_phone', 'contact_email', 'status',
                   'rejection_reason', 'moderated_at', 'moderated_by', 'user_id', 'user'] as $field) {
-            $this->assertArrayNotHasKey($field, $ad, "Lista ne sme da vraća polje {$field}");
+            $this->assertArrayNotHasKey($field, $ad, "The list must not return the field {$field}");
         }
-        $this->assertSame('Test sala', $ad['title']);
+        $this->assertSame('Test venue', $ad['title']);
     }
 
     public function test_single_ad_shows_contact_but_not_moderation_fields(): void

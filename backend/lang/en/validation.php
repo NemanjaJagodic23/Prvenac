@@ -1,7 +1,7 @@
 <?php
 
-// Dopuna Laravel-ovih engleskih poruka validacije (spaja se sa njima) — samo nazivi polja,
-// isti spisak kao u lang/sr/validation.php
+// Addition to Laravel's English validation messages (merged with them) — attribute names only,
+// same list as in lang/sr/validation.php
 return [
     'attributes' => [
         'name'                  => 'full name',

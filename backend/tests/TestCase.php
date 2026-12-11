@@ -10,8 +10,8 @@ use RuntimeException;
 abstract class TestCase extends BaseTestCase
 {
     /**
-     * Zaštita: RefreshDatabase briše sve tabele. Pre toga proveravamo da smo
-     * zaista na test bazi, da se nikad ne bi obrisali pravi podaci.
+     * Safeguard: RefreshDatabase wipes every table. Before that we check that we are
+     * really on the test database, so real data can never be deleted.
      */
     protected function setUpTraits()
     {
@@ -19,8 +19,8 @@ abstract class TestCase extends BaseTestCase
 
         if ($database !== 'laravel_testing') {
             throw new RuntimeException(
-                "Testovi smeju da rade samo na bazi 'laravel_testing', a povezani su na '{$database}'. " .
-                'Proveri phpunit.xml i da li je config keširan (php artisan config:clear).'
+                "Tests may only run on the 'laravel_testing' database, but they are connected to '{$database}'. " .
+                'Check phpunit.xml and whether the config is cached (php artisan config:clear).'
             );
         }
 
@@ -31,9 +31,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // Symfony test zahtevu sam dodaje "Accept-Language: en-us" — kao i frontend, šaljemo jezik
-        // izričito (srpski); test koji proverava engleski šalje svoje zaglavlje.
-        $this->withHeader('Accept-Language', 'sr');
+        // Tests run in English (the language of the code). Symfony already adds "Accept-Language: en-us";
+        // it is set explicitly here, and LocalizationTest checks Serbian (the default site language).
+        $this->withHeader('Accept-Language', 'en');
     }
 
     protected function admin(): User
@@ -41,7 +41,7 @@ abstract class TestCase extends BaseTestCase
         return User::factory()->create(['is_admin' => true]);
     }
 
-    /** Odobren i aktivan oglas, vidljiv javnosti. */
+    /** An approved and active ad, visible to the public. */
     protected function makeAd(?User $owner = null, array $attributes = []): Ad
     {
         $owner ??= User::factory()->create();
@@ -50,8 +50,8 @@ abstract class TestCase extends BaseTestCase
             'user_id'    => $owner->id,
             'type'       => 'venue',
             'status'     => Ad::STATUS_APPROVED,
-            'title'      => 'Test sala',
-            'content'    => 'Opis sale',
+            'title'      => 'Test venue',
+            'content'    => 'Venue description',
             'location'   => 'Beograd',
             'capacity'   => 200,
             'paid_until' => now()->addMonth(),

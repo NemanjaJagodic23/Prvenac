@@ -2,28 +2,28 @@ import { useState, useEffect, useCallback } from 'react'
 import api from '../api/axios'
 import { t } from '../i18n'
 
-const DAYS = ['Ned', 'Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub']
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = [
-  'Januar','Februar','Mart','April','Maj','Jun',
-  'Jul','Avgust','Septembar','Oktobar','Novembar','Decembar'
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
-// Modovi:
-//   readOnly=false + adId postoji + onToggle → vlasnik označava datum kao zauzet/slobodan (server)
-//   readOnly=false + adId=null + pendingDates+setPendingDates → deferred mod (lokalno, pre kreiranja)
-//   readOnly=true + onSelectDate → posetilac može da klikne datum za pregled cene
-//   readOnly=true bez callback-a → samo prikaz
+// Modes:
+//   readOnly=false + adId exists + onToggle → the owner marks a date as booked/available (server)
+//   readOnly=false + adId=null + pendingDates+setPendingDates → deferred mode (local, before the ad is created)
+//   readOnly=true + onSelectDate → a visitor can click a date to see the price
+//   readOnly=true without a callback → display only
 export default function AvailabilityCalendar({
   adId,
   readOnly = false,
   onToggle,
   selectedDate,
   onSelectDate,
-  pendingDates,        // Set ili niz datuma — koristi se u deferred modu
-  setPendingDates,     // setter za deferred mod
+  pendingDates,        // Set or array of dates — used in deferred mode
+  setPendingDates,     // setter for deferred mode
 }) {
   const today = new Date()
-  // Ako postoji selectedDate, otvori kalendar na taj mesec; inače trenutni
+  // If selectedDate exists, open the calendar on that month; otherwise the current one
   const initialDate = selectedDate ? new Date(selectedDate) : today
   const [year, setYear]   = useState(initialDate.getFullYear())
   const [month, setMonth] = useState(initialDate.getMonth())
@@ -34,7 +34,7 @@ export default function AvailabilityCalendar({
   const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`
   const isDeferred = !readOnly && !adId && !!setPendingDates
 
-  // U deferred modu — sinhronizuj sa pendingDates iz parenta
+  // In deferred mode — sync with pendingDates from the parent
   useEffect(() => {
     if (isDeferred) {
       setBookedDates(new Set(Array.isArray(pendingDates) ? pendingDates : [...(pendingDates || [])]))
@@ -45,8 +45,8 @@ export default function AvailabilityCalendar({
     if (!adId) return
     setLoading(true)
     try {
-      // Vlasnik (izmena) čita svoje zauzete datume preko prijavljene rute — radi i dok oglas
-      // nije javan. Javni /calendar vraća 404 za oglas koji nije javno vidljiv.
+      // The owner (editing) reads their booked dates through the authenticated route — it works even while the ad
+      // is not public. The public /calendar returns 404 for an ad that is not publicly visible.
       let data
       if (!readOnly) {
         data = (await api.get(`/api/ads/${adId}/bookings`, { params: { month: monthKey } })).data
@@ -67,16 +67,16 @@ export default function AvailabilityCalendar({
   }, [fetchCalendar, isDeferred])
 
   const handleDayClick = async (dateStr, isBooked) => {
-    // Selection mode (javni prikaz)
+    // Selection mode (public view)
     if (readOnly && onSelectDate) {
-      if (isBooked) return // ne može da bira zauzete datume
+      if (isBooked) return // booked dates cannot be selected
       onSelectDate(dateStr === selectedDate ? '' : dateStr)
       return
     }
 
     if (readOnly || toggling) return
 
-    // Deferred mod (kreiranje oglasa, nema adId)
+    // Deferred mode (creating an ad, no adId)
     if (isDeferred) {
       setPendingDates(prev => {
         const set = new Set(prev || [])
@@ -86,7 +86,7 @@ export default function AvailabilityCalendar({
       return
     }
 
-    // Edit mode (vlasnik, postoji adId)
+    // Edit mode (owner, adId exists)
     setToggling(dateStr)
     try {
       if (onToggle) {
@@ -102,7 +102,7 @@ export default function AvailabilityCalendar({
     }
   }
 
-  // Ne dozvoli odlazak pre tekućeg meseca
+  // Do not allow going before the current month
   const atCurrentMonth = year < today.getFullYear()
     || (year === today.getFullYear() && month <= today.getMonth())
 
@@ -135,7 +135,7 @@ export default function AvailabilityCalendar({
           type="button"
           onClick={prevMonth}
           disabled={atCurrentMonth}
-          aria-label={t('Prethodni mesec')}
+          aria-label={t('Previous month')}
           className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         >
           ‹
@@ -161,7 +161,7 @@ export default function AvailabilityCalendar({
 
       {/* Days grid */}
       {loading ? (
-        <div className="h-32 flex items-center justify-center text-gray-300 text-sm">{t('Učitavanje...')}</div>
+        <div className="h-32 flex items-center justify-center text-gray-300 text-sm">{t('Loading...')}</div>
       ) : (
         <div className="grid grid-cols-7 gap-0.5">
           {cells.map((day, i) => {
@@ -208,23 +208,23 @@ export default function AvailabilityCalendar({
       <div className="flex items-center gap-3 mt-4 pt-3 border-t border-gray-50 flex-wrap">
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-sm bg-red-100" />
-          <span className="text-xs text-gray-400">{t('Zauzeto')}</span>
+          <span className="text-xs text-gray-400">{t('Booked')}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-sm bg-white border border-gray-200" />
-          <span className="text-xs text-gray-400">{t('Slobodno')}</span>
+          <span className="text-xs text-gray-400">{t('Available')}</span>
         </div>
         {isSelectable && (
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded-sm bg-blue-600" />
-            <span className="text-xs text-gray-400">{t('Odabran')}</span>
+            <span className="text-xs text-gray-400">{t('Selected')}</span>
           </div>
         )}
         {!readOnly && (
-          <span className="text-xs text-gray-300 ml-auto">{t('Kliknite na datum da ga označite')}</span>
+          <span className="text-xs text-gray-300 ml-auto">{t('Click a date to mark it')}</span>
         )}
         {isSelectable && (
-          <span className="text-xs text-gray-300 ml-auto">{t('Kliknite da pogledate cenu')}</span>
+          <span className="text-xs text-gray-300 ml-auto">{t('Click to see the price')}</span>
         )}
       </div>
     </div>

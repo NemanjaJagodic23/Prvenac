@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { useCities } from '../hooks/useCities'
 import { t } from '../i18n'
 
-// Skida srpsku dijakritiku za poređenje (š → s, č → c, itd.)
+// Strips Serbian diacritics for comparison (š → s, č → c, etc.)
 function normalize(s) {
   return s
     .toLowerCase()
@@ -14,7 +14,7 @@ function normalize(s) {
 export default function CityAutocomplete({
   value,
   onChange,
-  placeholder = t('Pretraži grad...'),
+  placeholder = t('Search for a city...'),
   className = '',
   hasError = false,
   required = false,
@@ -25,17 +25,17 @@ export default function CityAutocomplete({
   const [highlighted, setHighlighted] = useState(0)
   const wrapRef = useRef(null)
 
-  // Sync iz spolja
+  // Sync from outside
   useEffect(() => {
     setQuery(value || '')
   }, [value])
 
-  // Klik van komponente — zatvori
+  // Click outside the component — close
   useEffect(() => {
     function onClick(e) {
       if (wrapRef.current && !wrapRef.current.contains(e.target)) {
         setOpen(false)
-        // Ako uneto nije validan grad — vrati prethodnu validnu vrednost
+        // If the input is not a valid city — restore the previous valid value
         if (query && !cities.includes(query)) {
           setQuery(value || '')
         }
@@ -49,7 +49,7 @@ export default function CityAutocomplete({
     const q = normalize(query.trim())
     if (!q) return cities.slice(0, 30)
     const matches = cities.filter(c => normalize(c).includes(q))
-    // Prioritet: počinju sa upita, pa ostali
+    // Priority: those starting with the query first, then the rest
     matches.sort((a, b) => {
       const an = normalize(a).startsWith(q) ? 0 : 1
       const bn = normalize(b).startsWith(q) ? 0 : 1
@@ -80,7 +80,7 @@ export default function CityAutocomplete({
             setQuery(e.target.value)
             setOpen(true)
             setHighlighted(0)
-            // Kad menja tekst, value u parentu nije više sigurno — očisti dok ne odabere
+            // While the text is being changed, the parent's value is no longer reliable — clear it until a city is picked
             if (value && e.target.value !== value) onChange('')
           }}
           onFocus={() => { setOpen(true); setHighlighted(0) }}
@@ -135,7 +135,7 @@ export default function CityAutocomplete({
 
       {open && filtered.length === 0 && query && (
         <div className="absolute z-50 top-full left-0 right-0 mt-1 p-3 bg-white border border-gray-200 rounded-xl shadow-lg text-xs text-gray-400 text-center">
-          {t('Nema grada koji odgovara pretrazi')} „<strong className="text-gray-600">{query}</strong>“
+          {t('No city matches')} „<strong className="text-gray-600">{query}</strong>“
         </div>
       )}
     </div>

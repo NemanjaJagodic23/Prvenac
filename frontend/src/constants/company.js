@@ -1,24 +1,24 @@
 import { t } from '../i18n'
-// Podaci o pružaocu usluge / rukovaocu podacima — koriste ih Uslovi korišćenja i Politika privatnosti.
+// Service provider / data controller details — used by the Terms of Service and the Privacy Policy.
 //
-// TODO(vlasnik): popuniti pre puštanja u rad. Dok je polje null, na stranama se prikazuje
-// "[nije još popunjeno]". Ne upisivati izmišljene podatke.
+// TODO(owner): fill in before going live. While a field is null, the pages show
+// MISSING ("[not filled in yet]"). Do not enter made-up data.
 export const COMPANY = {
-  name:    null, // TODO: pun poslovni naziv (npr. naziv preduzetnika / pravnog lica iz APR-a)
-  address: null, // TODO: adresa sedišta (ulica i broj, poštanski broj, mesto)
-  pib:     null, // TODO: PIB (poreski identifikacioni broj, 9 cifara)
-  mb:      null, // TODO: matični broj (MB, 8 cifara)
+  name:    null, // TODO: full business name (e.g. the sole trader / company name from the APR registry)
+  address: null, // TODO: registered address (street and number, postcode, town)
+  pib:     null, // TODO: PIB (tax identification number, 9 digits)
+  mb:      null, // TODO: registration number (MB, 8 digits)
 
-  // Već korišćeni kontakt e-mailovi
+  // Contact emails already in use
   email:        'info@nadjisalu.rs',
   privacyEmail: 'privacy@nadjisalu.rs',
 }
 
 export const COMPANY_FIELD_LABELS = {
-  get name() { return t('Naziv') },
-  get address() { return t('Adresa') },
-  get pib() { return t('PIB') },
-  get mb() { return t('Matični broj') },
+  get name() { return t('Name') },
+  get address() { return t('Address') },
+  get pib() { return t('Tax ID (PIB)') },
+  get mb() { return t('Registration number') },
 }
 
-export const MISSING = '[nije još popunjeno]'
+export const MISSING = '[not filled in yet]'

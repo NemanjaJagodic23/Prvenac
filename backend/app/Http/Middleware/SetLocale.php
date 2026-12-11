@@ -6,8 +6,8 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-// Jezik odgovora API-ja (poruke, greške validacije) bira se po zaglavlju Accept-Language,
-// koje frontend šalje prema izabranom jeziku. Bez poklapanja ostaje srpski.
+// The API response language (messages, validation errors) is chosen from the Accept-Language header,
+// which the frontend sends for the selected language. Without a match it stays Serbian.
 class SetLocale
 {
     public const LOCALES = ['sr', 'en'];
@@ -21,7 +21,7 @@ class SetLocale
 
     public static function fromRequest(Request $request): string
     {
-        // Prvi u listi je podrazumevani — vraća se i kad zaglavlje ne postoji ili ne odgovara
+        // The first in the list is the default — also returned when the header is missing or does not match
         return $request->getPreferredLanguage(self::LOCALES) ?? self::LOCALES[0];
     }
 }

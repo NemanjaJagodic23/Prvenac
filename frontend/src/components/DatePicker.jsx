@@ -1,12 +1,12 @@
 import { useRef } from 'react'
 import { t, locale } from '../i18n'
 
-// Custom date picker — sakriva native "mm/dd/yyyy" placeholder
-// i prikazuje formatiran tekst na srpskom. Klik otvara native kalendar.
+// Custom date picker — hides the native "mm/dd/yyyy" placeholder
+// and shows formatted text in the site language. Clicking opens the native calendar.
 export default function DatePicker({
   value,
   onChange,
-  placeholder = t('Izaberi datum'),
+  placeholder = t('Pick a date'),
   min,
   max,
   className = '',
@@ -36,7 +36,7 @@ export default function DatePicker({
 
   return (
     <div className={`relative ${className}`}>
-      {/* Native date input — sakriven; samo služi za prikaz picker-a i držanje vrednosti */}
+      {/* Native date input — hidden; only used to show the picker and hold the value */}
       <input
         ref={inputRef}
         type="date"
@@ -48,7 +48,7 @@ export default function DatePicker({
         tabIndex={-1}
         aria-hidden="true"
       />
-      {/* Vidljivo dugme sa custom prikazom */}
+      {/* Visible button with a custom display */}
       <button
         type="button"
         onClick={open}
@@ -63,7 +63,7 @@ export default function DatePicker({
               role="button"
               onClick={(e) => { e.stopPropagation(); onChange('') }}
               className="text-gray-300 hover:text-red-500 transition-colors px-1"
-              title={t('Ukloni datum')}
+              title={t('Clear date')}
             >
               ✕
             </span>

@@ -12,7 +12,7 @@ class LogoutController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json([
-            'message' => __('Uspešno ste se odjavili.'),
+            'message' => __('You have been logged out.'),
         ]);
     }
 }

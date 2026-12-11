@@ -65,7 +65,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallbackDenylist: [/^\/api/, /^\/storage/],
         runtimeCaching: [
-          // API zahtevi — uvek pokušaj mrežu, fallback na keš (kratkog roka)
+          // API requests — always try the network, fall back to a (short-lived) cache
           {
             urlPattern: /^https?:\/\/[^/]+\/api\/.*/,
             handler: 'NetworkFirst',
@@ -74,14 +74,14 @@ export default defineConfig({
               networkTimeoutSeconds: 5,
               expiration: {
                 maxEntries: 100,
-                maxAgeSeconds: 60 * 5, // 5 minuta
+                maxAgeSeconds: 60 * 5, // 5 minutes
               },
               cacheableResponse: {
                 statuses: [0, 200],
               },
             },
           },
-          // Slike oglasa iz Laravel storage-a — keširaj agresivno
+          // Ad images from Laravel storage — cache aggressively
           {
             urlPattern: /^https?:\/\/[^/]+\/storage\/.*\.(?:png|jpg|jpeg|webp|gif|svg)$/,
             handler: 'CacheFirst',
@@ -89,14 +89,14 @@ export default defineConfig({
               cacheName: 'ad-images',
               expiration: {
                 maxEntries: 200,
-                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 dana
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
               },
               cacheableResponse: {
                 statuses: [0, 200],
               },
             },
           },
-          // Spoljašnje fontove i CDN
+          // External fonts and CDN
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
             handler: 'CacheFirst',
@@ -114,8 +114,8 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        // SW samo u produkcijskom buildu. U dev modu pada (nema precache fajlova) i
-        // kešira API odgovore, pa izmene ne bi bile vidljive. Za testiranje PWA:
+        // SW only in the production build. In dev mode it fails (no precache files) and
+        // caches API responses, so changes would not be visible. To test the PWA:
         // npm run build && npm run preview
         enabled: false,
       },
@@ -124,8 +124,8 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 3000,
-    // Dozvoli sve host header-e (Vite 5.4+ default je strogi allowlist)
-    // Potrebno jer nginx proxy-uje na 'frontend:3000' iz Docker mreže
+    // Allow all host headers (Vite 5.4+ defaults to a strict allowlist)
+    // Needed because nginx proxies to 'frontend:3000' from the Docker network
     allowedHosts: true,
     watch: {
       usePolling: true,

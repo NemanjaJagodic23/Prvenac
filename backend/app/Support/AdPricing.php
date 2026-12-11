@@ -7,25 +7,25 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Jedino mesto gde se računa koja cena oglasa važi za zadate uslove.
+ * The only place that works out which ad price applies to the given conditions.
  *
- * Koristi se i za filter cene u /api/ads/active i za cenu na kartici oglasa:
- * backend šalje sažetak (`price`) uz svaki oglas, pa frontend ne računa cenu sam
- * i filter i kartica ne mogu da se razilaze.
+ * Used both for the price filter in /api/ads/active and for the price on the ad card:
+ * the backend sends a summary (`price`) with each ad, so the frontend does not compute the price itself
+ * and the filter and the card cannot disagree.
  *
- * Filter cene se zato radi u PHP-u, a ne u SQL-u: pravila zavise od dana u nedelji
- * (JSON niz), perioda, opsega gostiju i od toga da posebno pravilo (npr. subotnje)
- * isključuje opšte. Ta logika u SQL-u bi bila druga kopija ove funkcije.
+ * The price filter therefore runs in PHP, not in SQL: the rules depend on the day of the week
+ * (JSON array), the period, the guest range and on a special rule (e.g. a Saturday one)
+ * overriding the general ones. That logic in SQL would be a second copy of this function.
  */
 class AdPricing
 {
     /**
-     * Pravila koja važe za zadate uslove.
+     * Rules that apply to the given conditions.
      *
-     * - pravila čiji je period istekao (date_to pre danas) se nikad ne računaju
-     * - sa brojem gostiju: samo pravila čiji opseg guest_min/guest_max obuhvata taj broj
-     * - sa datumom: samo pravila koja važe tog dana (dan u nedelji i period); ako tog
-     *   dana važi posebno pravilo (dani/period), opšta pravila otpadaju. Promocije ostaju.
+     * - rules whose period has ended (date_to before today) are never counted
+     * - with a guest count: only rules whose guest_min/guest_max range includes that number
+     * - with a date: only rules that apply on that day (day of week and period); if a special
+     *   rule (days/period) applies that day, the general rules drop out. Promotions stay.
      *
      * @param  Collection<int, AdPricingRule>  $rules
      */
@@ -55,12 +55,12 @@ class AdPricing
     }
 
     /**
-     * Sažetak cene za karticu i filter. null ako nijedno pravilo ne važi.
+     * Price summary for the card and the filter. null if no rule applies.
      *
-     * - flat:      opseg cena za veče
-     * - per_guest: opseg cena po gostu (+ from_guests ako važi tek od nekog broja gostiju)
-     * - total:     ukupna cena uporediva sa budžetom. Sa brojem gostiju: cena za veče
-     *              ili cena po gostu × broj gostiju. Bez broja gostiju: samo cena za veče.
+     * - flat:      price range for the evening
+     * - per_guest: price range per guest (+ from_guests if it applies only from some guest count)
+     * - total:     total price comparable with the budget. With a guest count: the evening price
+     *              or the per-guest price × guest count. Without a guest count: evening prices only.
      */
     public static function summary(Collection $rules, ?string $date = null, ?int $guests = null): ?array
     {
@@ -72,7 +72,7 @@ class AdPricing
         $flat     = $applicable->where('price_type', '!=', 'per_guest');
         $perGuest = $applicable->where('price_type', 'per_guest');
 
-        // toBase(): obične kolekcije brojeva (Eloquent kolekcija ne može da spaja brojeve)
+        // toBase(): plain collections of numbers (an Eloquent collection cannot merge numbers)
         $flatPrices  = $flat->toBase()->map(fn ($r) => (float) $r->price)->values();
         $guestPrices = $perGuest->toBase()->map(fn ($r) => (float) $r->price)->values();
 
@@ -80,7 +80,7 @@ class AdPricing
             ? $flatPrices->merge($guestPrices->map(fn ($p) => $p * $guests))
             : $flatPrices;
 
-        // "za 80+ gostiju" — samo ako sva pravila po gostu imaju donju granicu
+        // "for 80+ guests" — only if all per-guest rules have a lower bound
         $fromGuests = null;
         if ($perGuest->isNotEmpty() && $perGuest->every(fn ($r) => $r->guest_min > 1)) {
             $fromGuests = (int) $perGuest->min('guest_min');
@@ -94,18 +94,18 @@ class AdPricing
             ],
             'total'     => self::range($totals),
             'guests'    => $guests,
-            // Promocija se ističe samo kad je izabran datum
+            // A promotion is highlighted only when a date is selected
             'has_promo' => $date !== null && $applicable->contains(fn ($r) => $r->is_promotion),
         ];
     }
 
     /**
-     * Da li oglas upada u budžet.
+     * Whether the ad fits the budget.
      *
-     * - price_type=flat:      najniža cena za veče ≤ max
-     * - price_type=per_guest: najniža cena po gostu ≤ max (max je tada iznos po gostu)
-     * - bez tipa ("Bilo koja"): ukupna cena ≤ max. Bez broja gostiju to su samo cene
-     *   za veče, jer se cena po gostu ne može porediti sa budžetom za celo veče.
+     * - price_type=flat:      lowest evening price ≤ max
+     * - price_type=per_guest: lowest per-guest price ≤ max (max is then an amount per guest)
+     * - no type ("Any"):      total price ≤ max. Without a guest count these are evening
+     *   prices only, because a per-guest price cannot be compared with a budget for the whole evening.
      */
     public static function withinBudget(?array $summary, float $max, ?string $priceType): bool
     {
@@ -124,7 +124,7 @@ class AdPricing
 
     public static function appliesToDate(AdPricingRule $rule, string $date): bool
     {
-        $dayOfWeek = Carbon::parse($date)->dayOfWeek; // 0 = nedelja, isto kao u JS-u
+        $dayOfWeek = Carbon::parse($date)->dayOfWeek; // 0 = Sunday, same as in JS
 
         $days = $rule->days_of_week;
         if (is_array($days) && count($days) > 0) {
@@ -132,7 +132,7 @@ class AdPricing
                 return false;
             }
         } elseif ($rule->day_of_week !== null && $rule->day_of_week !== '') {
-            // stari format: jedan dan
+            // old format: a single day
             if ((int) $rule->day_of_week !== $dayOfWeek) {
                 return false;
             }

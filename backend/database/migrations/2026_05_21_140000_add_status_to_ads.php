@@ -20,7 +20,7 @@ return new class extends Migration
                 ->constrained('users')->nullOnDelete();
         });
 
-        // Sve postojeće oglase smatraj odobrenim (da seeder podaci ostanu vidljivi)
+        // Treat all existing ads as approved (so the seeded data stays visible)
         DB::table('ads')->update([
             'status'       => 'approved',
             'moderated_at' => now(),

@@ -18,10 +18,10 @@ class AuthFlowTest extends TestCase
         Notification::fake();
 
         $this->postJson('/api/register', [
-            'name'                  => 'Pera Perić',
+            'name'                  => 'John Smith',
             'email'                 => 'pera@example.com',
-            'password'              => 'lozinka123',
-            'password_confirmation' => 'lozinka123',
+            'password'              => 'password123',
+            'password_confirmation' => 'password123',
             'terms'                 => true,
         ])->assertCreated();
 
@@ -34,10 +34,10 @@ class AuthFlowTest extends TestCase
     public function test_registration_cannot_make_user_admin(): void
     {
         $this->postJson('/api/register', [
-            'name'                  => 'Haker',
+            'name'                  => 'Hacker',
             'email'                 => 'haker@example.com',
-            'password'              => 'lozinka123',
-            'password_confirmation' => 'lozinka123',
+            'password'              => 'password123',
+            'password_confirmation' => 'password123',
             'terms'                 => true,
             'is_admin'              => true,
         ])->assertCreated();
@@ -50,10 +50,10 @@ class AuthFlowTest extends TestCase
         User::factory()->create(['email' => 'postoji@example.com']);
 
         $this->postJson('/api/register', [
-            'name'                  => 'Drugi',
+            'name'                  => 'Second',
             'email'                 => 'postoji@example.com',
-            'password'              => 'lozinka123',
-            'password_confirmation' => 'lozinka123',
+            'password'              => 'password123',
+            'password_confirmation' => 'password123',
             'terms'                 => true,
         ])->assertStatus(422)->assertJsonValidationErrors('email');
     }
@@ -64,10 +64,10 @@ class AuthFlowTest extends TestCase
 
         foreach ([[], ['terms' => false], ['terms' => '0']] as $extra) {
             $this->postJson('/api/register', [
-                'name'                  => 'Bez Uslova',
+                'name'                  => 'Without Terms',
                 'email'                 => 'bezuslova@example.com',
-                'password'              => 'lozinka123',
-                'password_confirmation' => 'lozinka123',
+                'password'              => 'password123',
+                'password_confirmation' => 'password123',
             ] + $extra)->assertStatus(422)->assertJsonValidationErrors('terms');
         }
 
@@ -80,10 +80,10 @@ class AuthFlowTest extends TestCase
         Notification::fake();
 
         $this->postJson('/api/register', [
-            'name'                  => 'Sa Uslovima',
+            'name'                  => 'With Terms',
             'email'                 => 'uslovi@example.com',
-            'password'              => 'lozinka123',
-            'password_confirmation' => 'lozinka123',
+            'password'              => 'password123',
+            'password_confirmation' => 'password123',
             'terms'                 => true,
         ])->assertCreated();
 
@@ -94,7 +94,8 @@ class AuthFlowTest extends TestCase
     {
         Notification::fake();
 
-        $user = User::factory()->unverified()->create(['name' => 'Mika']);
+        $user = User::factory()->unverified()->create(['name' => 'Mike']);
+        app()->setLocale('sr');
         $user->sendEmailVerificationNotification();
 
         Notification::assertSentTo($user, VerifyEmail::class, function ($notification) use ($user) {
@@ -124,17 +125,17 @@ class AuthFlowTest extends TestCase
 
     public function test_unverified_user_cannot_log_in(): void
     {
-        User::factory()->unverified()->create(['email' => 'nov@example.com', 'password' => 'lozinka123']);
+        User::factory()->unverified()->create(['email' => 'nov@example.com', 'password' => 'password123']);
 
-        $this->postJson('/api/login', ['email' => 'nov@example.com', 'password' => 'lozinka123'])
+        $this->postJson('/api/login', ['email' => 'nov@example.com', 'password' => 'password123'])
             ->assertForbidden();
     }
 
     public function test_verified_user_logs_in_and_gets_token(): void
     {
-        User::factory()->create(['email' => 'ok@example.com', 'password' => 'lozinka123']);
+        User::factory()->create(['email' => 'ok@example.com', 'password' => 'password123']);
 
-        $token = $this->postJson('/api/login', ['email' => 'ok@example.com', 'password' => 'lozinka123'])
+        $token = $this->postJson('/api/login', ['email' => 'ok@example.com', 'password' => 'password123'])
             ->assertOk()
             ->assertJsonMissingPath('user.password')
             ->json('token');

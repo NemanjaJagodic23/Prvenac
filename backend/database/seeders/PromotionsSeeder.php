@@ -13,20 +13,20 @@ class PromotionsSeeder extends Seeder
         $year     = Carbon::now()->year;
         $nextYear = $year + 1;
 
-        // Last-minute promo datum (15 dana od danas)
+        // Last-minute promo date (15 days from today)
         $lastMinute = Carbon::now()->addDays(15)->format('Y-m-d');
-        // Sledeći ponedeljak (skoriji slab dan u sedmici)
+        // Next Monday (a slow weekday coming up soon)
         $nextMonday = Carbon::now()->next(Carbon::MONDAY)->format('Y-m-d');
 
         $promos = [
-            // Nova godina — premium cena za luksuzne sale
+            // New Year's Eve — premium price for luxury venues
             'Grand Hall Belvedere' => [
                 'label'      => '🎉 Nova godina',
                 'date_from'  => "{$year}-12-31",
                 'date_to'    => "{$nextYear}-01-01",
                 'price_type' => 'flat',
                 'price'      => 850000,
-                'is_promotion' => false, // premium, nije popust
+                'is_promotion' => false, // premium, not a discount
             ],
             'Crystal Ballroom Novi Sad' => [
                 'label'      => '🎉 Doček Nove godine',
@@ -47,13 +47,13 @@ class PromotionsSeeder extends Seeder
                 'is_promotion' => false,
             ],
 
-            // Last-minute promocije za neke sale
+            // Last-minute promotions for some venues
             'Restoran & Sala Fontana' => [
                 'label'      => '🏷️ Last-minute popust',
                 'date_from'  => $lastMinute,
                 'date_to'    => $lastMinute,
                 'price_type' => 'flat',
-                'price'      => 65000, // popust sa 95k
+                'price'      => 65000, // discount from 95k
                 'is_promotion' => true,
             ],
             'Sala Zora' => [
@@ -61,18 +61,18 @@ class PromotionsSeeder extends Seeder
                 'date_from'  => $lastMinute,
                 'date_to'    => $lastMinute,
                 'price_type' => 'flat',
-                'price'      => 55000, // popust sa 80k
+                'price'      => 55000, // discount from 80k
                 'is_promotion' => true,
             ],
             'Etno kuća Šumadija' => [
                 'label'      => '🏷️ Slabi dan u sedmici',
-                'day_of_week' => 1, // ponedeljak
+                'day_of_week' => 1, // Monday
                 'price_type' => 'flat',
                 'price'      => 45000,
                 'is_promotion' => true,
             ],
 
-            // Praznici — Sveti Sava (27. januar)
+            // Holidays — Saint Sava (27 January)
             'Svečani prostor Palatium' => [
                 'label'      => '✨ Sveti Sava',
                 'date_from'  => "{$nextYear}-01-27",
@@ -82,22 +82,22 @@ class PromotionsSeeder extends Seeder
                 'is_promotion' => false,
             ],
 
-            // Letnja sezona — popust za sale van glavnog sezone
+            // Summer season — discount for venues outside the main season
             'Vila Perun na Zlatiboru' => [
                 'label'      => '🏷️ Promo cena (skori datum)',
                 'date_from'  => $lastMinute,
                 'date_to'    => $lastMinute,
                 'price_type' => 'flat',
-                'price'      => 75000, // popust sa 115k
+                'price'      => 75000, // discount from 115k
                 'is_promotion' => true,
             ],
 
-            // Korporativni — promo za ponedeljak
+            // Corporate — Monday promo
             'Loft 35 Industrial Events' => [
                 'label'        => '🏷️ Ponedeljak promo',
                 'day_of_week'  => 1,
                 'price_type'   => 'flat',
-                'price'        => 95000, // popust sa 140k
+                'price'        => 95000, // discount from 140k
                 'is_promotion' => true,
             ],
         ];
@@ -110,7 +110,7 @@ class PromotionsSeeder extends Seeder
                 continue;
             }
 
-            // Ne dupliraj — proveri da li pravilo sa istim labelom već postoji
+            // No duplicates — check whether a rule with the same label already exists
             $exists = $ad->pricingRules()->where('label', $rule['label'])->exists();
             if ($exists) {
                 $this->command->line("- {$title}: '{$rule['label']}' već postoji (preskačem)");

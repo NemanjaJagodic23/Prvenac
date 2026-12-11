@@ -19,13 +19,13 @@ export default function NotFound() {
       <div className="flex-1 flex items-center justify-center px-6 py-16">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 max-w-md w-full text-center">
           <p className="text-5xl font-bold text-gray-200 mb-3">404</p>
-          <h1 className="text-lg font-semibold text-gray-900 mb-2">{t('Stranica ne postoji')}</h1>
-          <p className="text-sm text-gray-500 mb-6">{t('Proverite adresu ili se vratite na početnu.')}</p>
+          <h1 className="text-lg font-semibold text-gray-900 mb-2">{t('Page not found')}</h1>
+          <p className="text-sm text-gray-500 mb-6">{t('Check the address or go back to the home page.')}</p>
           <Link
             to="/"
             className="inline-block px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
           >
-            {t('Nazad na početnu')}
+            {t('Back to the home page')}
           </Link>
         </div>
       </div>

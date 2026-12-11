@@ -4,7 +4,7 @@ import api from '../api/axios'
 import AuthLayout from '../components/AuthLayout'
 import FormField from '../components/FormField'
 import Alert from '../components/Alert'
-import { t } from '../i18n'
+import { t, tc } from '../i18n'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -24,7 +24,7 @@ export default function ForgotPassword() {
       if (err.response?.status === 422) {
         setErrors(data.errors || {})
       } else {
-        setErrors({ general: data?.message || t('Greška pri slanju linka.') })
+        setErrors({ general: data?.message || t('Failed to send the link.') })
       }
     } finally {
       setLoading(false)
@@ -35,16 +35,16 @@ export default function ForgotPassword() {
     <AuthLayout
       footer={
         <>
-          {t('Setili ste se lozinke?')}{' '}
+          {t('Remembered your password?')}{' '}
           <Link to="/login" className="text-blue-600 hover:underline font-medium">
-            {t('Prijavite se')}
+            {tc('link', 'Log in')}
           </Link>
         </>
       }
     >
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">{t('Zaboravljena lozinka')}</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">{t('Forgotten password')}</h1>
       <p className="text-sm text-gray-400 mb-6">
-        {t('Unesite email adresu naloga i poslaćemo vam link za postavljanje nove lozinke.')}
+        {t("Enter your account's email address and we'll send you a link to set a new password.")}
       </p>
 
       {sent ? (
@@ -56,7 +56,7 @@ export default function ForgotPassword() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <FormField label={t('Email adresa')} error={errors.email}>
+            <FormField label={t('Email address')} error={errors.email}>
               <input
                 type="email"
                 name="email"
@@ -75,7 +75,7 @@ export default function ForgotPassword() {
               disabled={loading}
               className="w-full py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors mt-2"
             >
-              {loading ? t('Slanje...') : t('Pošalji link')}
+              {loading ? t('Sending...') : t('Send link')}
             </button>
           </form>
         </>

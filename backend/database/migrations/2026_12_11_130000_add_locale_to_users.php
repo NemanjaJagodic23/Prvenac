@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    // Jezik korisnika (sr/en) — na njemu mu stižu mejlovi koje ne pokreće on sam (npr. odobrenje oglasa)
+    // User language (sr/en) — emails they do not trigger themselves (e.g. ad approval) are sent in it
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {

@@ -15,7 +15,7 @@ class UserController extends Controller
         ]);
     }
 
-    // PUT /api/user/locale — korisnik promenio jezik sajta; mejlovi mu dalje stižu na tom jeziku
+    // PUT /api/user/locale — the user changed the site language; their emails are sent in it from now on
     public function updateLocale(Request $request)
     {
         $data = $request->validate([

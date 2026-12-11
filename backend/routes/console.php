@@ -8,5 +8,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Brisanje isteklih Sanctum tokena (istekli pre više od 24 h)
+// Delete expired Sanctum tokens (expired more than 24 h ago)
 Schedule::command('sanctum:prune-expired --hours=24')->daily();

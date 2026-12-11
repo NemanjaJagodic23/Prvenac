@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-// Pravila forme oglasa: cene, bend, fajlovi, geokodiranje
+// Ad form rules: prices, band, files, geocoding
 class AdFormRulesTest extends TestCase
 {
     use RefreshDatabase;
@@ -29,7 +29,7 @@ class AdFormRulesTest extends TestCase
     {
         return array_merge([
             'type'          => 'venue',
-            'title'         => 'Sala',
+            'title'         => 'Venue',
             'location'      => 'Beograd',
             'capacity'      => 150,
             'min_guests'    => 30,
@@ -91,7 +91,7 @@ class AdFormRulesTest extends TestCase
 
     public function test_band_ignores_capacity_and_rejects_guest_pricing(): void
     {
-        $band = ['type' => 'band', 'title' => 'Bend', 'location' => 'Beograd', 'capacity' => 100, 'min_guests' => 10];
+        $band = ['type' => 'band', 'title' => 'Band', 'location' => 'Beograd', 'capacity' => 100, 'min_guests' => 10];
 
         $id = $this->actingAs($this->user)->postJson('/api/ads', $band + [
             'pricing_rules' => [['price' => 500, 'price_type' => 'flat']],
@@ -115,9 +115,9 @@ class AdFormRulesTest extends TestCase
         $ad = $this->makeAd($this->user);
 
         $cases = [
-            [UploadedFile::fake()->create('slika.gif', 100, 'image/gif'), 'Dozvoljeni su JPG, PNG, WEBP'],
-            [UploadedFile::fake()->image('foto.png')->size(11 * 1024), 'veća od 10 MB'],
-            [$this->realFile('lazna.jpg', 'ovo je tekst, ne slika'), 'nije ispravna slika'],
+            [UploadedFile::fake()->create('image.gif', 100, 'image/gif'), 'Allowed formats: JPG, PNG, WEBP'],
+            [UploadedFile::fake()->image('photo.png')->size(11 * 1024), 'larger than 10 MB'],
+            [$this->realFile('fake.jpg', 'this is text, not an image'), 'not a valid image'],
         ];
 
         foreach ($cases as [$file, $reason]) {
@@ -131,7 +131,7 @@ class AdFormRulesTest extends TestCase
         $this->assertSame(0, $ad->media()->count());
     }
 
-    // Pravi fajl na disku — tip se prepoznaje po sadržaju (UploadedFile::fake() ga pogađa po ekstenziji)
+    // A real file on disk — the type is detected from the content (UploadedFile::fake() guesses it from the extension)
     private function realFile(string $name, string $content): UploadedFile
     {
         $path = tempnam(sys_get_temp_dir(), 'upl');
@@ -168,7 +168,7 @@ class AdFormRulesTest extends TestCase
                 ->assertJsonPath('results.0.lat', '44.81');
         }
 
-        Http::assertSentCount(1); // drugi put iz keša
+        Http::assertSentCount(1); // second time from the cache
         Http::assertSent(fn ($request) => str_contains($request->header('User-Agent')[0] ?? '', 'NadjiSalu'));
     }
 

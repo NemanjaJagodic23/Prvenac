@@ -31,12 +31,12 @@ class ModerationTest extends TestCase
     {
         $ad = $this->makeAd(null, ['status' => Ad::STATUS_PENDING]);
 
-        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", ['reason' => 'Nema slika'])
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", ['reason' => 'No images'])
             ->assertOk();
 
         $ad->refresh();
         $this->assertSame(Ad::STATUS_REJECTED, $ad->status);
-        $this->assertSame('Nema slika', $ad->rejection_reason);
+        $this->assertSame('No images', $ad->rejection_reason);
     }
 
     public function test_reject_requires_reason(): void
@@ -51,7 +51,7 @@ class ModerationTest extends TestCase
 
     public function test_approving_clears_previous_rejection_reason(): void
     {
-        $ad = $this->makeAd(null, ['status' => Ad::STATUS_REJECTED, 'rejection_reason' => 'Staro']);
+        $ad = $this->makeAd(null, ['status' => Ad::STATUS_REJECTED, 'rejection_reason' => 'Old']);
 
         $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/approve")->assertOk();
 
@@ -60,13 +60,13 @@ class ModerationTest extends TestCase
 
     public function test_queue_shows_pending_by_default_with_counts(): void
     {
-        $this->makeAd(null, ['title' => 'Čeka', 'status' => Ad::STATUS_PENDING]);
-        $this->makeAd(null, ['title' => 'Odobren']);
-        $this->makeAd(null, ['title' => 'Odbijen', 'status' => Ad::STATUS_REJECTED]);
+        $this->makeAd(null, ['title' => 'Waiting', 'status' => Ad::STATUS_PENDING]);
+        $this->makeAd(null, ['title' => 'Approved']);
+        $this->makeAd(null, ['title' => 'Rejected', 'status' => Ad::STATUS_REJECTED]);
 
         $response = $this->actingAs($this->admin())->getJson('/api/admin/moderation')->assertOk();
 
-        $this->assertSame(['Čeka'], collect($response->json('ads'))->pluck('title')->all());
+        $this->assertSame(['Waiting'], collect($response->json('ads'))->pluck('title')->all());
         $response->assertJsonPath('counts', ['pending' => 1, 'approved' => 1, 'rejected' => 1]);
     }
 
@@ -79,8 +79,8 @@ class ModerationTest extends TestCase
 
         Notification::assertSentTo($ad->user, AdApproved::class, function (AdApproved $n) use ($ad) {
             $mail = $n->toMail($ad->user);
-            return $mail->subject === 'Vaš oglas je odobren'
-                && str_contains($mail->actionUrl, "/oglas/{$ad->id}");
+            return $mail->subject === 'Your listing has been approved'
+                && str_contains($mail->actionUrl, "/listing/{$ad->id}");
         });
     }
 
@@ -93,17 +93,17 @@ class ModerationTest extends TestCase
 
         Notification::assertSentTo($ad->user, AdApproved::class, function (AdApproved $n) use ($ad) {
             $mail = $n->toMail($ad->user);
-            return $mail->actionText === 'Pogledaj oglas'
-                && str_ends_with($mail->actionUrl, "/oglas/{$ad->id}")
-                && in_array('Oglas je sada javno vidljiv svim posetiocima.', $mail->introLines, true);
+            return $mail->actionText === 'View listing'
+                && str_ends_with($mail->actionUrl, "/listing/{$ad->id}")
+                && in_array('The listing is now publicly visible to all visitors.', $mail->introLines, true);
         });
     }
 
     public static function notVisibleAfterApproval(): array
     {
         return [
-            'nije plaćen' => [null],
-            'istekao'     => ['2020-01-01 00:00:00'],
+            'not paid' => [null],
+            'expired'     => ['2020-01-01 00:00:00'],
         ];
     }
 
@@ -117,10 +117,10 @@ class ModerationTest extends TestCase
 
         Notification::assertSentTo($ad->user, AdApproved::class, function (AdApproved $n) use ($ad) {
             $mail = $n->toMail($ad->user);
-            return $mail->actionText === 'Aktiviraj oglas'
+            return $mail->actionText === 'Activate listing'
                 && str_ends_with($mail->actionUrl, "/ads/{$ad->id}/pay")
-                && in_array('Vaš oglas je odobren. Aktivirajte ga da bi postao javno vidljiv.', $mail->introLines, true)
-                && !in_array('Oglas je sada javno vidljiv svim posetiocima.', $mail->introLines, true);
+                && in_array('Your listing has been approved. Activate it to make it publicly visible.', $mail->introLines, true)
+                && !in_array('The listing is now publicly visible to all visitors.', $mail->introLines, true);
         });
     }
 
@@ -133,15 +133,15 @@ class ModerationTest extends TestCase
             'sponsored_until' => '2027-03-05 12:00:00',
         ]);
 
-        // Vlasnik menja aktivan oglas → pending, pauza počinje
+        // The owner edits an active ad → pending, the pause starts
         $this->actingAs($owner)->putJson("/api/ads/{$ad->id}", [
-            'title' => 'Novi naslov', 'type' => 'venue',
-            'pricing_rules' => [['label' => 'Standardno', 'price' => 1500, 'price_type' => 'flat']],
+            'title' => 'New title', 'type' => 'venue',
+            'pricing_rules' => [['label' => 'Standard', 'price' => 1500, 'price_type' => 'flat']],
         ])
             ->assertOk()->assertJsonPath('requires_moderation', true);
         $this->assertNotNull($ad->fresh()->moderation_paused_at);
 
-        // Admin odobrava posle 7 dana
+        // The admin approves after 7 days
         $this->travel(7)->days();
         $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/approve")->assertOk();
 
@@ -158,9 +158,9 @@ class ModerationTest extends TestCase
         $ad->sendBackToModeration();
 
         $this->travel(2)->days();
-        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", ['reason' => 'Loše slike'])->assertOk();
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", ['reason' => 'Bad images'])->assertOk();
         $ad->refresh();
-        $this->assertSame('2027-04-01 12:00:00', $ad->paid_until->format('Y-m-d H:i:s'), 'Odbijanje ne produžava');
+        $this->assertSame('2027-04-01 12:00:00', $ad->paid_until->format('Y-m-d H:i:s'), 'Rejection does not extend');
         $this->assertNotNull($ad->moderation_paused_at);
 
         $this->travel(3)->days();
@@ -186,11 +186,11 @@ class ModerationTest extends TestCase
         Notification::fake();
         $ad = $this->makeAd(null, ['status' => Ad::STATUS_PENDING]);
 
-        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", ['reason' => 'Nema slika'])->assertOk();
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", ['reason' => 'No images'])->assertOk();
 
         Notification::assertSentTo($ad->user, AdRejected::class, function (AdRejected $n) use ($ad) {
             $mail = $n->toMail($ad->user);
-            return in_array('Razlog: Nema slika', $mail->introLines, true)
+            return in_array('Reason: No images', $mail->introLines, true)
                 && str_contains($mail->actionUrl, "/ads/{$ad->id}/edit");
         });
     }
@@ -201,7 +201,7 @@ class ModerationTest extends TestCase
 
         $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", [])
             ->assertStatus(422)
-            ->assertJsonPath('errors.reason.0', 'Razlog odbijanja je obavezan.');
+            ->assertJsonPath('errors.reason.0', 'A rejection reason is required.');
     }
 
     public function test_queue_shows_payment_info(): void
@@ -220,12 +220,12 @@ class ModerationTest extends TestCase
 
     public function test_queue_search(): void
     {
-        $this->makeAd(null, ['title' => 'Sala Kristal', 'status' => Ad::STATUS_PENDING]);
-        $this->makeAd(null, ['title' => 'Bend Zvezda', 'status' => Ad::STATUS_PENDING]);
+        $this->makeAd(null, ['title' => 'Kristal Hall', 'status' => Ad::STATUS_PENDING]);
+        $this->makeAd(null, ['title' => 'Zvezda Band', 'status' => Ad::STATUS_PENDING]);
 
         $titles = collect($this->actingAs($this->admin())->getJson('/api/admin/moderation?search=Kristal')->json('ads'))
             ->pluck('title')->all();
 
-        $this->assertSame(['Sala Kristal'], $titles);
+        $this->assertSame(['Kristal Hall'], $titles);
     }
 }

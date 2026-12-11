@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 
 // PWA install prompt:
-// - Android/Chrome/Edge: koristi beforeinstallprompt event → klik na dugme instalira
-// - iOS Safari: prikaže uputstvo (Share → Add to Home Screen) jer iOS nema beforeinstallprompt
+// - Android/Chrome/Edge: uses the beforeinstallprompt event → clicking the button installs
+// - iOS Safari: shows instructions (Share → Add to Home Screen) because iOS has no beforeinstallprompt
 const DISMISS_KEY = 'pwa_install_dismissed_at'
 const DISMISS_DAYS = 14
 
@@ -29,20 +29,20 @@ export default function InstallPrompt() {
   const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
-    // Već instalirana ili nedavno odbijena? Ne prikazuj.
+    // Already installed or recently dismissed? Do not show.
     if (isInStandaloneMode() || wasRecentlyDismissed()) {
       setDismissed(true)
       return
     }
 
-    // Android / Chrome / Edge — uhvati prompt event
+    // Android / Chrome / Edge — capture the prompt event
     const onBeforeInstall = (e) => {
       e.preventDefault()
       setDeferredPrompt(e)
     }
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
 
-    // iOS — prikaži uputstvo posle 8 sekundi (da korisnik prvo vidi sajt)
+    // iOS — show the instructions after 8 seconds (so the user sees the site first)
     if (isIos() && !isInStandaloneMode()) {
       const t = setTimeout(() => setShowIosHint(true), 8000)
       return () => {
@@ -82,14 +82,14 @@ export default function InstallPrompt() {
           <img src="/pwa-192x192.png" alt="" className="w-10 h-10 rounded-lg" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold text-gray-900">{t('Instaliraj Nađi salu')}</p>
+          <p className="text-sm font-bold text-gray-900">{t('Install Nađi salu')}</p>
           {deferredPrompt ? (
             <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-              {t('Pristupaj brže — kao prava aplikacija. Bez App Store-a.')}
+              {t('Faster access — just like a real app. No App Store needed.')}
             </p>
           ) : (
             <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-              {t('Klikni na')} <span className="inline-block px-1.5 py-0.5 bg-gray-100 rounded text-[10px] font-semibold">{t('Share')}</span> {t('u Safari-ju, pa "Add to Home Screen".')}
+              {t('Tap')} <span className="inline-block px-1.5 py-0.5 bg-gray-100 rounded text-[10px] font-semibold">{t('Share')}</span> {t('in Safari, then "Add to Home Screen".')}
             </p>
           )}
 
@@ -99,20 +99,20 @@ export default function InstallPrompt() {
                 onClick={handleInstall}
                 className="px-4 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 transition-colors"
               >
-                {t('Instaliraj')}
+                {t('Install')}
               </button>
             )}
             <button
               onClick={handleDismiss}
               className="px-3 py-1.5 text-xs text-gray-400 hover:text-gray-700 transition-colors"
             >
-              {t('Ne sad')}
+              {t('Not now')}
             </button>
           </div>
         </div>
         <button
           onClick={handleDismiss}
-          aria-label={t('Zatvori')}
+          aria-label={t('Close')}
           className="text-gray-300 hover:text-gray-500 transition-colors shrink-0"
         >
           ✕

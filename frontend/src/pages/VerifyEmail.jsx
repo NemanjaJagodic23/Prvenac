@@ -22,14 +22,14 @@ export default function VerifyEmail() {
       const data = await resendVerification(email)
       setMessage(data.message)
     } catch (err) {
-      setError(err.response?.data?.message || t('Greška pri slanju emaila.'))
+      setError(err.response?.data?.message || t('Failed to send the email.'))
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <AuthLayout footer={<Link to="/login" className="text-blue-600 hover:underline font-medium">{t('Nazad na prijavu')}</Link>}>
+    <AuthLayout footer={<Link to="/login" className="text-blue-600 hover:underline font-medium">{t('Back to login')}</Link>}>
       <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mb-5">
         <svg className="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -37,9 +37,9 @@ export default function VerifyEmail() {
         </svg>
       </div>
 
-      <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('Potvrdite email adresu')}</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('Verify your email address')}</h1>
       <p className="text-sm text-gray-500 mb-6">
-        {t('Poslali smo vam link za potvrdu. Proverite inbox i folder za neželjenu poštu.')}
+        {t('We have sent you a verification link. Check your inbox and spam folder.')}
       </p>
 
       <div className="space-y-3 mb-4">
@@ -49,7 +49,7 @@ export default function VerifyEmail() {
 
       <form onSubmit={handleResend} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">{t('Vaša email adresa')}</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{t('Your email address')}</label>
           <input
             type="email"
             value={email}
@@ -63,7 +63,7 @@ export default function VerifyEmail() {
           disabled={loading}
           className="w-full py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
         >
-          {loading ? t('Slanje...') : t('Pošalji link ponovo')}
+          {loading ? t('Sending...') : t('Resend link')}
         </button>
       </form>
     </AuthLayout>

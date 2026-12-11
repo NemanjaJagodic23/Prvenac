@@ -13,18 +13,18 @@ class AdAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Rute koje sme da koristi samo vlasnik oglasa: [metoda, putanja, telo] */
+    /** Routes only the ad owner may use: [method, path, body] */
     public static function ownerOnlyRoutes(): array
     {
         return [
-            'prikaz'              => ['GET',    '/api/ads/{ad}', []],
-            'izmena'              => ['PUT',    '/api/ads/{ad}', ['title' => 'Preuzeto']],
-            'brisanje'            => ['DELETE', '/api/ads/{ad}', []],
-            'plaćanje'            => ['POST',   '/api/ads/{ad}/pay', ['plan' => 'monthly']],
-            'besplatna aktivacija'=> ['POST',   '/api/ads/{ad}/activate-free', []],
+            'view'              => ['GET',    '/api/ads/{ad}', []],
+            'update'              => ['PUT',    '/api/ads/{ad}', ['title' => 'Taken over']],
+            'delete'            => ['DELETE', '/api/ads/{ad}', []],
+            'payment'            => ['POST',   '/api/ads/{ad}/pay', ['plan' => 'monthly']],
+            'free activation'=> ['POST',   '/api/ads/{ad}/activate-free', []],
             'upload'              => ['POST',   '/api/ads/{ad}/media', ['type' => 'image']],
-            'zauzet termin'       => ['POST',   '/api/ads/{ad}/bookings', ['date' => '2027-01-15']],
-            'kalendar vlasnika'   => ['GET',    '/api/ads/{ad}/bookings', []],
+            'booked date'       => ['POST',   '/api/ads/{ad}/bookings', ['date' => '2027-01-15']],
+            'owner calendar'   => ['GET',    '/api/ads/{ad}/bookings', []],
         ];
     }
 
@@ -38,8 +38,8 @@ class AdAuthorizationTest extends TestCase
             ->json($method, str_replace('{ad}', $ad->id, $uri), $body)
             ->assertForbidden();
 
-        // Oglas je ostao netaknut
-        $this->assertDatabaseHas('ads', ['id' => $ad->id, 'title' => 'Test sala']);
+        // The ad was left untouched
+        $this->assertDatabaseHas('ads', ['id' => $ad->id, 'title' => 'Test venue']);
     }
 
     #[DataProvider('ownerOnlyRoutes')]
@@ -57,9 +57,9 @@ class AdAuthorizationTest extends TestCase
         $ownAd = $this->makeAd($attacker);
         $victimAd = $this->makeAd();
 
-        Storage::disk('public')->put("ads/{$victimAd->id}/slika.jpg", 'x');
+        Storage::disk('public')->put("ads/{$victimAd->id}/image.jpg", 'x');
         $victimMedia = AdMedia::create([
-            'ad_id' => $victimAd->id, 'type' => 'image', 'path' => "ads/{$victimAd->id}/slika.jpg", 'order' => 0,
+            'ad_id' => $victimAd->id, 'type' => 'image', 'path' => "ads/{$victimAd->id}/image.jpg", 'order' => 0,
         ]);
 
         $this->actingAs($attacker)
@@ -67,18 +67,18 @@ class AdAuthorizationTest extends TestCase
             ->assertNotFound();
 
         $this->assertDatabaseHas('ad_media', ['id' => $victimMedia->id]);
-        Storage::disk('public')->assertExists("ads/{$victimAd->id}/slika.jpg");
+        Storage::disk('public')->assertExists("ads/{$victimAd->id}/image.jpg");
     }
 
     public function test_user_ad_list_contains_only_own_ads(): void
     {
         $user = User::factory()->create();
-        $this->makeAd($user, ['title' => 'Moj oglas']);
-        $this->makeAd(null, ['title' => 'Tuđi oglas']);
+        $this->makeAd($user, ['title' => 'My listing']);
+        $this->makeAd(null, ['title' => 'Someone else\'s listing']);
 
         $titles = collect($this->actingAs($user)->getJson('/api/ads')->assertOk()->json('ads'))->pluck('title');
 
-        $this->assertEquals(['Moj oglas'], $titles->all());
+        $this->assertEquals(['My listing'], $titles->all());
     }
 
     public static function adminRoutes(): array
