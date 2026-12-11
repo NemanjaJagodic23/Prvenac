@@ -65,7 +65,8 @@ export function LogoMark({ size = 28, tone = 'dark', className = '' }) {
 }
 
 // Wordmark + simbol — za header-e.
-export default function Logo({ size = 'md', tone = 'dark', className = '' }) {
+// textClassName: klase za tekst "nađi salu.rs" (podrazumevano vidljiv); npr. 'hidden sm:inline-flex'
+export default function Logo({ size = 'md', tone = 'dark', className = '', textClassName = 'inline-flex' }) {
   const sizes = {
     sm: { mark: 28, text: 'text-sm',   rs: 'text-[9px]'  },
     md: { mark: 34, text: 'text-base', rs: 'text-[10px]' },
@@ -79,7 +80,7 @@ export default function Logo({ size = 'md', tone = 'dark', className = '' }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <LogoMark size={s.mark} tone={tone} />
-      <span className="inline-flex items-baseline gap-0.5">
+      <span className={`${textClassName} items-baseline gap-0.5`}>
         <span className={`font-extrabold tracking-tight ${s.text} ${textCls}`}>nađi salu</span>
         <span className={`font-semibold ${s.rs} ${rsCls}`}>.rs</span>
       </span>

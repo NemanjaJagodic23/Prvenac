@@ -82,14 +82,15 @@ export default function AdminUserDetail() {
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
       <header className="bg-gray-900 text-white">
-        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <Link to="/admin" className="hover:opacity-80">
-              <Logo size="md" tone="light" />
+              {/* Na telefonu samo znak, bez teksta — da zaglavlje ne bude šire od ekrana */}
+              <Logo size="md" tone="light" textClassName="hidden sm:inline-flex" />
             </Link>
             <span className="px-2 py-0.5 bg-amber-500 text-xs font-bold rounded">ADMIN</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
             <button onClick={() => navigate('/admin')} className="text-xs text-gray-300 hover:text-white">
               ← Admin panel
             </button>
@@ -100,21 +101,21 @@ export default function AdminUserDetail() {
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {loading && <p className="text-center py-20 text-gray-300 text-sm">Učitavanje...</p>}
         {error && <p className="text-center py-20 text-red-500 text-sm">{error}</p>}
 
         {data && (
           <>
             {/* User info hero */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
-              <div className="flex items-start gap-4">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 mb-6">
+              <div className="flex items-start gap-4 flex-wrap sm:flex-nowrap">
                 <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-2xl shrink-0">
                   {data.name?.[0]?.toUpperCase() || '?'}
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <h1 className="text-2xl font-bold text-gray-900">{data.name}</h1>
+                    <h1 className="text-xl sm:text-2xl font-bold text-gray-900 break-words">{data.name}</h1>
                     {data.is_admin && (
                       <span className="text-[10px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-bold tracking-wide">ADMIN</span>
                     )}
@@ -122,7 +123,7 @@ export default function AdminUserDetail() {
                       <span className="text-[10px] px-1.5 py-0.5 bg-red-600 text-white rounded font-bold tracking-wide">BLOKIRAN</span>
                     )}
                   </div>
-                  <p className="text-sm text-gray-500">{data.email}</p>
+                  <p className="text-sm text-gray-500 break-all">{data.email}</p>
                   <p className="text-xs text-gray-400 mt-1">
                     Registrovan: {new Date(data.created_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </p>
@@ -136,7 +137,7 @@ export default function AdminUserDetail() {
                   <button
                     onClick={handleToggleBlock}
                     disabled={blockBusy}
-                    className={`px-4 py-2 text-sm font-semibold rounded-lg shrink-0 disabled:opacity-40 transition-colors ${
+                    className={`w-full sm:w-auto px-4 py-2 text-sm font-semibold rounded-lg shrink-0 disabled:opacity-40 transition-colors ${
                       data.blocked_at
                         ? 'border border-gray-200 text-gray-700 hover:bg-gray-50'
                         : 'border border-red-200 text-red-600 hover:bg-red-50'
@@ -166,6 +167,39 @@ export default function AdminUserDetail() {
               {data.ads.length === 0 ? (
                 <p className="px-6 py-8 text-center text-sm text-gray-400">Korisnik nema oglase.</p>
               ) : (
+                <>
+                {/* Telefon — kartice umesto tabele */}
+                <ul className="sm:hidden divide-y divide-gray-50">
+                  {data.ads.map(ad => {
+                    const s = adStatus(ad)
+                    return (
+                      <li key={ad.id}>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/oglas/${ad.id}`)}
+                          className="w-full text-left px-4 py-3 hover:bg-gray-50"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-sm font-medium text-gray-800 break-words min-w-0">
+                              {ad.title}
+                              {ad.is_sponsored && <span className="ml-2 text-[9px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-bold">⭐</span>}
+                            </p>
+                            <span className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full font-semibold ${s.cls}`}>{s.label}</span>
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1">
+                            {ad.location || '—'}
+                            {ad.paid_until && <> · plaćen do {new Date(ad.paid_until).toLocaleDateString('sr-Latn-RS')}</>}
+                          </p>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            Plaćanja: {ad.payments_count} · Prihod:{' '}
+                            <span className="font-semibold text-blue-600">{Math.round(ad.revenue).toLocaleString('sr-Latn-RS')} RSD</span>
+                          </p>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <div className="hidden sm:block overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 border-b border-gray-100">
                     <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
@@ -210,6 +244,8 @@ export default function AdminUserDetail() {
                     ))}
                   </tbody>
                 </table>
+                </div>
+                </>
               )}
             </div>
 
@@ -221,6 +257,29 @@ export default function AdminUserDetail() {
               {data.payments.length === 0 ? (
                 <p className="px-6 py-8 text-center text-sm text-gray-400">Nema plaćanja.</p>
               ) : (
+                <>
+                {/* Telefon — kartice umesto tabele */}
+                <ul className="sm:hidden divide-y divide-gray-50">
+                  {data.payments.map(p => (
+                    <li key={p.id} className="px-4 py-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm text-gray-800 break-words min-w-0">{p.ad?.title || '—'}</p>
+                        <span className="shrink-0 text-sm font-semibold text-blue-600">
+                          {Math.round(p.amount).toLocaleString('sr-Latn-RS')} RSD
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {PLAN_LABELS[p.plan] || p.plan}
+                        {p.sponsored && <span className="ml-1 text-[9px] px-1 py-0.5 bg-amber-500 text-white rounded font-bold">⭐</span>}
+                        {' · '}
+                        {new Date(p.paid_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })}
+                        {' u '}
+                        {new Date(p.paid_at).toLocaleTimeString('sr-Latn-RS', { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden sm:block overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 border-b border-gray-100">
                     <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
@@ -251,6 +310,8 @@ export default function AdminUserDetail() {
                     ))}
                   </tbody>
                 </table>
+                </div>
+                </>
               )}
             </div>
           </>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
 import { useAuth } from '../context/AuthContext'
 import Pagination from '../components/Pagination'
+import TableScroll from '../components/TableScroll'
 import DatePicker from '../components/DatePicker'
 import Logo from '../components/Logo'
 import { pluralSr, countAds } from '../utils/plural'
@@ -279,12 +280,13 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
       <header className="bg-gray-900 text-white">
-        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Logo size="md" tone="light" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {/* Na telefonu samo znak, bez teksta — da zaglavlje ne bude šire od ekrana */}
+              <Logo size="md" tone="light" textClassName="hidden sm:inline-flex" />
             <span className="px-2 py-0.5 bg-amber-500 text-xs font-bold rounded">ADMIN</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
             <span className="text-xs text-gray-400 hidden sm:block">{user.email}</span>
             <button onClick={() => navigate('/')} className="text-xs text-gray-300 hover:text-white">
               ← Na sajt
@@ -296,14 +298,14 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      {/* Tabs */}
+      {/* Tabs — na uskom ekranu traka ima sopstveni horizontalni skrol, strana ne */}
       <div className="bg-white border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-6 flex gap-1">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto whitespace-nowrap">
           {TABS.map(t => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
-              className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
+              className={`shrink-0 px-3 sm:px-4 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
                 tab === t.key
                   ? 'border-blue-600 text-blue-600'
                   : 'border-transparent text-gray-500 hover:text-gray-900'
@@ -320,7 +322,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {loading && (
           <div className="text-center py-20 text-gray-300 text-sm">Učitavanje statistike...</div>
         )}
@@ -356,7 +358,7 @@ export default function AdminDashboard() {
               const avgRev = totalRev / data.monthly.length
               const monthNames = ['Jan','Feb','Mar','Apr','Maj','Jun','Jul','Avg','Sep','Okt','Nov','Dec']
               return (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 overflow-hidden">
                   <div className="flex items-baseline justify-between mb-1 flex-wrap gap-2">
                     <h2 className="text-xl font-bold text-gray-900">Prihod po mesecima</h2>
                     <div className="flex gap-5 text-xs items-center flex-wrap">
@@ -398,9 +400,9 @@ export default function AdminDashboard() {
                   </p>
 
                   {/* Sam grafikon */}
-                  <div className="flex gap-3">
+                  <div className="flex gap-2 sm:gap-3">
                     {/* Y-osa labele */}
-                    <div className="w-14 flex flex-col justify-between text-[10px] text-gray-300 text-right pr-1 h-72">
+                    <div className="w-10 sm:w-14 shrink-0 flex flex-col justify-between text-[9px] sm:text-[10px] text-gray-300 text-right pr-1 h-72">
                       <span>{Math.round(max).toLocaleString('sr-Latn-RS')}</span>
                       <span>{Math.round(max * 0.75).toLocaleString('sr-Latn-RS')}</span>
                       <span>{Math.round(max * 0.5).toLocaleString('sr-Latn-RS')}</span>
@@ -409,7 +411,7 @@ export default function AdminDashboard() {
                     </div>
 
                     {/* Plot area */}
-                    <div className="flex-1 flex flex-col">
+                    <div className="flex-1 min-w-0 flex flex-col">
                       {/* Bars container with grid lines */}
                       <div className="relative h-72">
                         {/* Grid linije */}
@@ -420,7 +422,7 @@ export default function AdminDashboard() {
                         </div>
 
                         {/* Bars */}
-                        <div className="absolute inset-0 flex items-end gap-2">
+                        <div className="absolute inset-0 flex items-end gap-1 sm:gap-2">
                           {data.monthly.map(m => {
                             const venue = Number(m.revenue_venue) || 0
                             const band  = Number(m.revenue_band)  || 0
@@ -429,7 +431,7 @@ export default function AdminDashboard() {
                             const h = max > 0 ? Math.max(2, (value / max) * 100) : 2
 
                             return (
-                              <div key={m.month} className="flex-1 group relative" style={{ height: `${h}%` }}>
+                              <div key={m.month} className="flex-1 min-w-0 group relative" style={{ height: `${h}%` }}>
                                 {/* Stacked bars — Sve: venue + band sa različitim bojama */}
                                 {revenueFilter === 'all' && total > 0 ? (
                                   <div className="absolute inset-0 flex flex-col-reverse rounded-t-md overflow-hidden shadow-sm">
@@ -477,13 +479,13 @@ export default function AdminDashboard() {
                       </div>
 
                       {/* X-osa labele */}
-                      <div className="flex gap-2 mt-2">
+                      <div className="flex gap-1 sm:gap-2 mt-2 overflow-hidden">
                         {data.monthly.map(m => {
                           const [year, month] = m.month.split('-')
                           const monthLabel = monthNames[parseInt(month) - 1]
                           return (
-                            <div key={m.month} className="flex-1 text-center">
-                              <span className="text-[11px] font-medium text-gray-600">{monthLabel}</span>
+                            <div key={m.month} className="flex-1 min-w-0 text-center">
+                              <span className="text-[9px] sm:text-[11px] font-medium text-gray-600">{monthLabel}</span>
                               <span className="block text-[9px] text-gray-300">{year.slice(2)}</span>
                             </div>
                           )
@@ -617,7 +619,7 @@ export default function AdminDashboard() {
                   <button
                     key={opt.key}
                     onClick={() => setModFilters(f => ({ ...f, status: opt.key }))}
-                    className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${colorMap[opt.color]}`}
+                    className={`flex-1 px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${colorMap[opt.color]}`}
                   >
                     {opt.label}
                     <span className="ml-2 text-xs opacity-70">({opt.count})</span>
@@ -915,7 +917,7 @@ export default function AdminDashboard() {
                 <option value="user">Bez admina</option>
               </select>
             </FilterBar>
-            <table className="w-full text-sm">
+            <TableScroll><table className="w-full min-w-[640px] text-sm">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                   <th className="px-4 py-3">Korisnik</th>
@@ -946,7 +948,7 @@ export default function AdminDashboard() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></TableScroll>
             <Pagination meta={usersMeta} onPageChange={setUsersPage} />
           </div>
         )}
@@ -992,7 +994,7 @@ export default function AdminDashboard() {
                 <option value="sponsored">⭐ Sponzorisani</option>
               </select>
             </FilterBar>
-            <table className="w-full text-sm">
+            <TableScroll><table className="w-full min-w-[640px] text-sm">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                   <th className="px-4 py-3">Oglas</th>
@@ -1035,7 +1037,7 @@ export default function AdminDashboard() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></TableScroll>
             <Pagination meta={adsMeta} onPageChange={setAdsPage} />
           </div>
         )}
@@ -1086,7 +1088,7 @@ export default function AdminDashboard() {
                 ⭐ Samo sponzorisane
               </label>
             </FilterBar>
-            <table className="w-full text-sm">
+            <TableScroll><table className="w-full min-w-[640px] text-sm">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                   <th className="px-4 py-3">Datum</th>
@@ -1117,7 +1119,7 @@ export default function AdminDashboard() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></TableScroll>
             <Pagination meta={paymentsMeta} onPageChange={setPaymentsPage} />
           </div>
         )}
