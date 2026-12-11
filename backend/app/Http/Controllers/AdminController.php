@@ -340,12 +340,15 @@ class AdminController extends Controller
     {
         $wasApproved = $ad->status === Ad::STATUS_APPROVED;
 
-        $ad->update([
+        $ad->forceFill([
             'status'           => Ad::STATUS_APPROVED,
             'rejection_reason' => null,
             'moderated_at'     => now(),
             'moderated_by'     => $request->user()->id,
         ]);
+        // Vrati plaćeno vreme izgubljeno dok je izmenjen aktivan oglas čekao odobrenje
+        $ad->resumeAfterModeration();
+        $ad->save();
 
         // Mejl vlasniku samo kad se status zaista promeni (ne pri ponovljenom kliku)
         if (!$wasApproved) {

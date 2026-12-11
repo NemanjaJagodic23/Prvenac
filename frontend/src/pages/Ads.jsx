@@ -3,11 +3,14 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import api from '../api/axios'
 import Navbar from '../components/Navbar'
 import Layout from '../components/Layout'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 export default function Ads() {
   const [ads, setAds] = useState([])
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(null)
+  const [confirmDelete, setConfirmDelete] = useState(null) // oglas za koji se traži potvrda brisanja
+  const [deleteError, setDeleteError] = useState(null)
   const navigate = useNavigate()
   // Poruka posle čuvanja izmene (npr. "izmene čekaju odobrenje administratora")
   const flash = useLocation().state?.flash
@@ -18,12 +21,17 @@ export default function Ads() {
       .finally(() => setLoading(false))
   }, [])
 
-  const handleDelete = async (id) => {
-    if (!confirm('Obrisati oglas?')) return
+  const handleDelete = async () => {
+    const id = confirmDelete.id
     setDeleting(id)
+    setDeleteError(null)
     try {
       await api.delete(`/api/ads/${id}`)
       setAds((prev) => prev.filter((a) => a.id !== id))
+      setConfirmDelete(null)
+    } catch (err) {
+      setConfirmDelete(null)
+      setDeleteError(err.response?.data?.message || 'Brisanje oglasa nije uspelo.')
     } finally {
       setDeleting(null)
     }
@@ -50,6 +58,11 @@ export default function Ads() {
         {flash && (
           <div className="mb-5 p-3 bg-yellow-50 border border-yellow-100 rounded-xl text-yellow-800 text-sm">
             {flash}
+          </div>
+        )}
+        {deleteError && (
+          <div className="mb-5 p-3 bg-red-50 border border-red-100 rounded-xl text-red-600 text-sm">
+            {deleteError}
           </div>
         )}
 
@@ -176,7 +189,7 @@ export default function Ads() {
                     Izmeni
                   </button>
                   <button
-                    onClick={() => handleDelete(ad.id)}
+                    onClick={() => setConfirmDelete(ad)}
                     disabled={deleting === ad.id}
                     className="px-3 py-1.5 text-xs font-medium border border-red-100 rounded-lg text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors"
                   >
@@ -188,6 +201,16 @@ export default function Ads() {
           ))}
         </div>
       </div>
+      <ConfirmDialog
+        open={!!confirmDelete}
+        title="Obrisati oglas?"
+        message={confirmDelete ? `Oglas „${confirmDelete.title}“ biće trajno obrisan, zajedno sa slikama i videom.` : ''}
+        confirmLabel="Obriši"
+        danger
+        busy={deleting !== null}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </Layout>
   )
 }

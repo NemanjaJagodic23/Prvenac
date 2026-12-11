@@ -166,6 +166,20 @@ class AdManagementTest extends TestCase
         $this->assertSame(Ad::STATUS_APPROVED, $ad->fresh()->status);
     }
 
+    public function test_update_with_minimum_above_capacity_is_rejected_and_changes_nothing(): void
+    {
+        $ad = $this->makeAd($this->user, ['capacity' => 200, 'min_guests' => 50]);
+
+        $this->actingAs($this->user)
+            ->putJson("/api/ads/{$ad->id}", $this->validPayload(['capacity' => 50, 'min_guests' => 100]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('min_guests');
+
+        $ad->refresh();
+        $this->assertSame([200, 50, Ad::STATUS_APPROVED], [$ad->capacity, $ad->min_guests, $ad->status]);
+        $this->assertNull($ad->moderation_paused_at);
+    }
+
     public function test_changing_only_booked_dates_does_not_require_moderation(): void
     {
         $ad = $this->makeAd($this->user);

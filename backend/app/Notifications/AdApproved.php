@@ -28,15 +28,17 @@ class AdApproved extends Notification implements ShouldQueue
 
         $mail = (new MailMessage)
             ->subject('Vaš oglas je odobren')
-            ->greeting('Zdravo, ' . $notifiable->name . '!')
-            ->line('Vaš oglas „' . $this->ad->title . '“ je odobren.');
+            ->greeting('Zdravo, ' . $notifiable->name . '!');
 
-        // Odobren, ali još nije aktiviran (plaćen) — link vodi na aktivaciju, ne na javnu stranu
-        if ($this->ad->isActive()) {
-            $mail->line('Oglas je sada javno vidljiv svim posetiocima.')
+        // Isti uslov kao javna strana oglasa: link na /oglas/{id} samo ako se oglas tamo zaista vidi.
+        // Inače (nije plaćen/aktiviran ili je istekao) link vodi na aktivaciju.
+        if ($this->ad->isPubliclyVisible()) {
+            $mail->line('Vaš oglas „' . $this->ad->title . '“ je odobren.')
+                ->line('Oglas je sada javno vidljiv svim posetiocima.')
                 ->action('Pogledaj oglas', $base . '/oglas/' . $this->ad->id);
         } else {
-            $mail->line('Da bi bio vidljiv posetiocima, oglas je potrebno još aktivirati.')
+            $mail->line('Vaš oglas je odobren. Aktivirajte ga da bi postao javno vidljiv.')
+                ->line('Oglas: „' . $this->ad->title . '“')
                 ->action('Aktiviraj oglas', $base . '/ads/' . $this->ad->id . '/pay');
         }
 

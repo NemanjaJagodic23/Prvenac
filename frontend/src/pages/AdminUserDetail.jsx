@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import api from '../api/axios'
 import { useAuth } from '../context/AuthContext'
 import Logo from '../components/Logo'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 const PLAN_LABELS = {
   monthly:     '1 mesec',
@@ -51,14 +52,10 @@ export default function AdminUserDetail() {
 
   const [blockBusy, setBlockBusy] = useState(false)
   const [blockError, setBlockError] = useState(null)
+  const [confirmBlock, setConfirmBlock] = useState(false) // modal za potvrdu (umesto window.confirm)
 
   const handleToggleBlock = async () => {
     const blocking = !data.blocked_at
-    const question = blocking
-      ? `Blokirati korisnika ${data.name}?\n\nNeće moći da se prijavi, biće odmah odjavljen, a njegovi oglasi neće biti javno vidljivi.`
-      : `Odblokirati korisnika ${data.name}?\n\nPonovo će moći da se prijavi, a njegovi odobreni i plaćeni oglasi biće javno vidljivi.`
-    if (!window.confirm(question)) return
-
     setBlockBusy(true)
     setBlockError(null)
     try {
@@ -68,6 +65,7 @@ export default function AdminUserDetail() {
       setBlockError(err.response?.data?.message || 'Greška pri izmeni statusa korisnika.')
     } finally {
       setBlockBusy(false)
+      setConfirmBlock(false)
     }
   }
 
@@ -135,7 +133,7 @@ export default function AdminUserDetail() {
                 </div>
                 {!data.is_admin && data.id !== currentUser.id && (
                   <button
-                    onClick={handleToggleBlock}
+                    onClick={() => setConfirmBlock(true)}
                     disabled={blockBusy}
                     className={`w-full sm:w-auto px-4 py-2 text-sm font-semibold rounded-lg shrink-0 disabled:opacity-40 transition-colors ${
                       data.blocked_at
@@ -317,6 +315,21 @@ export default function AdminUserDetail() {
           </>
         )}
       </div>
+
+      {data && (
+        <ConfirmDialog
+          open={confirmBlock}
+          title={data.blocked_at ? `Odblokirati korisnika ${data.name}?` : `Blokirati korisnika ${data.name}?`}
+          message={data.blocked_at
+            ? 'Ponovo će moći da se prijavi, a njegovi odobreni i plaćeni oglasi biće javno vidljivi.'
+            : 'Neće moći da se prijavi, biće odmah odjavljen, a njegovi oglasi neće biti javno vidljivi.'}
+          confirmLabel={data.blocked_at ? 'Odblokiraj' : 'Blokiraj'}
+          danger={!data.blocked_at}
+          busy={blockBusy}
+          onConfirm={handleToggleBlock}
+          onCancel={() => setConfirmBlock(false)}
+        />
+      )}
     </div>
   )
 }

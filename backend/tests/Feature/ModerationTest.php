@@ -84,6 +84,103 @@ class ModerationTest extends TestCase
         });
     }
 
+    public function test_approval_email_for_visible_ad_links_to_public_page(): void
+    {
+        Notification::fake();
+        $ad = $this->makeAd(null, ['status' => Ad::STATUS_PENDING]);
+
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/approve")->assertOk();
+
+        Notification::assertSentTo($ad->user, AdApproved::class, function (AdApproved $n) use ($ad) {
+            $mail = $n->toMail($ad->user);
+            return $mail->actionText === 'Pogledaj oglas'
+                && str_ends_with($mail->actionUrl, "/oglas/{$ad->id}")
+                && in_array('Oglas je sada javno vidljiv svim posetiocima.', $mail->introLines, true);
+        });
+    }
+
+    public static function notVisibleAfterApproval(): array
+    {
+        return [
+            'nije plaćen' => [null],
+            'istekao'     => ['2020-01-01 00:00:00'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('notVisibleAfterApproval')]
+    public function test_approval_email_for_inactive_ad_links_to_activation(?string $paidUntil): void
+    {
+        Notification::fake();
+        $ad = $this->makeAd(null, ['status' => Ad::STATUS_PENDING, 'paid_until' => $paidUntil]);
+
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/approve")->assertOk();
+
+        Notification::assertSentTo($ad->user, AdApproved::class, function (AdApproved $n) use ($ad) {
+            $mail = $n->toMail($ad->user);
+            return $mail->actionText === 'Aktiviraj oglas'
+                && str_ends_with($mail->actionUrl, "/ads/{$ad->id}/pay")
+                && in_array('Vaš oglas je odobren. Aktivirajte ga da bi postao javno vidljiv.', $mail->introLines, true)
+                && !in_array('Oglas je sada javno vidljiv svim posetiocima.', $mail->introLines, true);
+        });
+    }
+
+    public function test_paid_time_is_returned_for_days_spent_waiting_for_reapproval(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::create(2027, 3, 1, 12));
+        $owner = \App\Models\User::factory()->create();
+        $ad = $this->makeAd($owner, [
+            'paid_until'      => '2027-03-11 12:00:00',
+            'sponsored_until' => '2027-03-05 12:00:00',
+        ]);
+
+        // Vlasnik menja aktivan oglas → pending, pauza počinje
+        $this->actingAs($owner)->putJson("/api/ads/{$ad->id}", [
+            'title' => 'Novi naslov', 'type' => 'venue',
+            'pricing_rules' => [['label' => 'Standardno', 'price' => 1500, 'price_type' => 'flat']],
+        ])
+            ->assertOk()->assertJsonPath('requires_moderation', true);
+        $this->assertNotNull($ad->fresh()->moderation_paused_at);
+
+        // Admin odobrava posle 7 dana
+        $this->travel(7)->days();
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/approve")->assertOk();
+
+        $ad->refresh();
+        $this->assertSame('2027-03-18 12:00:00', $ad->paid_until->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-03-12 12:00:00', $ad->sponsored_until->format('Y-m-d H:i:s'));
+        $this->assertNull($ad->moderation_paused_at);
+    }
+
+    public function test_rejection_does_not_extend_but_later_approval_covers_whole_wait(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::create(2027, 3, 1, 12));
+        $ad = $this->makeAd(null, ['paid_until' => '2027-04-01 12:00:00']);
+        $ad->sendBackToModeration();
+
+        $this->travel(2)->days();
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", ['reason' => 'Loše slike'])->assertOk();
+        $ad->refresh();
+        $this->assertSame('2027-04-01 12:00:00', $ad->paid_until->format('Y-m-d H:i:s'), 'Odbijanje ne produžava');
+        $this->assertNotNull($ad->moderation_paused_at);
+
+        $this->travel(3)->days();
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/approve")->assertOk();
+        $this->assertSame('2027-04-06 12:00:00', $ad->fresh()->paid_until->format('Y-m-d H:i:s'));
+    }
+
+    public function test_inactive_ad_sent_to_moderation_gets_no_extension(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::create(2027, 3, 1, 12));
+        $ad = $this->makeAd(null, ['paid_until' => '2027-02-01 12:00:00', 'sponsored_until' => null]);
+        $ad->sendBackToModeration();
+        $this->assertNull($ad->fresh()->moderation_paused_at);
+
+        $this->travel(5)->days();
+        $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/approve")->assertOk();
+
+        $this->assertSame('2027-02-01 12:00:00', $ad->fresh()->paid_until->format('Y-m-d H:i:s'));
+    }
+
     public function test_owner_gets_email_with_reason_when_ad_is_rejected(): void
     {
         Notification::fake();

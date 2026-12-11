@@ -39,6 +39,7 @@ class Ad extends Model
         'paid_until'      => 'datetime',
         'sponsored_until' => 'datetime',
         'free_launch_used_at' => 'datetime',
+        'moderation_paused_at' => 'datetime',
         'moderated_at'    => 'datetime',
         'event_types'     => 'array',
         'amenities'       => 'array',
@@ -225,9 +226,36 @@ class Ad extends Model
             'rejection_reason' => null,
             'moderated_at'     => null,
             'moderated_by'     => null,
+            // Plaćeno vreme ne sme da teče dok oglas čeka: pamti se trenutak skidanja,
+            // ali samo za oglas koji je tada bio aktivan (neaktivan nema šta da izgubi)
+            'moderation_paused_at' => $this->isActive() ? now() : null,
         ])->save();
 
         return true;
+    }
+
+    /**
+     * Pri ponovnom odobravanju vraća vreme provedeno na čekanju: paid_until (i sponsored_until,
+     * ako je sponzorstvo bilo aktivno u trenutku skidanja) produžava se za trajanje pauze.
+     * Pauza traje i kroz eventualno odbijanje — produženje se dobija tek kad je oglas odobren.
+     */
+    public function resumeAfterModeration(): void
+    {
+        $pausedAt = $this->moderation_paused_at;
+        if ($pausedAt === null) {
+            return;
+        }
+
+        $seconds = (int) $pausedAt->diffInSeconds(now(), true);
+
+        if ($this->paid_until !== null) {
+            $this->paid_until = $this->paid_until->copy()->addSeconds($seconds);
+        }
+        if ($this->sponsored_until !== null && $this->sponsored_until->greaterThan($pausedAt)) {
+            $this->sponsored_until = $this->sponsored_until->copy()->addSeconds($seconds);
+        }
+
+        $this->moderation_paused_at = null;
     }
 
     public function isPubliclyVisible(): bool
