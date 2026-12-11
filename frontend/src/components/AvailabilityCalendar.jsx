@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import api from '../api/axios'
 
 const DAYS = ['Ned', 'Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub']
 const MONTHS = [
@@ -43,13 +44,22 @@ export default function AvailabilityCalendar({
     if (!adId) return
     setLoading(true)
     try {
-      const res = await fetch(`/api/ads/${adId}/calendar?month=${monthKey}`)
-      const data = await res.json()
+      // Vlasnik (izmena) čita svoje zauzete datume preko prijavljene rute — radi i dok oglas
+      // nije javan. Javni /calendar vraća 404 za oglas koji nije javno vidljiv.
+      let data
+      if (!readOnly) {
+        data = (await api.get(`/api/ads/${adId}/bookings`, { params: { month: monthKey } })).data
+      } else {
+        const res = await fetch(`/api/ads/${adId}/calendar?month=${monthKey}`)
+        data = res.ok ? await res.json() : {}
+      }
       setBookedDates(new Set(data.booked_dates || []))
+    } catch {
+      setBookedDates(new Set())
     } finally {
       setLoading(false)
     }
-  }, [adId, monthKey])
+  }, [adId, monthKey, readOnly])
 
   useEffect(() => {
     if (!isDeferred) fetchCalendar()

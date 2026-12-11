@@ -325,8 +325,28 @@ class AdController extends Controller
         ]);
     }
 
-    // GET /ads/{ad}/calendar?month=2026-04
+    // GET /ads/{ad}/calendar?month=2026-04 — javni kalendar, samo za javno vidljiv oglas
     public function calendar(Request $request, Ad $ad)
+    {
+        if ($notPublic = $this->notPublicResponse($ad)) {
+            return $notPublic;
+        }
+
+        return $this->bookedDatesResponse($request, $ad);
+    }
+
+    // GET /ads/{ad}/bookings?month=2026-04 — kalendar za vlasnika, radi i dok oglas
+    // nije javan (čeka odobrenje, odbijen, istekao), da bi mogao da uređuje zauzete datume
+    public function ownerCalendar(Request $request, Ad $ad)
+    {
+        if ($ad->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Zabranjen pristup.'], 403);
+        }
+
+        return $this->bookedDatesResponse($request, $ad);
+    }
+
+    private function bookedDatesResponse(Request $request, Ad $ad)
     {
         $month = $request->query('month', now()->format('Y-m'));
 
@@ -343,6 +363,18 @@ class AdController extends Controller
             ->map(fn($d) => $d->format('Y-m-d'));
 
         return response()->json(['booked_dates' => $bookedDates]);
+    }
+
+    /**
+     * Zajednička provera za javne rute (/public, /calendar, /track): uslov je u
+     * Ad::isPubliclyVisible() (odobren, paid_until > now, vlasnik nije blokiran).
+     * Vraća 404 odgovor ako oglas nije javan, inače null.
+     */
+    private function notPublicResponse(Ad $ad): ?\Illuminate\Http\JsonResponse
+    {
+        return $ad->isPubliclyVisible()
+            ? null
+            : response()->json(['message' => 'Oglas nije aktivan.'], 404);
     }
 
     // POST /ads/{ad}/bookings — toggle datuma (zauzet/slobodan)
@@ -451,8 +483,8 @@ class AdController extends Controller
     // GET /api/ads/{ad}/public — javni prikaz jednog oglasa
     public function publicShow(Ad $ad)
     {
-        if ($ad->status !== Ad::STATUS_APPROVED || !$ad->isActive()) {
-            return response()->json(['message' => 'Oglas nije aktivan.'], 404);
+        if ($notPublic = $this->notPublicResponse($ad)) {
+            return $notPublic;
         }
 
         $ad->load(['user:id,name', 'media', 'pricingRules']);
@@ -593,9 +625,9 @@ class AdController extends Controller
     // POST /api/ads/{ad}/track — anonimno beleženje događaja (view, phone_click, email_click, map_click)
     public function track(Request $request, Ad $ad)
     {
-        // Ne logujemo događaje za oglase koji nisu javno vidljivi
-        if ($ad->status !== Ad::STATUS_APPROVED || !$ad->isActive()) {
-            return response()->json(['ok' => true]);
+        // Događaji se ne beleže za oglase koji nisu javno vidljivi — 404 kao i /public
+        if ($notPublic = $this->notPublicResponse($ad)) {
+            return $notPublic;
         }
 
         $request->validate([

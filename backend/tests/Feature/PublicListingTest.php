@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Ad;
 use App\Models\AdEvent;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -133,11 +134,56 @@ class PublicListingTest extends TestCase
     public function test_tracking_ignores_hidden_ads_and_invalid_events(): void
     {
         $pending = $this->makeAd(null, ['status' => Ad::STATUS_PENDING]);
-        $this->postJson("/api/ads/{$pending->id}/track", ['event' => 'view'])->assertOk();
+        $this->postJson("/api/ads/{$pending->id}/track", ['event' => 'view'])->assertNotFound();
         $this->assertSame(0, AdEvent::count());
 
         $ad = $this->makeAd();
         $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'hack'])->assertStatus(422);
+    }
+
+    public static function hiddenAdStates(): array
+    {
+        return [
+            'odbijen' => [['status' => Ad::STATUS_REJECTED]],
+            'pending' => [['status' => Ad::STATUS_PENDING]],
+            'istekao' => [['paid_until' => '2020-01-01 00:00:00']],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('hiddenAdStates')]
+    public function test_public_routes_return_404_for_hidden_ad(array $state): void
+    {
+        $ad = $this->makeAd(null, $state);
+
+        $this->getJson("/api/ads/{$ad->id}/public")->assertNotFound();
+        $this->getJson("/api/ads/{$ad->id}/calendar")->assertNotFound();
+        $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'view'])->assertNotFound();
+        $this->assertSame(0, AdEvent::count());
+    }
+
+    public function test_public_routes_work_for_active_ad(): void
+    {
+        $ad = $this->makeAd();
+
+        $this->getJson("/api/ads/{$ad->id}/public")->assertOk();
+        $this->getJson("/api/ads/{$ad->id}/calendar")->assertOk();
+        $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'view'])->assertOk();
+    }
+
+    public function test_owner_sees_booked_dates_of_hidden_ad_but_others_do_not(): void
+    {
+        $owner = User::factory()->create();
+        $ad = $this->makeAd($owner, ['status' => Ad::STATUS_PENDING]);
+        $ad->bookings()->create(['date' => '2027-03-14']);
+
+        $this->getJson("/api/ads/{$ad->id}/bookings?month=2027-03")->assertUnauthorized();
+
+        $this->actingAs(User::factory()->create())
+            ->getJson("/api/ads/{$ad->id}/bookings?month=2027-03")->assertForbidden();
+
+        $this->actingAs($owner)
+            ->getJson("/api/ads/{$ad->id}/bookings?month=2027-03")
+            ->assertOk()->assertJsonPath('booked_dates', ['2027-03-14']);
     }
 
     public function test_tracking_does_not_store_raw_ip(): void

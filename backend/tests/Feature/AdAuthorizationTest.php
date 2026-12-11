@@ -24,6 +24,7 @@ class AdAuthorizationTest extends TestCase
             'besplatna aktivacija'=> ['POST',   '/api/ads/{ad}/activate-free', []],
             'upload'              => ['POST',   '/api/ads/{ad}/media', ['type' => 'image']],
             'zauzet termin'       => ['POST',   '/api/ads/{ad}/bookings', ['date' => '2027-01-15']],
+            'kalendar vlasnika'   => ['GET',    '/api/ads/{ad}/bookings', []],
         ];
     }
 

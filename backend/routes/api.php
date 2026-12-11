@@ -45,6 +45,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/ads/{ad}/media', [AdController::class, 'uploadMedia']);
     Route::delete('/ads/{ad}/media/{media}', [AdController::class, 'deleteMedia']);
+    Route::get('/ads/{ad}/bookings', [AdController::class, 'ownerCalendar']);
     Route::post('/ads/{ad}/bookings', [AdController::class, 'toggleBooking']);
 
     // ─── Admin ────────────────────────────────────────────────────────
