@@ -4,11 +4,19 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
 {
-    public function login(LoginRequest $request)
+    /**
+     * POST /api/login — logs in with email and password and returns a Sanctum token.
+     * Saves the request language as the user's language for emails.
+     *
+     * @param  LoginRequest  $request
+     * @return JsonResponse  { message, token, user }; 401 wrong credentials, 403 blocked or email not verified
+     */
+    public function login(LoginRequest $request): JsonResponse
     {
         if (!Auth::attempt($request->only('email', 'password'))) {
             return response()->json([

@@ -113,22 +113,43 @@ class Ad extends Model
     // Fixed date: it used to be "January 1st of next year from today", so the offer never expired.
     public const LAUNCH_OFFERS_END = '2027-01-01 00:00:00';
 
+    /**
+     * End of the launch offers (exclusive), from LAUNCH_OFFERS_END.
+     *
+     * @return \Carbon\Carbon
+     */
     public static function launchOffersEndAt(): \Carbon\Carbon
     {
         return \Carbon\Carbon::parse(self::LAUNCH_OFFERS_END);
     }
 
-    // Promo offer — 50% off until New Year 2027.
+    /**
+     * Promo offer — 50% off until New Year 2027.
+     *
+     * @return \Carbon\Carbon  end of the promo (exclusive)
+     */
     public static function promoEndsAt(): \Carbon\Carbon
     {
         return self::launchOffersEndAt();
     }
 
+    /**
+     * Whether the 50% promo discount applies right now.
+     *
+     * @return bool
+     */
     public static function isPromoActive(): bool
     {
         return \Carbon\Carbon::now()->isBefore(self::promoEndsAt());
     }
 
+    /**
+     * Price of a plan in RSD today: the promo halves it, sponsorship doubles it.
+     *
+     * @param  string  $planKey  key of self::PLANS
+     * @param  bool  $sponsored
+     * @return int  0 for an unknown plan
+     */
     public static function effectivePrice(string $planKey, bool $sponsored = false): int
     {
         $base = self::PLANS[$planKey]['price'] ?? 0;
@@ -141,52 +162,102 @@ class Ad extends Model
     // Launch free period — all new ads are activated for free for 6 months
     public const FREE_LAUNCH_MONTHS = 6;
 
+    /**
+     * End of the free launch period (exclusive).
+     *
+     * @return \Carbon\Carbon
+     */
     public static function freeLaunchEndsAt(): \Carbon\Carbon
     {
         // The free period lasts up to and including 31 December 2026.
         return self::launchOffersEndAt();
     }
 
+    /**
+     * Whether ads can still be activated for free right now.
+     *
+     * @return bool
+     */
     public static function isFreeLaunchActive(): bool
     {
         return \Carbon\Carbon::now()->isBefore(self::freeLaunchEndsAt());
     }
 
+    /**
+     * Owner of the ad.
+     *
+     * @return BelongsTo
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Images and video of the ad, in display order.
+     *
+     * @return HasMany
+     */
     public function media(): HasMany
     {
         return $this->hasMany(AdMedia::class)->orderBy('order');
     }
 
+    /**
+     * Pricing rules of the ad.
+     *
+     * @return HasMany
+     */
     public function pricingRules(): HasMany
     {
         return $this->hasMany(AdPricingRule::class);
     }
 
+    /**
+     * Booked dates of the ad.
+     *
+     * @return HasMany
+     */
     public function bookings(): HasMany
     {
         return $this->hasMany(AdBooking::class);
     }
 
+    /**
+     * Payments made for the ad.
+     *
+     * @return HasMany
+     */
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
     }
 
+    /**
+     * Tracked events (views, contact clicks).
+     *
+     * @return HasMany
+     */
     public function events(): HasMany
     {
         return $this->hasMany(AdEvent::class);
     }
 
+    /**
+     * Whether the ad is paid (paid_until in the future). Says nothing about moderation.
+     *
+     * @return bool
+     */
     public function isActive(): bool
     {
         return $this->paid_until !== null && $this->paid_until->isFuture();
     }
 
+    /**
+     * Whether sponsorship is running (sponsored_until in the future).
+     *
+     * @return bool
+     */
     public function isSponsored(): bool
     {
         return $this->sponsored_until !== null && $this->sponsored_until->isFuture();
@@ -195,6 +266,9 @@ class Ad extends Model
     /**
      * The single public visibility condition — used by the public list, the map, the public ad page
      * and admin statistics: approved, paid (paid_until in the future) and owner not blocked.
+     *
+     * @param  Builder<Ad>  $query
+     * @return Builder<Ad>
      */
     public function scopePubliclyVisible(Builder $query): Builder
     {
@@ -204,7 +278,12 @@ class Ad extends Model
             ->whereHas('user', fn (Builder $q) => $q->whereNull('blocked_at'));
     }
 
-    // Counts as sponsored only if the ad is also publicly visible
+    /**
+     * Counts as sponsored only if the ad is also publicly visible.
+     *
+     * @param  Builder<Ad>  $query
+     * @return Builder<Ad>
+     */
     public function scopePubliclySponsored(Builder $query): Builder
     {
         return $query->publiclyVisible()->where('ads.sponsored_until', '>', now());
@@ -214,6 +293,8 @@ class Ad extends Model
      * Sends an approved ad back to moderation after a content change. Until an administrator
      * approves it again, the ad is not public (the old version is not shown publicly either).
      * Returns true if the status was changed.
+     *
+     * @return bool
      */
     public function sendBackToModeration(): bool
     {
@@ -238,6 +319,9 @@ class Ad extends Model
      * On re-approval, gives back the time spent waiting: paid_until (and sponsored_until,
      * if sponsorship was active when the ad was taken down) is extended by the length of the pause.
      * The pause also runs through a possible rejection — the extension is granted only once the ad is approved.
+     * Changes the attributes only; the caller saves the model.
+     *
+     * @return void
      */
     public function resumeAfterModeration(): void
     {
@@ -258,6 +342,12 @@ class Ad extends Model
         $this->moderation_paused_at = null;
     }
 
+    /**
+     * Same condition as scopePubliclyVisible, for a loaded model:
+     * approved, paid and the owner is not blocked.
+     *
+     * @return bool
+     */
     public function isPubliclyVisible(): bool
     {
         return $this->status === self::STATUS_APPROVED

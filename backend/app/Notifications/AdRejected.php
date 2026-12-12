@@ -13,15 +13,31 @@ class AdRejected extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /**
+     * @param  Ad  $ad  the rejected ad
+     * @param  string  $reason  the administrator's reason, shown in the email
+     */
     public function __construct(public Ad $ad, public string $reason)
     {
     }
 
+    /**
+     * Channels the notification is sent through.
+     *
+     * @param  \App\Models\User  $notifiable
+     * @return list<string>
+     */
     public function via($notifiable): array
     {
         return ['mail'];
     }
 
+    /**
+     * The email with the rejection reason and a link to edit the ad.
+     *
+     * @param  \App\Models\User  $notifiable  the ad owner
+     * @return MailMessage
+     */
     public function toMail($notifiable): MailMessage
     {
         $editUrl = rtrim(config('frontend.url'), '/') . '/ads/' . $this->ad->id . '/edit';

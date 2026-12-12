@@ -28,6 +28,9 @@ class AdPricing
      *   rule (days/period) applies that day, the general rules drop out. Promotions stay.
      *
      * @param  Collection<int, AdPricingRule>  $rules
+     * @param  string|null  $date  Y-m-d
+     * @param  int|null  $guests
+     * @return Collection<int, AdPricingRule>
      */
     public static function applicableRules(Collection $rules, ?string $date = null, ?int $guests = null): Collection
     {
@@ -61,6 +64,11 @@ class AdPricing
      * - per_guest: price range per guest (+ from_guests if it applies only from some guest count)
      * - total:     total price comparable with the budget. With a guest count: the evening price
      *              or the per-guest price × guest count. Without a guest count: evening prices only.
+     *
+     * @param  Collection<int, AdPricingRule>  $rules
+     * @param  string|null  $date  Y-m-d
+     * @param  int|null  $guests
+     * @return array{flat: ?array{min: float, max: float}, per_guest: ?array{min: float, max: float, from_guests: ?int}, total: ?array{min: float, max: float}, guests: ?int, has_promo: bool}|null
      */
     public static function summary(Collection $rules, ?string $date = null, ?int $guests = null): ?array
     {
@@ -106,6 +114,11 @@ class AdPricing
      * - price_type=per_guest: lowest per-guest price ≤ max (max is then an amount per guest)
      * - no type ("Any"):      total price ≤ max. Without a guest count these are evening
      *   prices only, because a per-guest price cannot be compared with a budget for the whole evening.
+     *
+     * @param  array<string, mixed>|null  $summary  output of summary()
+     * @param  float  $max  budget in RSD
+     * @param  string|null  $priceType  flat|per_guest|null
+     * @return bool
      */
     public static function withinBudget(?array $summary, float $max, ?string $priceType): bool
     {
@@ -122,6 +135,13 @@ class AdPricing
         return $range !== null && $range['min'] <= $max;
     }
 
+    /**
+     * Whether the rule applies on the date: day of the week (or the old single-day field) and period.
+     *
+     * @param  AdPricingRule  $rule
+     * @param  string  $date  Y-m-d
+     * @return bool
+     */
     public static function appliesToDate(AdPricingRule $rule, string $date): bool
     {
         $dayOfWeek = Carbon::parse($date)->dayOfWeek; // 0 = Sunday, same as in JS
@@ -148,6 +168,12 @@ class AdPricing
         return true;
     }
 
+    /**
+     * Whether the rule is limited to certain days or a period (a "special" rule).
+     *
+     * @param  AdPricingRule  $rule
+     * @return bool
+     */
     private static function isDateSpecific(AdPricingRule $rule): bool
     {
         $hasDays = is_array($rule->days_of_week) && count($rule->days_of_week) > 0;
@@ -156,6 +182,12 @@ class AdPricing
         return $hasDays || $hasLegacyDay || $rule->date_from || $rule->date_to;
     }
 
+    /**
+     * Lowest and highest value.
+     *
+     * @param  Collection<int, float>  $values
+     * @return array{min: float, max: float}|null  null for an empty collection
+     */
     private static function range(Collection $values): ?array
     {
         return $values->isEmpty() ? null : ['min' => $values->min(), 'max' => $values->max()];

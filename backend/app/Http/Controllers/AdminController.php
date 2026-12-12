@@ -8,12 +8,18 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Notifications\AdApproved;
 use App\Notifications\AdRejected;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
-    public function overview()
+    /**
+     * GET /api/admin/overview — totals for the dashboard: users, ads, revenue and traffic.
+     *
+     * @return JsonResponse
+     */
+    public function overview(): JsonResponse
     {
         $sinceMonth = now()->subDays(30);
 
@@ -38,7 +44,12 @@ class AdminController extends Controller
         ]);
     }
 
-    public function byCity()
+    /**
+     * GET /api/admin/by-city — number of ads per city, most first.
+     *
+     * @return JsonResponse  { cities: list<{ city, count }> }
+     */
+    public function byCity(): JsonResponse
     {
         return response()->json([
             'cities' => Ad::select('location as city', DB::raw('count(*) as count'))
@@ -49,7 +60,12 @@ class AdminController extends Controller
         ]);
     }
 
-    public function byEventType()
+    /**
+     * GET /api/admin/by-event-type — number of ads per event type, most first.
+     *
+     * @return JsonResponse  { types: list<{ key, label, count }> }
+     */
+    public function byEventType(): JsonResponse
     {
         $types = Ad::EVENT_TYPES;
         $result = [];
@@ -64,7 +80,13 @@ class AdminController extends Controller
         return response()->json(['types' => $result]);
     }
 
-    public function topUsers(Request $request)
+    /**
+     * GET /api/admin/top-users — users sorted by total spent, with search and role filter.
+     *
+     * @param  Request  $request  search, role (admin|user), per_page (5–100, default 20)
+     * @return JsonResponse  { users, meta }
+     */
+    public function topUsers(Request $request): JsonResponse
     {
         $perPage = min(100, max(5, (int) $request->query('per_page', 20)));
 
@@ -106,7 +128,13 @@ class AdminController extends Controller
         ]);
     }
 
-    public function topAds(Request $request)
+    /**
+     * GET /api/admin/top-ads — ads sorted by revenue, with search and filters.
+     *
+     * @param  Request  $request  search, city, type, status (active|inactive|sponsored), per_page (5–100, default 20)
+     * @return JsonResponse  { ads, meta }
+     */
+    public function topAds(Request $request): JsonResponse
     {
         $perPage = min(100, max(5, (int) $request->query('per_page', 20)));
 
@@ -155,7 +183,13 @@ class AdminController extends Controller
         ]);
     }
 
-    public function recentPayments(Request $request)
+    /**
+     * GET /api/admin/payments — payments, newest first, with filters.
+     *
+     * @param  Request  $request  date_from, date_to (Y-m-d), plan, sponsored (1), search, per_page (10–100, default 25)
+     * @return JsonResponse  { payments, meta }
+     */
+    public function recentPayments(Request $request): JsonResponse
     {
         $perPage = min(100, max(10, (int) $request->query('per_page', 25)));
 
@@ -201,7 +235,13 @@ class AdminController extends Controller
         ]);
     }
 
-    public function userDetail(User $user)
+    /**
+     * GET /api/admin/users/{user} — a user's details with all their ads and payments.
+     *
+     * @param  User  $user
+     * @return JsonResponse  { user }
+     */
+    public function userDetail(User $user): JsonResponse
     {
         $user->load([
             'ads' => function ($q) {
@@ -251,8 +291,13 @@ class AdminController extends Controller
         ]);
     }
 
-    // GET /api/admin/moderation — ads awaiting moderation (+ filters/pagination)
-    public function moderationQueue(Request $request)
+    /**
+     * GET /api/admin/moderation — ads awaiting moderation (+ filters/pagination).
+     *
+     * @param  Request  $request  status (default pending), search, type, per_page (5–100, default 20)
+     * @return JsonResponse  { ads, meta, counts: { pending, approved, rejected } }
+     */
+    public function moderationQueue(Request $request): JsonResponse
     {
         $perPage = min(100, max(5, (int) $request->query('per_page', 20)));
         $status  = $request->query('status', Ad::STATUS_PENDING);
@@ -335,8 +380,15 @@ class AdminController extends Controller
         ]);
     }
 
-    // POST /api/admin/ads/{ad}/approve
-    public function approveAd(Request $request, Ad $ad)
+    /**
+     * POST /api/admin/ads/{ad}/approve — approves an ad, gives back paid time lost while it
+     * waited for moderation, and emails the owner if the status changed.
+     *
+     * @param  Request  $request
+     * @param  Ad  $ad
+     * @return JsonResponse  { message, ad: { id, status } }
+     */
+    public function approveAd(Request $request, Ad $ad): JsonResponse
     {
         $wasApproved = $ad->status === Ad::STATUS_APPROVED;
 
@@ -358,8 +410,16 @@ class AdminController extends Controller
         return response()->json(['message' => __('The listing has been approved.'), 'ad' => ['id' => $ad->id, 'status' => $ad->status]]);
     }
 
-    // POST /api/admin/ads/{ad}/reject
-    public function rejectAd(Request $request, Ad $ad)
+    /**
+     * POST /api/admin/ads/{ad}/reject — rejects an ad and emails the owner the reason.
+     *
+     * @param  Request  $request  reason (required, max 1000 characters)
+     * @param  Ad  $ad
+     * @return JsonResponse  { message, ad: { id, status } }
+     *
+     * @throws \Illuminate\Validation\ValidationException  missing reason
+     */
+    public function rejectAd(Request $request, Ad $ad): JsonResponse
     {
         $request->validate([
             'reason' => 'required|string|max:1000',
@@ -381,9 +441,15 @@ class AdminController extends Controller
         return response()->json(['message' => __('The listing has been rejected.'), 'ad' => ['id' => $ad->id, 'status' => $ad->status]]);
     }
 
-    // POST /api/admin/users/{user}/block — a blocked user cannot log in,
-    // their existing tokens are deleted (logged out immediately) and their ads are not public.
-    public function blockUser(Request $request, User $user)
+    /**
+     * POST /api/admin/users/{user}/block — a blocked user cannot log in,
+     * their existing tokens are deleted (logged out immediately) and their ads are not public.
+     *
+     * @param  Request  $request
+     * @param  User  $user
+     * @return JsonResponse  { message, blocked_at }, or 422 for your own account or an administrator
+     */
+    public function blockUser(Request $request, User $user): JsonResponse
     {
         if ($user->id === $request->user()->id) {
             return response()->json(['message' => __('You cannot block your own account.')], 422);
@@ -400,15 +466,26 @@ class AdminController extends Controller
         return response()->json(['message' => __('The user has been blocked.'), 'blocked_at' => $user->blocked_at]);
     }
 
-    // POST /api/admin/users/{user}/unblock
-    public function unblockUser(User $user)
+    /**
+     * POST /api/admin/users/{user}/unblock — lifts the block; the user can log in again.
+     *
+     * @param  User  $user
+     * @return JsonResponse  { message, blocked_at: null }
+     */
+    public function unblockUser(User $user): JsonResponse
     {
         $user->forceFill(['blocked_at' => null])->save();
 
         return response()->json(['message' => __('The user has been unblocked.'), 'blocked_at' => null]);
     }
 
-    public function monthlyRevenue()
+    /**
+     * GET /api/admin/monthly-revenue — revenue and payment count for the last 12 months,
+     * in total and split into venues and bands.
+     *
+     * @return JsonResponse  { months: list<array<string, mixed>> }
+     */
+    public function monthlyRevenue(): JsonResponse
     {
         // Last 12 months, including the current one — every month is in the response (0 if no revenue)
         $start = now()->startOfMonth()->subMonths(11);

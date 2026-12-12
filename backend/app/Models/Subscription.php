@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Subscription extends Model
 {
@@ -21,11 +22,21 @@ class Subscription extends Model
         'annual'      => ['label' => '1 year',  'price' => 3500, 'months' => 12],
     ];
 
-    public function user()
+    /**
+     * The subscribed user.
+     *
+     * @return BelongsTo
+     */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Whether the subscription has not expired yet.
+     *
+     * @return bool
+     */
     public function isActive(): bool
     {
         return $this->expires_at->isFuture();

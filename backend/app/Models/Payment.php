@@ -15,11 +15,21 @@ class Payment extends Model
         'paid_at'   => 'datetime',
     ];
 
+    /**
+     * The user who paid.
+     *
+     * @return BelongsTo
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * The ad that was paid for.
+     *
+     * @return BelongsTo
+     */
     public function ad(): BelongsTo
     {
         return $this->belongsTo(Ad::class);

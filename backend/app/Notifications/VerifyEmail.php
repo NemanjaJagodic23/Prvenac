@@ -12,6 +12,13 @@ class VerifyEmail extends BaseVerifyEmail implements ShouldQueue
 {
     use Queueable;
 
+    /**
+     * The email with the signed verification link.
+     * $notifiable has no native type because the parent method declares none.
+     *
+     * @param  \App\Models\User  $notifiable
+     * @return MailMessage
+     */
     public function toMail($notifiable): MailMessage
     {
         $verificationUrl = $this->verificationUrl($notifiable);
