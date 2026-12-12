@@ -12,6 +12,12 @@ class CleanupStorage extends Command
     protected $signature = 'app:cleanup-storage {--dry-run : Only show what would be deleted}';
     protected $description = 'Deletes orphan directories and files from storage/ads (ads/media that no longer exist in the database)';
 
+    /**
+     * Deletes storage/ads directories of ads that no longer exist and files
+     * that no AdMedia row points to. With --dry-run it only lists them.
+     *
+     * @return int  Command::SUCCESS
+     */
     public function handle(): int
     {
         $disk = Storage::disk('public');

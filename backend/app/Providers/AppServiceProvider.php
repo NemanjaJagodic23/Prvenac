@@ -12,6 +12,8 @@ class AppServiceProvider extends ServiceProvider
 {
     /**
      * Register any application services.
+     *
+     * @return void
      */
     public function register(): void
     {
@@ -19,7 +21,9 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap any application services.
+     * Bootstrap any application services: the rate limiters used by the API routes.
+     *
+     * @return void
      */
     public function boot(): void
     {

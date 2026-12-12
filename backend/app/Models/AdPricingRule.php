@@ -22,6 +22,11 @@ class AdPricingRule extends Model
         'days_of_week' => 'array',
     ];
 
+    /**
+     * The ad the rule belongs to.
+     *
+     * @return BelongsTo
+     */
     public function ad(): BelongsTo
     {
         return $this->belongsTo(Ad::class);

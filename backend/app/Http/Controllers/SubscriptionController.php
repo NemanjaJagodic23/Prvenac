@@ -3,12 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\Subscription;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class SubscriptionController extends Controller
 {
-    public function show(Request $request)
+    /**
+     * The user's active subscription and the available plans.
+     *
+     * @param  Request  $request
+     * @return JsonResponse  { subscription, plans }
+     */
+    public function show(Request $request): JsonResponse
     {
         $subscription = $request->user()->activeSubscription;
 
@@ -18,7 +25,15 @@ class SubscriptionController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    /**
+     * Starts a subscription; if one is active, the new one starts when it expires.
+     *
+     * @param  Request  $request  plan (key of Subscription::PLANS)
+     * @return JsonResponse  { message, subscription } with status 201
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function store(Request $request): JsonResponse
     {
         $request->validate([
             'plan' => ['required', Rule::in(array_keys(Subscription::PLANS))],

@@ -12,6 +12,13 @@ class ResetPassword extends BaseResetPassword implements ShouldQueue
 {
     use Queueable;
 
+    /**
+     * The email with a link to the frontend page for setting a new password.
+     * $notifiable has no native type because the parent method declares none.
+     *
+     * @param  \App\Models\User  $notifiable
+     * @return MailMessage
+     */
     public function toMail($notifiable): MailMessage
     {
         // The link leads to the frontend page for entering a new password

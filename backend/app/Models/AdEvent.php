@@ -27,11 +27,22 @@ class AdEvent extends Model
         self::TYPE_MAP_CLICK,
     ];
 
+    /**
+     * The ad the event happened on.
+     *
+     * @return BelongsTo
+     */
     public function ad(): BelongsTo
     {
         return $this->belongsTo(Ad::class);
     }
 
+    /**
+     * SHA-256 hash of the IP address salted with the app key, so the raw IP is never stored.
+     *
+     * @param  string|null  $ip
+     * @return string|null  null if there is no IP
+     */
     public static function hashIp(?string $ip): ?string
     {
         if (!$ip) return null;

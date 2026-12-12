@@ -18,11 +18,21 @@ class AdMedia extends Model
 
     protected $fillable = ['ad_id', 'type', 'path', 'order'];
 
+    /**
+     * The ad the file belongs to.
+     *
+     * @return BelongsTo
+     */
     public function ad(): BelongsTo
     {
         return $this->belongsTo(Ad::class);
     }
 
+    /**
+     * Public URL of the file (the "url" attribute, always appended).
+     *
+     * @return string
+     */
     public function getUrlAttribute(): string
     {
         return Storage::disk('public')->url($this->path);

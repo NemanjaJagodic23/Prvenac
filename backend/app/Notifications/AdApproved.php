@@ -13,15 +13,30 @@ class AdApproved extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /**
+     * @param  Ad  $ad  the approved ad
+     */
     public function __construct(public Ad $ad)
     {
     }
 
+    /**
+     * Channels the notification is sent through.
+     *
+     * @param  \App\Models\User  $notifiable
+     * @return list<string>
+     */
     public function via($notifiable): array
     {
         return ['mail'];
     }
 
+    /**
+     * The email: a link to the public ad if it is visible, otherwise a link to activate it.
+     *
+     * @param  \App\Models\User  $notifiable  the ad owner
+     * @return MailMessage
+     */
     public function toMail($notifiable): MailMessage
     {
         $base = rtrim(config('frontend.url'), '/');

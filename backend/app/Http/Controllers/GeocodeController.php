@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -15,7 +16,15 @@ class GeocodeController extends Controller
 {
     private const CACHE_DAYS = 30;
 
-    public function search(Request $request)
+    /**
+     * GET /api/geocode — searches for an address in Serbia; results are cached for 30 days.
+     *
+     * @param  Request  $request  q (3–200 characters), city (optional)
+     * @return JsonResponse  { results }, or 503 if Nominatim is unavailable
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function search(Request $request): JsonResponse
     {
         $data = $request->validate([
             'q'    => 'required|string|min:3|max:200',
@@ -40,6 +49,12 @@ class GeocodeController extends Controller
         return response()->json(['results' => $results]);
     }
 
+    /**
+     * Calls Nominatim, waiting for the global one-request-per-second lock.
+     *
+     * @param  string  $query
+     * @return list<array<string, mixed>>|null  null if the lock was not acquired or the request failed
+     */
     private function fetchThrottled(string $query): ?array
     {
         // Global: at most one request to Nominatim per second
@@ -50,6 +65,14 @@ class GeocodeController extends Controller
         }
     }
 
+    /**
+     * Sends the request to Nominatim while holding the lock, at least one second after the previous one.
+     *
+     * @param  string  $query
+     * @return list<array{place_id: mixed, lat: mixed, lon: mixed, display_name: string, address: array<string, string>}>|null
+     *
+     * @throws \Illuminate\Contracts\Cache\LockTimeoutException  the lock was not acquired within 8 seconds
+     */
     private function fetchLocked(string $query): ?array
     {
         return Cache::lock('geocode:nominatim', 10)->block(8, function () use ($query) {

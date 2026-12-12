@@ -13,6 +13,11 @@ class AdBooking extends Model
         'date' => 'date',
     ];
 
+    /**
+     * The ad the date is booked for.
+     *
+     * @return BelongsTo
+     */
     public function ad(): BelongsTo
     {
         return $this->belongsTo(Ad::class);

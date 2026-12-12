@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -12,8 +13,15 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class PasswordResetController extends Controller
 {
-    // POST /api/forgot-password — sends a reset link by email
-    public function sendLink(Request $request)
+    /**
+     * POST /api/forgot-password — sends a reset link by email.
+     *
+     * @param  Request  $request  email
+     * @return JsonResponse  { message } (the same whether or not the user exists), or 429 if throttled
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function sendLink(Request $request): JsonResponse
     {
         $request->validate(
             ['email' => ['required', 'email']],
@@ -35,8 +43,15 @@ class PasswordResetController extends Controller
         ]);
     }
 
-    // POST /api/reset-password — sets the new password
-    public function reset(Request $request)
+    /**
+     * POST /api/reset-password — sets the new password and logs out all existing sessions.
+     *
+     * @param  Request  $request  token, email, password, password_confirmation
+     * @return JsonResponse  { message }, or 422 for an invalid or expired token
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function reset(Request $request): JsonResponse
     {
         $request->validate(
             [

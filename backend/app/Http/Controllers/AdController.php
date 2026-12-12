@@ -8,6 +8,7 @@ use App\Models\AdEvent;
 use App\Models\AdMedia;
 use App\Models\Payment;
 use App\Support\AdPricing;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +17,14 @@ use Illuminate\Validation\ValidationException;
 
 class AdController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * GET /api/ads — the logged-in user's own ads, newest first, with view and
+     * contact-click counts for the last 30 days and in total.
+     *
+     * @param  Request  $request
+     * @return JsonResponse  { ads: array }
+     */
+    public function index(Request $request): JsonResponse
     {
         $ads = $request->user()->ads()
             ->with(['media', 'pricingRules'])
@@ -35,7 +43,14 @@ class AdController extends Controller
         return response()->json(['ads' => $ads]);
     }
 
-    public function show(Request $request, Ad $ad)
+    /**
+     * GET /api/ads/{ad} — a single ad of the logged-in user, for editing.
+     *
+     * @param  Request  $request
+     * @param  Ad  $ad
+     * @return JsonResponse  { ad: array }, or 403 if the ad belongs to someone else
+     */
+    public function show(Request $request, Ad $ad): JsonResponse
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => __('Access denied.')], 403);
@@ -46,7 +61,15 @@ class AdController extends Controller
         return response()->json(['ad' => $this->formatAd($ad)]);
     }
 
-    public function store(Request $request)
+    /**
+     * POST /api/ads — creates a new ad (status pending) with its pricing rules.
+     *
+     * @param  Request  $request
+     * @return JsonResponse  { ad: array } with status 201
+     *
+     * @throws ValidationException  invalid fields or overlapping / out-of-range pricing rules
+     */
+    public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
             'type'          => ['nullable', 'string', Rule::in(array_keys(Ad::TYPES))],
@@ -80,7 +103,19 @@ class AdController extends Controller
         return response()->json(['ad' => $this->formatAd($ad->load(['media', 'pricingRules']))], 201);
     }
 
-    public function update(Request $request, Ad $ad)
+    /**
+     * PUT /api/ads/{ad} — updates an ad and replaces its pricing rules.
+     *
+     * A rejected ad goes back to pending; an approved ad whose public content changed
+     * goes back to moderation and is not public until it is approved again.
+     *
+     * @param  Request  $request
+     * @param  Ad  $ad
+     * @return JsonResponse  { ad, requires_moderation, message }, or 403 if the ad belongs to someone else
+     *
+     * @throws ValidationException
+     */
+    public function update(Request $request, Ad $ad): JsonResponse
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => __('Access denied.')], 403);
@@ -141,7 +176,12 @@ class AdController extends Controller
         ]);
     }
 
-    // Comparable form of the pricing rules (same format syncPricingRules writes), to detect changes
+    /**
+     * Comparable form of the pricing rules (same format syncPricingRules writes), to detect changes.
+     *
+     * @param  iterable<int, \App\Models\AdPricingRule|array<string, mixed>>  $rules  saved models or request data
+     * @return list<array<string, mixed>>
+     */
     private static function pricingRulesSignature(iterable $rules): array
     {
         $date = fn ($v) => $v ? \Carbon\Carbon::parse($v)->toDateString() : null;
@@ -172,7 +212,14 @@ class AdController extends Controller
         return $out;
     }
 
-    public function destroy(Request $request, Ad $ad)
+    /**
+     * DELETE /api/ads/{ad} — deletes an ad; AdObserver removes its files.
+     *
+     * @param  Request  $request
+     * @param  Ad  $ad
+     * @return JsonResponse  { message }, or 403 if the ad belongs to someone else
+     */
+    public function destroy(Request $request, Ad $ad): JsonResponse
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => __('Access denied.')], 403);
@@ -183,7 +230,17 @@ class AdController extends Controller
         return response()->json(['message' => __('The listing has been deleted.')]);
     }
 
-    public function pay(Request $request, Ad $ad)
+    /**
+     * POST /api/ads/{ad}/pay — activates (or extends) an approved ad for the chosen plan
+     * and records the payment. Works only in simulation mode (config payments.simulate).
+     *
+     * @param  Request  $request  plan (key of Ad::PLANS), sponsored (bool)
+     * @param  Ad  $ad
+     * @return JsonResponse  { message, ad }; 403 not the owner, 422 not approved, 503 payments unavailable
+     *
+     * @throws ValidationException  unknown plan
+     */
+    public function pay(Request $request, Ad $ad): JsonResponse
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => __('Access denied.')], 403);
@@ -251,8 +308,18 @@ class AdController extends Controller
         ]);
     }
 
-    // POST /ads/{ad}/media — upload images/video
-    public function uploadMedia(Request $request, Ad $ad)
+    /**
+     * POST /api/ads/{ad}/media — uploads an image or a video.
+     *
+     * Limits come from AdMedia (count, size, formats). An approved ad goes back to moderation.
+     *
+     * @param  Request  $request  file, type (image|video)
+     * @param  Ad  $ad
+     * @return JsonResponse  { media, requires_moderation } with status 201, or 403 if the ad belongs to someone else
+     *
+     * @throws ValidationException  missing/invalid file, wrong format, too large or too many files
+     */
+    public function uploadMedia(Request $request, Ad $ad): JsonResponse
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => __('Access denied.')], 403);
@@ -310,8 +377,15 @@ class AdController extends Controller
         ], 201);
     }
 
-    // DELETE /ads/{ad}/media/{media}
-    public function deleteMedia(Request $request, Ad $ad, AdMedia $media)
+    /**
+     * DELETE /api/ads/{ad}/media/{media} — deletes an image or video of the ad.
+     *
+     * @param  Request  $request
+     * @param  Ad  $ad
+     * @param  AdMedia  $media  must belong to $ad
+     * @return JsonResponse  { message, requires_moderation }; 403 not the owner, 404 file of another ad
+     */
+    public function deleteMedia(Request $request, Ad $ad, AdMedia $media): JsonResponse
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => __('Access denied.')], 403);
@@ -337,8 +411,14 @@ class AdController extends Controller
         ]);
     }
 
-    // GET /ads/{ad}/calendar?month=2026-04 — public calendar, only for a publicly visible ad
-    public function calendar(Request $request, Ad $ad)
+    /**
+     * GET /api/ads/{ad}/calendar?month=2026-04 — public calendar, only for a publicly visible ad.
+     *
+     * @param  Request  $request  month (Y-m, default: current month)
+     * @param  Ad  $ad
+     * @return JsonResponse  { booked_dates: list<string> }; 404 if the ad is not public, 422 invalid month
+     */
+    public function calendar(Request $request, Ad $ad): JsonResponse
     {
         if ($notPublic = $this->notPublicResponse($ad)) {
             return $notPublic;
@@ -347,9 +427,15 @@ class AdController extends Controller
         return $this->bookedDatesResponse($request, $ad);
     }
 
-    // GET /ads/{ad}/bookings?month=2026-04 — calendar for the owner; works even while the ad
-    // is not public (pending, rejected, expired), so the owner can edit booked dates
-    public function ownerCalendar(Request $request, Ad $ad)
+    /**
+     * GET /api/ads/{ad}/bookings?month=2026-04 — calendar for the owner; works even while the ad
+     * is not public (pending, rejected, expired), so the owner can edit booked dates.
+     *
+     * @param  Request  $request  month (Y-m, default: current month)
+     * @param  Ad  $ad
+     * @return JsonResponse  { booked_dates: list<string> }; 403 not the owner, 422 invalid month
+     */
+    public function ownerCalendar(Request $request, Ad $ad): JsonResponse
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => __('Access denied.')], 403);
@@ -358,7 +444,14 @@ class AdController extends Controller
         return $this->bookedDatesResponse($request, $ad);
     }
 
-    private function bookedDatesResponse(Request $request, Ad $ad)
+    /**
+     * Booked dates of the ad in the requested month (shared by calendar and ownerCalendar).
+     *
+     * @param  Request  $request  month (Y-m, default: current month)
+     * @param  Ad  $ad
+     * @return JsonResponse  { booked_dates: list<string> }, or 422 for an invalid month
+     */
+    private function bookedDatesResponse(Request $request, Ad $ad): JsonResponse
     {
         $month = $request->query('month', now()->format('Y-m'));
 
@@ -381,16 +474,27 @@ class AdController extends Controller
      * Shared check for public routes (/public, /calendar, /track): the condition lives in
      * Ad::isPubliclyVisible() (approved, paid_until > now, owner not blocked).
      * Returns a 404 response if the ad is not public, otherwise null.
+     *
+     * @param  Ad  $ad
+     * @return JsonResponse|null
      */
-    private function notPublicResponse(Ad $ad): ?\Illuminate\Http\JsonResponse
+    private function notPublicResponse(Ad $ad): ?JsonResponse
     {
         return $ad->isPubliclyVisible()
             ? null
             : response()->json(['message' => __('The listing is not active.')], 404);
     }
 
-    // POST /ads/{ad}/bookings — toggle a date (booked/available)
-    public function toggleBooking(Request $request, Ad $ad)
+    /**
+     * POST /api/ads/{ad}/bookings — toggles a date between booked and available.
+     *
+     * @param  Request  $request  date (Y-m-d), note (optional)
+     * @param  Ad  $ad
+     * @return JsonResponse  { status: "booked"|"available", date }, or 403 if the ad belongs to someone else
+     *
+     * @throws ValidationException
+     */
+    public function toggleBooking(Request $request, Ad $ad): JsonResponse
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => __('Access denied.')], 403);
@@ -416,8 +520,12 @@ class AdController extends Controller
         return response()->json(['status' => 'booked', 'date' => $request->date]);
     }
 
-    // GET /api/plans — listing plans + promo status + free period
-    public function plans()
+    /**
+     * GET /api/plans — listing plans with current prices, promo status and the free launch period.
+     *
+     * @return JsonResponse  { plans, promo, free_launch, currency }
+     */
+    public function plans(): JsonResponse
     {
         $isPromo       = Ad::isPromoActive();
         $isFreeLaunch  = Ad::isFreeLaunchActive();
@@ -449,8 +557,15 @@ class AdController extends Controller
         ]);
     }
 
-    // POST /api/ads/{ad}/activate-free — free activation of an ad during the launch period
-    public function activateFree(Request $request, Ad $ad)
+    /**
+     * POST /api/ads/{ad}/activate-free — free activation of an ad during the launch period.
+     * Allowed once per ad; the ad row is locked so two parallel requests cannot both use it.
+     *
+     * @param  Request  $request
+     * @param  Ad  $ad
+     * @return JsonResponse  { message, ad }; 403 not the owner, 422 period over / not approved / already used
+     */
+    public function activateFree(Request $request, Ad $ad): JsonResponse
     {
         if ($ad->user_id !== $request->user()->id) {
             return response()->json(['message' => __('Access denied.')], 403);
@@ -492,8 +607,13 @@ class AdController extends Controller
         ]);
     }
 
-    // GET /api/ads/{ad}/public — public view of a single ad
-    public function publicShow(Ad $ad)
+    /**
+     * GET /api/ads/{ad}/public — public view of a single ad, with contact details.
+     *
+     * @param  Ad  $ad
+     * @return JsonResponse  { ad }, or 404 if the ad is not public
+     */
+    public function publicShow(Ad $ad): JsonResponse
     {
         if ($notPublic = $this->notPublicResponse($ad)) {
             return $notPublic;
@@ -504,8 +624,15 @@ class AdController extends Controller
         return response()->json(['ad' => $this->formatPublicAd($ad, withContact: true)]);
     }
 
-    // GET /api/ads/active — public endpoint with filters
-    public function active(Request $request)
+    /**
+     * GET /api/ads/active — public, paginated list of active ads with filters.
+     *
+     * @param  Request  $request  filters (see publicFilters), page, per_page (1–50, default 12)
+     * @return JsonResponse  { ads, meta: { current_page, last_page, per_page, total } }
+     *
+     * @throws ValidationException  invalid filters
+     */
+    public function active(Request $request): JsonResponse
     {
         $filters = $this->publicFilters($request);
         $ads     = $this->filteredPublicAds($filters);
@@ -533,9 +660,16 @@ class AdController extends Controller
         ]);
     }
 
-    // GET /api/ads/map — all venues matching the filters, no pagination, only the data the map needs.
-    // Bands are not locations, so they are neither returned nor counted as "without coordinates".
-    public function map(Request $request)
+    /**
+     * GET /api/ads/map — all venues matching the filters, no pagination, only the data the map needs.
+     * Bands are not locations, so they are neither returned nor counted as "without coordinates".
+     *
+     * @param  Request  $request  filters (see publicFilters)
+     * @return JsonResponse  { ads, without_coordinates }
+     *
+     * @throws ValidationException  invalid filters
+     */
+    public function map(Request $request): JsonResponse
     {
         $venues = $this->filteredPublicAds($this->publicFilters($request))
             ->where('type', 'venue')
@@ -560,7 +694,14 @@ class AdController extends Controller
         ]);
     }
 
-    // Validated public filters. A past date and a guest count < 1 are rejected (422).
+    /**
+     * Validated public filters. A past date and a guest count < 1 are rejected (422).
+     *
+     * @param  Request  $request
+     * @return array{date: ?string, guests: ?int, max_price: ?float, price_type: ?string, event_type: ?string, city: ?string, type: ?string}
+     *
+     * @throws ValidationException
+     */
     private function publicFilters(Request $request): array
     {
         $request->validate([
@@ -588,6 +729,9 @@ class AdController extends Controller
      * Active ads matching the filters, sorted (sponsored first).
      * Each ad gets a price_summary attribute (AdPricing::summary for the given date and guest count).
      * The price filter runs in PHP, using the same function as the card price — see AdPricing.
+     *
+     * @param  array<string, mixed>  $f  output of publicFilters()
+     * @return \Illuminate\Support\Collection<int, Ad>
      */
     private function filteredPublicAds(array $f): \Illuminate\Support\Collection
     {
@@ -634,8 +778,17 @@ class AdController extends Controller
         return $ads->values();
     }
 
-    // POST /api/ads/{ad}/track — anonymous event tracking (view, phone_click, email_click, map_click)
-    public function track(Request $request, Ad $ad)
+    /**
+     * POST /api/ads/{ad}/track — anonymous event tracking (view, phone_click, email_click, map_click).
+     * The IP address is stored only as a hash; repeated views from the same IP within 30 minutes are ignored.
+     *
+     * @param  Request  $request  event (one of AdEvent::TYPES)
+     * @param  Ad  $ad
+     * @return JsonResponse  { ok, deduped? }, or 404 if the ad is not public
+     *
+     * @throws ValidationException  unknown event
+     */
+    public function track(Request $request, Ad $ad): JsonResponse
     {
         // Events are not tracked for ads that are not publicly visible — 404, same as /public
         if ($notPublic = $this->notPublicResponse($ad)) {
@@ -673,7 +826,11 @@ class AdController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    // Pricing rule validation (without it a missing price causes a 500 error)
+    /**
+     * Pricing rule validation (without it a missing price causes a 500 error).
+     *
+     * @return array<string, mixed>  validation rules for the pricing_rules field
+     */
     private static function pricingRuleValidation(): array
     {
         return [
@@ -691,6 +848,11 @@ class AdController extends Controller
         ];
     }
 
+    /**
+     * Custom validation messages for the pricing rules.
+     *
+     * @return array<string, string>
+     */
     private static function pricingRuleMessages(): array
     {
         return [
@@ -701,7 +863,13 @@ class AdController extends Controller
         ];
     }
 
-    // A band has no capacity or guest minimum — those fields are ignored for bands
+    /**
+     * A band has no capacity or guest minimum — those fields are ignored for bands.
+     *
+     * @param  array<string, mixed>  $data  validated ad fields
+     * @param  string|null  $type  ad type (venue|band)
+     * @return array<string, mixed>
+     */
     private static function normalizeForType(array $data, ?string $type): array
     {
         if ($type === 'band') {
@@ -711,11 +879,19 @@ class AdController extends Controller
         return $data;
     }
 
-    // Same rules as getPricingErrors() in frontend/src/components/PricingRules.jsx:
-    //  - min ≤ max, date to ≥ date from
-    //  - tier within the ad's [min_guests, capacity]
-    //  - tiers in the same section do not overlap (whole numbers: 30–80 and 81–150 is OK, 20–50 and 50–100 is not)
-    //  - band: price per performance, no guest count
+    /**
+     * Same rules as getPricingErrors() in frontend/src/components/PricingRules.jsx:
+     *  - min ≤ max, date to ≥ date from
+     *  - tier within the ad's [min_guests, capacity]
+     *  - tiers in the same section do not overlap (whole numbers: 30–80 and 81–150 is OK, 20–50 and 50–100 is not)
+     *  - band: price per performance, no guest count
+     *
+     * @param  list<array<string, mixed>>  $rules  validated pricing rules
+     * @param  array<string, mixed>  $ad  validated ad fields (type, min_guests, capacity)
+     * @return void
+     *
+     * @throws ValidationException  with an error per invalid rule field
+     */
     private static function validatePricingRuleRanges(array $rules, array $ad): void
     {
         $errors   = [];
@@ -793,7 +969,13 @@ class AdController extends Controller
     // Contact details are shown only on a single ad's page, not in the list
     private const CONTACT_FIELDS = ['contact_name', 'contact_phone', 'contact_email'];
 
-    // Public view of an ad. $withContact = false for lists (so contacts cannot be harvested in bulk)
+    /**
+     * Public view of an ad. $withContact = false for lists (so contacts cannot be harvested in bulk).
+     *
+     * @param  Ad  $ad
+     * @param  bool  $withContact
+     * @return array<string, mixed>
+     */
     private function formatPublicAd(Ad $ad, bool $withContact): array
     {
         $hidden = $withContact
@@ -806,6 +988,12 @@ class AdController extends Controller
         ]);
     }
 
+    /**
+     * Full view of an ad for its owner, with is_active and is_sponsored flags.
+     *
+     * @param  Ad  $ad
+     * @return array<string, mixed>
+     */
     private function formatAd(Ad $ad): array
     {
         return array_merge($ad->toArray(), [
@@ -814,6 +1002,13 @@ class AdController extends Controller
         ]);
     }
 
+    /**
+     * Replaces all pricing rules of the ad with the given ones.
+     *
+     * @param  Ad  $ad
+     * @param  list<array<string, mixed>>  $rules  validated pricing rules
+     * @return void
+     */
     private function syncPricingRules(Ad $ad, array $rules): void
     {
         $ad->pricingRules()->delete();
