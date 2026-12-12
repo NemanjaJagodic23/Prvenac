@@ -15,12 +15,12 @@ class AdminPanelTest extends TestCase
 
     public function test_overview_counts_only_publicly_visible_ads(): void
     {
-        $this->makeAd(null, ['sponsored_until' => now()->addMonth()]);                       // javan, sponzorisan
-        $this->makeAd();                                                                      // javan
-        $this->makeAd(null, ['status' => Ad::STATUS_PENDING, 'sponsored_until' => now()->addMonth()]); // plaćen, ali čeka
-        $this->makeAd(null, ['paid_until' => now()->subDay(), 'sponsored_until' => now()->addMonth()]); // istekao
+        $this->makeAd(null, ['sponsored_until' => now()->addMonth()]);                       // public, sponsored
+        $this->makeAd();                                                                      // public
+        $this->makeAd(null, ['status' => Ad::STATUS_PENDING, 'sponsored_until' => now()->addMonth()]); // paid, but pending
+        $this->makeAd(null, ['paid_until' => now()->subDay(), 'sponsored_until' => now()->addMonth()]); // expired
         $blocked = User::factory()->create(['blocked_at' => now()]);
-        $this->makeAd($blocked);                                                              // vlasnik blokiran
+        $this->makeAd($blocked);                                                              // owner blocked
 
         $publicCount = $this->getJson('/api/ads/active')->json('meta.total');
 
@@ -51,20 +51,20 @@ class AdminPanelTest extends TestCase
     public function test_user_detail_returns_ad_moderation_status(): void
     {
         $owner = User::factory()->create();
-        $this->makeAd($owner, ['title' => 'Odbijen', 'status' => Ad::STATUS_REJECTED, 'paid_until' => null]);
-        $this->makeAd($owner, ['title' => 'Istekao', 'paid_until' => now()->subDay()]);
+        $this->makeAd($owner, ['title' => 'Rejected', 'status' => Ad::STATUS_REJECTED, 'paid_until' => null]);
+        $this->makeAd($owner, ['title' => 'Expired', 'paid_until' => now()->subDay()]);
 
         $ads = collect($this->actingAs($this->admin())->getJson("/api/admin/users/{$owner->id}")->assertOk()->json('user.ads'))
             ->keyBy('title');
 
-        $this->assertSame('rejected', $ads['Odbijen']['status']);
-        $this->assertSame('approved', $ads['Istekao']['status']);
-        $this->assertFalse($ads['Istekao']['is_active']);
+        $this->assertSame('rejected', $ads['Rejected']['status']);
+        $this->assertSame('approved', $ads['Expired']['status']);
+        $this->assertFalse($ads['Expired']['is_active']);
     }
 
     public function test_blocked_user_cannot_log_in_loses_tokens_and_ads_are_hidden(): void
     {
-        $user = User::factory()->create(['password' => 'tajna-lozinka-123']);
+        $user = User::factory()->create(['password' => 'secret-password-123']);
         $ad = $this->makeAd($user);
         $user->createToken('auth_token');
 
@@ -74,24 +74,24 @@ class AdminPanelTest extends TestCase
         $this->assertSame(0, $user->tokens()->count());
         $this->getJson("/api/ads/{$ad->id}/public")->assertNotFound();
 
-        // actingAs() prebaci podrazumevani guard na sanctum — prijava ide kroz web guard kao u produkciji
+        // actingAs() switches the default guard to sanctum — login goes through the web guard as in production
         $this->app['auth']->forgetGuards();
         $this->app['auth']->shouldUse('web');
-        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'tajna-lozinka-123'])
+        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'secret-password-123'])
             ->assertStatus(403)
             ->assertJsonMissingPath('token');
     }
 
     public function test_unblocked_user_can_log_in_again(): void
     {
-        $user = User::factory()->create(['password' => 'tajna-lozinka-123', 'blocked_at' => now()]);
+        $user = User::factory()->create(['password' => 'secret-password-123', 'blocked_at' => now()]);
 
         $this->actingAs($this->admin())->postJson("/api/admin/users/{$user->id}/unblock")->assertOk();
-        // actingAs() prebaci podrazumevani guard na sanctum — prijava ide kroz web guard kao u produkciji
+        // actingAs() switches the default guard to sanctum — login goes through the web guard as in production
         $this->app['auth']->forgetGuards();
         $this->app['auth']->shouldUse('web');
 
-        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'tajna-lozinka-123'])->assertOk();
+        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'secret-password-123'])->assertOk();
     }
 
     public function test_admin_cannot_block_self_or_other_admin(): void

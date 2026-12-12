@@ -22,9 +22,9 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required'    => __('Email adresa je obavezna.'),
-            'email.email'       => __('Unesite ispravnu email adresu.'),
-            'password.required' => __('Lozinka je obavezna.'),
+            'email.required'    => __('Email address is required.'),
+            'email.email'       => __('Enter a valid email address.'),
+            'password.required' => __('Password is required.'),
         ];
     }
 }

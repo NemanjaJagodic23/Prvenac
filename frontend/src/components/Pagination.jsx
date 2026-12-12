@@ -1,11 +1,11 @@
 import { t } from '../i18n'
-// Generička paginacija — koristi se u admin tabelama
+// Generic pagination — used in the admin tables
 export default function Pagination({ meta, onPageChange }) {
   if (!meta || meta.last_page <= 1) return null
 
   const { current_page: page, last_page: last, total } = meta
 
-  // Brojevi strana za prikaz (do 5 oko trenutne)
+  // Page numbers to show (up to 5 around the current one)
   const pages = []
   const start = Math.max(1, page - 2)
   const end   = Math.min(last, page + 2)
@@ -14,7 +14,7 @@ export default function Pagination({ meta, onPageChange }) {
   return (
     <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
       <p className="text-xs text-gray-500">
-        {t('Strana')} <strong>{page}</strong> {t('od')} {last} · {total} {t('ukupno')}
+        {t('Page')} <strong>{page}</strong> {t('of')} {last} · {total} {t('total')}
       </p>
       <div className="flex items-center gap-1">
         <button
@@ -29,7 +29,7 @@ export default function Pagination({ meta, onPageChange }) {
           onClick={() => onPageChange(page - 1)}
           className="px-3 py-1 text-xs rounded border border-gray-200 text-gray-500 hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
-          {t('‹ Prethodna')}
+          {t('‹ Previous')}
         </button>
 
         {start > 1 && <span className="px-1 text-xs text-gray-300">...</span>}
@@ -55,7 +55,7 @@ export default function Pagination({ meta, onPageChange }) {
           onClick={() => onPageChange(page + 1)}
           className="px-3 py-1 text-xs rounded border border-gray-200 text-gray-500 hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
-          {t('Sledeća ›')}
+          {t('Next ›')}
         </button>
         <button
           disabled={page === last}

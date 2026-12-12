@@ -21,8 +21,8 @@ class ResendVerificationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Email adresa je obavezna.',
-            'email.email'    => 'Unesite ispravnu email adresu.',
+            'email.required' => 'Email address is required.',
+            'email.email'    => 'Enter a valid email address.',
         ];
     }
 }

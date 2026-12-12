@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            // Blokiran korisnik ne može da se prijavi, a njegovi oglasi nisu javni
+            // A blocked user cannot log in, and their ads are not public
             $table->timestamp('blocked_at')->nullable()->after('is_admin');
         });
     }

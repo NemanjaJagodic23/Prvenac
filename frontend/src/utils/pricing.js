@@ -1,11 +1,11 @@
-import { t, tMaybe, locale } from '../i18n'
+import { t, tc, tMaybe, locale } from '../i18n'
 
-// 'YYYY-MM-DD' → Date u lokalnoj zoni (new Date('YYYY-MM-DD') bi bio UTC i mogao bi da pomeri dan)
+// 'YYYY-MM-DD' → Date in the local zone (new Date('YYYY-MM-DD') would be UTC and could shift the day)
 export function parseLocalDate(dateStr) {
   return new Date(String(dateStr).slice(0, 10) + 'T00:00:00')
 }
 
-// Pravilo je "posebno" ako je ograničeno na dane u nedelji ili na period datuma
+// A rule is "special" if it is limited to days of the week or to a date period
 function isDateSpecific(rule) {
   const hasDays = Array.isArray(rule.days_of_week)
     ? rule.days_of_week.length > 0
@@ -13,9 +13,9 @@ function isDateSpecific(rule) {
   return hasDays || !!rule.date_from || !!rule.date_to
 }
 
-// Pravila koja važe za dati datum. Ako za taj datum postoji posebno (npr. subotnje)
-// pravilo, opšta pravila ("Standardno") se izbacuju — važi samo posebna cena.
-// Promocije se uvek zadržavaju. Bez datuma vraća sva pravila.
+// Rules that apply on the given date. If a special (e.g. Saturday) rule exists for that date,
+// the general rules ("Standardno") are dropped — only the special price applies.
+// Promotions are always kept. Without a date, returns all rules.
 export function rulesForDate(rules, dateStr) {
   if (!dateStr) return rules
   const applicable = rules.filter(r => ruleAppliesToDate(r, dateStr))
@@ -24,18 +24,18 @@ export function rulesForDate(rules, dateStr) {
   return applicable.filter(r => r.is_promotion || isDateSpecific(r))
 }
 
-// Da li pravilo cene važi za odabrani datum (YYYY-MM-DD)?
-// Bez datuma — vraća true (pravilo "uvek važi" iz aspekta datumskog filtera).
+// Does the pricing rule apply on the selected date (YYYY-MM-DD)?
+// Without a date — returns true (the rule "always applies" from the date filter's point of view).
 export function ruleAppliesToDate(rule, dateStr) {
   if (!dateStr) return true
 
   const dayOfWeek = parseLocalDate(dateStr).getDay()
 
-  // Novi format: niz dana (npr. [1,2,3,4] za radne dane)
+  // New format: an array of days (e.g. [1,2,3,4] for weekdays)
   if (Array.isArray(rule.days_of_week) && rule.days_of_week.length > 0) {
     if (!rule.days_of_week.map(Number).includes(dayOfWeek)) return false
   }
-  // Stari format: jedan broj
+  // Old format: a single number
   else if (rule.day_of_week !== null && rule.day_of_week !== undefined && rule.day_of_week !== '') {
     if (parseInt(rule.day_of_week) !== dayOfWeek) return false
   }
@@ -52,12 +52,12 @@ export function ruleAppliesToDate(rule, dateStr) {
   return true
 }
 
-const DAY_SHORT = ['ned', 'pon', 'uto', 'sre', 'čet', 'pet', 'sub']
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-// Pozicija dana u sedmici (Pon=0, ..., Ned=6) — koristi se za sortiranje sa nedeljom na kraju
+// Position of the day in the week (Mon=0, ..., Sun=6) — used for sorting with Sunday last
 const POS_IN_WEEK = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 0: 6 }
 
-// Formatira broj kao EUR
+// Formats a number as EUR
 export function formatPrice(value) {
   return `${Math.round(Number(value)).toLocaleString(locale())} EUR`
 }
@@ -65,22 +65,22 @@ export function formatPrice(value) {
 // Min-max range
 export function formatRange(min, max) {
   if (min === max) return formatPrice(min)
-  return t('od {min} do {max}', { min: formatPrice(min), max: formatPrice(max) })
+  return t('from {min} to {max}', { min: formatPrice(min), max: formatPrice(max) })
 }
 
-// Cena na kartici oglasa se više ne računa ovde: backend (App\Support\AdPricing) šalje
-// sažetak `price` uz svaki oglas, istom funkcijom kojom filtrira po ceni.
+// The price on the ad card is no longer computed here: the backend (App\Support\AdPricing) sends
+// a `price` summary with each ad, using the same function it filters by price with.
 
-// Formatira [1,2,3,4] → "pon–čet", [5,6,0] → "pet–ned"
+// Formats [1,2,3,4] → "Mon–Thu", [5,6,0] → "Fri–Sun" (in the site language)
 export function formatDays(days) {
   if (!Array.isArray(days) || days.length === 0 || days.length === 7) return null
 
-  // Sortiraj prema poziciji u sedmici (Pon prvi, Ned poslednji)
+  // Sort by position in the week (Mon first, Sun last)
   const sorted = [...days].map(Number).sort((a, b) => POS_IN_WEEK[a] - POS_IN_WEEK[b])
-  const day = d => t(DAY_SHORT[d])
+  const day = d => tc('lowercase', DAY_SHORT[d])
   if (sorted.length === 1) return day(sorted[0])
 
-  // Da li su uzastopni u sedmičnom redosledu?
+  // Are they consecutive in weekly order?
   let consecutive = true
   for (let i = 1; i < sorted.length; i++) {
     if (POS_IN_WEEK[sorted[i]] !== POS_IN_WEEK[sorted[i - 1]] + 1) {
@@ -94,7 +94,7 @@ export function formatDays(days) {
   return sorted.map(day).join(', ')
 }
 
-// Kanonski (srpski) zapis dana za labelu sekcije koja se čuva u bazi — ne zavisi od jezika sajta
+// Canonical (English) form of the days for a section label stored in the database — independent of the site language
 export function formatDaysCanonical(days) {
   if (!Array.isArray(days) || days.length === 0 || days.length === 7) return null
   const sorted = [...days].map(Number).sort((a, b) => POS_IN_WEEK[a] - POS_IN_WEEK[b])
@@ -104,14 +104,14 @@ export function formatDaysCanonical(days) {
   return sorted.map(d => DAY_SHORT[d]).join(', ')
 }
 
-// Prikaz labele sekcije cena. U bazi su automatske labele na srpskom ("Radni dani (pon–čet)",
-// "Subota", "pet–ned", "Ostali dani (sub, ned)") — prevode se pri prikazu; labela koju je
-// vlasnik sam upisao prikazuje se kako je upisana.
+// Display of a price section label. Automatic labels are stored in English in the database ("Weekdays (Mon–Thu)",
+// "Saturday", "Fri–Sun", "Other days (Sat, Sun)") — they are translated on display; a label the
+// owner wrote themselves is shown as written.
 const DAY_TOKEN = new Set(DAY_SHORT)
 function translateDayList(text) {
   const parts = text.split(/(–|, )/)
   const ok = parts.every((x, i) => i % 2 === 1 || DAY_TOKEN.has(x))
-  return ok ? parts.map((x, i) => (i % 2 === 1 ? x : t(x))).join('') : null
+  return ok ? parts.map((x, i) => (i % 2 === 1 ? x : tc('lowercase', x))).join('') : null
 }
 export function displayLabel(label) {
   if (!label) return label
@@ -119,10 +119,10 @@ export function displayLabel(label) {
   if (direct !== label) return direct
   const days = translateDayList(label)
   if (days) return days
-  const other = label.match(/^Ostali dani \((.+)\)$/)
+  const other = label.match(/^Other days \((.+)\)$/)
   if (other) {
     const inner = translateDayList(other[1]) ?? other[1].split(', ').map(d => tMaybe(d)).join(', ')
-    return t('Ostali dani ({days})', { days: inner })
+    return t('Other days ({days})', { days: inner })
   }
   return label
 }

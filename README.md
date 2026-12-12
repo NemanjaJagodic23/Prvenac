@@ -1,83 +1,154 @@
 # Prvenac
 
-Laravel 13 API (backend) + React/Vite PWA (frontend), pokrenuto kroz Docker.
-Sve poruke i emailovi su na srpskom jeziku.
+Laravel 13 API (backend) + React/Vite PWA (frontend), running in Docker.
+The site is available in Serbian (default) and English; the code is written in English.
 
-## Struktura projekta
+## Project structure
 
 ```
 Prvenac/
 ├── backend/               # Laravel 13 API (PHP 8.5)
 ├── frontend/              # React 18 + Vite + Tailwind (PWA)
-├── nginx/nginx.conf       # Web server za backend
-├── php/local.ini          # PHP podešavanja
-├── docker-compose.yml     # Svi servisi
-├── Dockerfile             # PHP-FPM image za backend
-└── entrypoint.sh          # Composer install, APP_KEY, migracije pri startu
+├── nginx/nginx.conf       # Web server for the backend
+├── php/local.ini          # PHP settings
+├── docker-compose.yml     # All services
+├── Dockerfile             # PHP-FPM image for the backend
+└── entrypoint.sh          # Composer install, APP_KEY, migrations on startup
 ```
 
-## Zahtevi
+## Requirements
 
-- Docker Desktop (instaliran i pokrenut)
+- Docker Desktop (installed and running)
 
-## Prvo pokretanje
+## First run
 
 ```bash
-# 1. Napravi env fajlove iz primera
+# 1. Create the env files from the examples
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 
-# 2. Pokreni sve servise
+# 2. Start all services
 docker compose up -d
 
-# 3. Prati pokretanje backenda
+# 3. Follow the backend startup
 docker compose logs -f app
 ```
 
-Pri pokretanju `app` kontejner automatski:
-1. Instalira Composer zavisnosti (ako nema `vendor/`)
-2. Generiše `APP_KEY` (ako nedostaje)
-3. Čeka MySQL i pokreće migracije
+On startup the `app` container automatically:
+1. Installs Composer dependencies (if there is no `vendor/`)
+2. Generates `APP_KEY` (if it is missing)
+3. Waits for MySQL and runs the migrations
 
-Sačekajte poruku `Pokretanje PHP-FPM...` — to znači da je backend spreman.
-Frontend kontejner sam radi `npm install` i pokreće Vite dev server.
+Wait for the `Starting PHP-FPM...` message — it means the backend is ready.
+The frontend container runs `npm install` and starts the Vite dev server on its own.
 
-## Pristup
+## Access
 
-| Servis           | Adresa                   |
-|------------------|--------------------------|
-| Frontend         | http://localhost:3000    |
-| Backend (API)    | http://localhost:8000    |
-| MailHog (emailovi) | http://localhost:8025  |
-| MySQL            | localhost:3306           |
+| Service             | Address                  |
+|---------------------|--------------------------|
+| Frontend            | http://localhost:3000    |
+| Backend (API)       | http://localhost:8000    |
+| MailHog (emails)    | http://localhost:8025    |
+| MySQL               | localhost:3306           |
 
-### Baza podataka (lokalno)
+### Database (local)
 
-| Polje    | Vrednost    |
+| Field    | Value       |
 |----------|-------------|
 | Host     | `127.0.0.1` |
 | Port     | `3306`      |
-| Baza     | `laravel`   |
-| Korisnik | `laravel`   |
-| Lozinka  | `secret`    |
+| Database | `laravel`   |
+| User     | `laravel`   |
+| Password | `secret`    |
 
-Emailovi se šalju lokalno na **MailHog** i ne izlaze na internet.
+Emails are delivered locally to **MailHog** and never leave the machine.
 
-## Korisne komande
+## Languages (Serbian / English)
+
+The code is written in English; English text is also the translation key, and Serbian is the translation.
+
+- **Frontend**: `t('Save changes')` in components, Serbian in `frontend/src/i18n/sr.js`.
+  - `tn(n, '{n} listing|{n} listings')` — plurals (Serbian has three forms in `sr.js`).
+  - `tc('accusative', 'Terms of Service')` — the same English text with a different Serbian form.
+  - Text without a Serbian translation is shown in English, with a console warning in dev mode.
+  - The chosen language is kept in `localStorage` and sent to the API as `Accept-Language`.
+- **Backend**: `__('The listing has been approved.')` in PHP, Serbian in `backend/lang/sr.json`
+  (Laravel's own messages in `backend/lang/sr/*.php`).
+  - The response language follows the `Accept-Language` header (`SetLocale` middleware); anything else falls back to Serbian.
+  - Emails the user does not trigger themselves (e.g. listing approval) are sent in the language stored on their account.
+- Automatic price section labels ("Saturday", "Weekdays (Mon–Thu)") are stored in English and shown in the
+  site language; labels written by the owner are shown as written.
+
+## Tests
 
 ```bash
-# Zaustavljanje
+docker compose exec app php artisan test
+```
+
+Tests use a separate database (`laravel_testing`) and run in English; `LocalizationTest` covers Serbian.
+
+## Payments
+
+No payment provider is connected yet. `POST /api/ads/{id}/pay` works only in simulation mode
+(`config/payments.php` → `simulate`):
+
+| Variable | Local `.env` | `.env.example` / production |
+|---|---|---|
+| `PAYMENT_SIMULATION` | `true`: the ad is activated immediately, nothing is charged | `false`: the endpoint returns **503** and nothing is written |
+
+Simulation is always off when `APP_ENV=production`, even if the variable is `true`, so an ad
+can never be activated for free on the live site.
+
+The simulated activation and its `payments` row are saved in one DB transaction. The ad row is
+locked with `SELECT … FOR UPDATE` (`lockForUpdate()`), so two parallel payments for the same ad
+run one after the other and both extensions are counted.
+
+### How real payments would work
+
+1. **Provider.** A card processor that supports the Serbian market and RSD (for example a
+   local bank's e-commerce gateway, or a provider such as Stripe or Paddle where available).
+   Card data never reaches our server: the user pays on the provider's hosted page.
+2. **Starting a payment.** `POST /api/ads/{id}/pay` no longer activates anything. It creates a
+   `payments` row with status `pending`, the plan, the amount calculated on the server and a
+   unique `provider_reference`, then returns the provider's checkout URL. The frontend sends the
+   user there.
+3. **Webhook.** After the payment, the provider calls `POST /api/payments/webhook` on our server.
+   - The handler first checks the request signature with the provider's secret and rejects
+     anything it cannot verify.
+   - It also checks that the amount and currency match the `pending` row.
+   - Only then does it activate the ad: `paid_until`, and `sponsored_until` if the payment was
+     sponsored.
+   The redirect back to the site ("payment successful") only shows a status. It never activates
+   the ad, because the user can fake it.
+4. **Protection against double processing.** Providers retry webhooks, and the same event can
+   arrive twice or two events can arrive at the same time.
+   - A unique index on `provider_reference` (and on the provider's event id) means one payment
+     can exist only once.
+   - In one transaction, the handler locks the `payments` row with `lockForUpdate()`. If it is
+     already `paid`, it returns 200 and does nothing. Otherwise it locks the ad, extends it,
+     marks the payment `paid` and commits.
+   - The provider always gets a 2xx response once the event is recorded, so it stops retrying.
+   - Failed and expired payments move to `failed`. A scheduled job can mark `pending` rows that
+     are older than a few hours as expired.
+
+## Useful commands
+
+```bash
+# Stop
 docker compose down
 
-# Zaustavljanje + brisanje baze (reset svega)
+# Stop + delete the database (reset everything)
 docker compose down -v
 
-# Artisan komande
-docker compose exec app php artisan <komanda>
+# Artisan commands
+docker compose exec app php artisan <command>
 
-# Spisak svih ruta
+# List all routes
 docker compose exec app php artisan route:list
 
-# MySQL konzola
+# After changing PHP code, restart the queue worker (it sends the emails)
+docker compose restart queue
+
+# MySQL console
 docker compose exec db mysql -ularavel -psecret laravel
 ```

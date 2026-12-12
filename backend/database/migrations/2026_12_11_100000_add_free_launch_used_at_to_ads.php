@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('ads', function (Blueprint $table) {
-            // Kada je oglas iskoristio besplatno lansiranje (jednom po oglasu)
+            // When the ad used its free launch (once per ad)
             $table->timestamp('free_launch_used_at')->nullable()->after('sponsored_until');
         });
     }

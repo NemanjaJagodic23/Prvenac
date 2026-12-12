@@ -10,7 +10,7 @@ class ExampleTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Backend je API — proveravamo da javna ruta radi.
+     * The backend is an API — we check that a public route works.
      */
     public function test_public_plans_endpoint_returns_successful_response(): void
     {
@@ -20,7 +20,7 @@ class ExampleTest extends TestCase
     }
 
     /**
-     * Zaštićena ruta bez prijave mora vratiti 401.
+     * A protected route without login must return 401.
      */
     public function test_user_endpoint_requires_authentication(): void
     {

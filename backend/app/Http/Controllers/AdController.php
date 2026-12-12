@@ -38,7 +38,7 @@ class AdController extends Controller
     public function show(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => __('Zabranjen pristup.')], 403);
+            return response()->json(['message' => __('Access denied.')], 403);
         }
 
         $ad->load(['media', 'pricingRules']);
@@ -83,7 +83,7 @@ class AdController extends Controller
     public function update(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => __('Zabranjen pristup.')], 403);
+            return response()->json(['message' => __('Access denied.')], 403);
         }
 
         $data = $request->validate([
@@ -111,12 +111,12 @@ class AdController extends Controller
         $data = self::normalizeForType($data, $data['type'] ?? $ad->type);
         self::validatePricingRuleRanges($rules, $data);
 
-        // Da li se javni sadržaj zaista menja? Čuvanje bez izmena ne šalje oglas na moderaciju.
+        // Is the public content actually changing? Saving without changes does not send the ad to moderation.
         $ad->fill($data);
         $contentChanged = $ad->isDirty()
             || self::pricingRulesSignature($ad->pricingRules) !== self::pricingRulesSignature($rules);
 
-        // Odbijen oglas se posle izmene vraća na ponovno razmatranje
+        // A rejected ad goes back for review after it is edited
         if ($ad->status === Ad::STATUS_REJECTED) {
             $ad->forceFill([
                 'status'           => Ad::STATUS_PENDING,
@@ -129,19 +129,19 @@ class AdController extends Controller
         $ad->save();
         $this->syncPricingRules($ad, $rules);
 
-        // Odobren oglas posle izmene sadržaja ponovo čeka odobrenje i nije javan do tada
+        // An approved ad waits for approval again after its content changes and is not public until then
         $sentToModeration = $contentChanged && $ad->sendBackToModeration();
 
         return response()->json([
             'ad'                  => $this->formatAd($ad->load(['media', 'pricingRules'])),
             'requires_moderation' => $sentToModeration,
             'message'             => $sentToModeration
-                ? __('Izmene su sačuvane i čekaju odobrenje administratora. Do tada oglas nije javno vidljiv.')
-                : __('Izmene su sačuvane.'),
+                ? __('Your changes have been saved and are awaiting administrator approval. Until then, the listing is not publicly visible.')
+                : __('Your changes have been saved.'),
         ]);
     }
 
-    // Uporediv oblik pravila cena (isti format kao syncPricingRules upisuje), za otkrivanje izmena
+    // Comparable form of the pricing rules (same format syncPricingRules writes), to detect changes
     private static function pricingRulesSignature(iterable $rules): array
     {
         $date = fn ($v) => $v ? \Carbon\Carbon::parse($v)->toDateString() : null;
@@ -175,28 +175,23 @@ class AdController extends Controller
     public function destroy(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => __('Zabranjen pristup.')], 403);
+            return response()->json(['message' => __('Access denied.')], 403);
         }
 
         $ad->delete();
 
-        return response()->json(['message' => __('Oglas je obrisan.')]);
+        return response()->json(['message' => __('The listing has been deleted.')]);
     }
 
     public function pay(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => __('Zabranjen pristup.')], 403);
+            return response()->json(['message' => __('Access denied.')], 403);
         }
 
-        // Ista provera kao u activateFree: plaća se samo odobren oglas (ni pending ni rejected)
-        if ($ad->status !== Ad::STATUS_APPROVED) {
-            return response()->json(['message' => __('Oglas mora biti odobren pre plaćanja.')], 422);
-        }
-
-        // Pravi platni sistem još nije povezan — bez simulacije se ne sme aktivirati besplatno
+        // A real payment system is not connected yet — without simulation the ad must not be activated for free
         if (!config('payments.simulate')) {
-            return response()->json(['message' => __('Online plaćanje trenutno nije dostupno.')], 503);
+            return response()->json(['message' => __('Online payment is currently unavailable.')], 503);
         }
 
         $request->validate([
@@ -204,55 +199,72 @@ class AdController extends Controller
             'sponsored' => 'nullable|boolean',
         ]);
 
-        $plan      = Ad::PLANS[$request->plan];
-        $months    = $plan['months'];
+        $months    = Ad::PLANS[$request->plan]['months'];
         $sponsored = $request->boolean('sponsored');
         $amount    = Ad::effectivePrice($request->plan, $sponsored);
 
-        // Aktivacija (paid_until)
-        $startsAt = $ad->isActive() ? $ad->paid_until : now();
-        $ad->paid_until = $startsAt->copy()->addMonths($months);
+        // Activation and the payment record are one unit: either both are saved or neither.
+        // The ad row is locked (SELECT ... FOR UPDATE) so that two concurrent payments
+        // are applied one after the other: the second one waits and extends from the
+        // paid_until the first one saved, instead of both starting from the same old value.
+        $paid = DB::transaction(function () use ($ad, $request, $months, $sponsored, $amount) {
+            $locked = Ad::whereKey($ad->id)->lockForUpdate()->first();
 
-        // Ako je sponzorisano — produži i sponsored_until
-        if ($sponsored) {
-            $sponsorStart = $ad->isSponsored() ? $ad->sponsored_until : now();
-            $ad->sponsored_until = $sponsorStart->copy()->addMonths($months);
+            // Same check as in activateFree: only an approved ad can be paid for (neither pending nor rejected).
+            // Checked on the locked row, so a status change made in the meantime is taken into account.
+            if ($locked->status !== Ad::STATUS_APPROVED) {
+                return false;
+            }
+
+            $startsAt = $locked->isActive() ? $locked->paid_until : now();
+            $locked->paid_until = $startsAt->copy()->addMonths($months);
+
+            // If sponsored — extend sponsored_until as well
+            if ($sponsored) {
+                $sponsorStart = $locked->isSponsored() ? $locked->sponsored_until : now();
+                $locked->sponsored_until = $sponsorStart->copy()->addMonths($months);
+            }
+
+            $locked->save();
+
+            Payment::create([
+                'user_id'   => $locked->user_id,
+                'ad_id'     => $locked->id,
+                'plan'      => $request->plan,
+                'amount'    => $amount,
+                'sponsored' => $sponsored,
+                'paid_at'   => now(),
+            ]);
+
+            return true;
+        });
+
+        if (!$paid) {
+            return response()->json(['message' => __('The listing must be approved before payment.')], 422);
         }
-
-        $ad->save();
-
-        // Zapis o plaćanju
-        Payment::create([
-            'user_id'   => $ad->user_id,
-            'ad_id'     => $ad->id,
-            'plan'      => $request->plan,
-            'amount'    => $amount,
-            'sponsored' => $sponsored,
-            'paid_at'   => now(),
-        ]);
 
         return response()->json([
             'message' => $sponsored
-                ? __('Oglas je uspešno aktiviran kao sponzorisan.')
-                : __('Oglas je uspešno aktiviran.'),
+                ? __('The listing has been activated as sponsored.')
+                : __('The listing has been activated.'),
             'ad'      => $this->formatAd($ad->fresh(['media', 'pricingRules'])),
         ]);
     }
 
-    // POST /ads/{ad}/media — upload slika/videa
+    // POST /ads/{ad}/media — upload images/video
     public function uploadMedia(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => __('Zabranjen pristup.')], 403);
+            return response()->json(['message' => __('Access denied.')], 403);
         }
 
         $request->validate([
             'file' => 'required|file',
             'type' => ['required', Rule::in(['image', 'video'])],
         ], [
-            'file.required' => __('Fajl nije poslat.'),
-            'file.file'     => __('Fajl nije ispravno otpremljen.'),
-            'file.uploaded' => __('Fajl nije otpremljen — verovatno je prevelik.'),
+            'file.required' => __('No file was sent.'),
+            'file.file'     => __('The file was not uploaded correctly.'),
+            'file.uploaded' => __('The file was not uploaded — it is probably too large.'),
         ]);
 
         $imageCount = $ad->media()->where('type', 'image')->count();
@@ -260,24 +272,24 @@ class AdController extends Controller
 
         if ($request->type === 'image') {
             if ($imageCount >= AdMedia::MAX_IMAGES) {
-                throw ValidationException::withMessages(['file' => __('Dozvoljeno je najviše :max slika.', ['max' => AdMedia::MAX_IMAGES])]);
+                throw ValidationException::withMessages(['file' => __('A maximum of :max images is allowed.', ['max' => AdMedia::MAX_IMAGES])]);
             }
             $request->validate([
                 'file' => ['bail', 'image', 'mimes:' . implode(',', AdMedia::IMAGE_MIMES), 'max:' . AdMedia::IMAGE_MAX_KB],
             ], [
-                'file.image' => __('Fajl nije ispravna slika. Dozvoljeni su JPG, PNG, WEBP.'),
-                'file.mimes' => __('Dozvoljeni su JPG, PNG, WEBP.'),
-                'file.max'   => __('Slika je veća od :size MB.', ['size' => AdMedia::IMAGE_MAX_KB / 1024]),
+                'file.image' => __('The file is not a valid image. Allowed formats: JPG, PNG, WEBP.'),
+                'file.mimes' => __('Allowed formats: JPG, PNG, WEBP.'),
+                'file.max'   => __('The image is larger than :size MB.', ['size' => AdMedia::IMAGE_MAX_KB / 1024]),
             ]);
         } else {
             if ($videoCount >= AdMedia::MAX_VIDEOS) {
-                throw ValidationException::withMessages(['file' => 'Dozvoljen je samo ' . AdMedia::MAX_VIDEOS . ' video.']);
+                throw ValidationException::withMessages(['file' => __('Only :max video is allowed.', ['max' => AdMedia::MAX_VIDEOS])]);
             }
             $request->validate([
                 'file' => ['bail', 'mimetypes:' . implode(',', AdMedia::VIDEO_MIMETYPES), 'max:' . AdMedia::VIDEO_MAX_KB],
             ], [
-                'file.mimetypes' => __('Dozvoljeni su MP4, WEBM, MOV.'),
-                'file.max'       => __('Video je veći od :size MB.', ['size' => AdMedia::VIDEO_MAX_KB / 1024]),
+                'file.mimetypes' => __('Allowed formats: MP4, WEBM, MOV.'),
+                'file.max'       => __('The video is larger than :size MB.', ['size' => AdMedia::VIDEO_MAX_KB / 1024]),
             ]);
         }
 
@@ -289,7 +301,7 @@ class AdController extends Controller
             'order' => $ad->media()->count(),
         ]);
 
-        // Nova slika/video na odobrenom oglasu traži ponovno odobrenje
+        // A new image/video on an approved ad requires approval again
         $sentToModeration = $ad->sendBackToModeration();
 
         return response()->json([
@@ -302,30 +314,30 @@ class AdController extends Controller
     public function deleteMedia(Request $request, Ad $ad, AdMedia $media)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => __('Zabranjen pristup.')], 403);
+            return response()->json(['message' => __('Access denied.')], 403);
         }
 
-        // Fajl mora pripadati baš ovom oglasu — inače bi se preko svog oglasa
-        // mogla obrisati tuđa slika (DELETE /ads/{moj}/media/{tudja})
+        // The file must belong to this very ad — otherwise someone could use their own ad
+        // to delete another user's image (DELETE /ads/{mine}/media/{theirs})
         if ($media->ad_id !== $ad->id) {
-            return response()->json(['message' => __('Fajl nije pronađen.')], 404);
+            return response()->json(['message' => __('File not found.')], 404);
         }
 
         Storage::disk('public')->delete($media->path);
         $media->delete();
 
-        // Uklanjanje slike/videa menja javni sadržaj — oglas ponovo ide na odobrenje
+        // Removing an image/video changes the public content — the ad goes back for approval
         $sentToModeration = $ad->sendBackToModeration();
 
         return response()->json([
             'message'             => $sentToModeration
-                ? __('Fajl je obrisan. Oglas čeka ponovno odobrenje administratora.')
-                : __('Fajl je obrisan.'),
+                ? __('The file has been deleted. The listing is awaiting administrator approval again.')
+                : __('The file has been deleted.'),
             'requires_moderation' => $sentToModeration,
         ]);
     }
 
-    // GET /ads/{ad}/calendar?month=2026-04 — javni kalendar, samo za javno vidljiv oglas
+    // GET /ads/{ad}/calendar?month=2026-04 — public calendar, only for a publicly visible ad
     public function calendar(Request $request, Ad $ad)
     {
         if ($notPublic = $this->notPublicResponse($ad)) {
@@ -335,12 +347,12 @@ class AdController extends Controller
         return $this->bookedDatesResponse($request, $ad);
     }
 
-    // GET /ads/{ad}/bookings?month=2026-04 — kalendar za vlasnika, radi i dok oglas
-    // nije javan (čeka odobrenje, odbijen, istekao), da bi mogao da uređuje zauzete datume
+    // GET /ads/{ad}/bookings?month=2026-04 — calendar for the owner; works even while the ad
+    // is not public (pending, rejected, expired), so the owner can edit booked dates
     public function ownerCalendar(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => __('Zabranjen pristup.')], 403);
+            return response()->json(['message' => __('Access denied.')], 403);
         }
 
         return $this->bookedDatesResponse($request, $ad);
@@ -354,7 +366,7 @@ class AdController extends Controller
             $from = \Carbon\Carbon::parse($month . '-01')->startOfMonth();
             $to   = $from->copy()->endOfMonth();
         } catch (\Exception $e) {
-            return response()->json(['message' => __('Neispravan format meseca.')], 422);
+            return response()->json(['message' => __('Invalid month format.')], 422);
         }
 
         $bookedDates = $ad->bookings()
@@ -366,22 +378,22 @@ class AdController extends Controller
     }
 
     /**
-     * Zajednička provera za javne rute (/public, /calendar, /track): uslov je u
-     * Ad::isPubliclyVisible() (odobren, paid_until > now, vlasnik nije blokiran).
-     * Vraća 404 odgovor ako oglas nije javan, inače null.
+     * Shared check for public routes (/public, /calendar, /track): the condition lives in
+     * Ad::isPubliclyVisible() (approved, paid_until > now, owner not blocked).
+     * Returns a 404 response if the ad is not public, otherwise null.
      */
     private function notPublicResponse(Ad $ad): ?\Illuminate\Http\JsonResponse
     {
         return $ad->isPubliclyVisible()
             ? null
-            : response()->json(['message' => __('Oglas nije aktivan.')], 404);
+            : response()->json(['message' => __('The listing is not active.')], 404);
     }
 
-    // POST /ads/{ad}/bookings — toggle datuma (zauzet/slobodan)
+    // POST /ads/{ad}/bookings — toggle a date (booked/available)
     public function toggleBooking(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => __('Zabranjen pristup.')], 403);
+            return response()->json(['message' => __('Access denied.')], 403);
         }
 
         $request->validate([
@@ -404,7 +416,7 @@ class AdController extends Controller
         return response()->json(['status' => 'booked', 'date' => $request->date]);
     }
 
-    // GET /api/plans — paketi za oglase + status promo akcije + besplatni period
+    // GET /api/plans — listing plans + promo status + free period
     public function plans()
     {
         $isPromo       = Ad::isPromoActive();
@@ -437,25 +449,25 @@ class AdController extends Controller
         ]);
     }
 
-    // POST /api/ads/{ad}/activate-free — besplatna aktivacija oglasa tokom početnog perioda
+    // POST /api/ads/{ad}/activate-free — free activation of an ad during the launch period
     public function activateFree(Request $request, Ad $ad)
     {
         if ($ad->user_id !== $request->user()->id) {
-            return response()->json(['message' => __('Zabranjen pristup.')], 403);
+            return response()->json(['message' => __('Access denied.')], 403);
         }
 
         if (!Ad::isFreeLaunchActive()) {
-            return response()->json(['message' => __('Besplatan period je istekao.')], 422);
+            return response()->json(['message' => __('The free period has ended.')], 422);
         }
 
         if ($ad->status !== Ad::STATUS_APPROVED) {
-            return response()->json(['message' => __('Oglas još uvek nije odobren.')], 422);
+            return response()->json(['message' => __('The listing has not been approved yet.')], 422);
         }
 
-        // Besplatno lansiranje važi jednom po OGLASU (ne po korisniku): svaka sala/bend je
-        // zaseban oglas koji prolazi moderaciju, a uvodna ponuda glasi "svi novi oglasi".
-        // Iskorišćenost se pamti u ads.free_launch_used_at (ne u payments, da 0 RSD ne ulazi u prihode).
-        // Zaključavanje reda sprečava da dva istovremena zahteva oba prođu proveru.
+        // The free launch applies once per AD (not per user): every venue/band is
+        // a separate ad that goes through moderation, and the launch offer says "all new listings".
+        // Usage is stored in ads.free_launch_used_at (not in payments, so 0 RSD does not count as revenue).
+        // Locking the row prevents two concurrent requests from both passing the check.
         $alreadyUsed = DB::transaction(function () use ($ad) {
             $locked = Ad::whereKey($ad->id)->lockForUpdate()->first();
             if ($locked->free_launch_used_at !== null) {
@@ -471,16 +483,16 @@ class AdController extends Controller
         });
 
         if ($alreadyUsed) {
-            return response()->json(['message' => __('Besplatna aktivacija je već iskorišćena za ovaj oglas.')], 422);
+            return response()->json(['message' => __('The free activation has already been used for this listing.')], 422);
         }
 
         return response()->json([
-            'message' => __('Oglas je aktiviran besplatno na :months meseci.', ['months' => Ad::FREE_LAUNCH_MONTHS]),
+            'message' => __('The listing has been activated for free for :months months.', ['months' => Ad::FREE_LAUNCH_MONTHS]),
             'ad'      => $this->formatAd($ad->fresh(['media', 'pricingRules'])),
         ]);
     }
 
-    // GET /api/ads/{ad}/public — javni prikaz jednog oglasa
+    // GET /api/ads/{ad}/public — public view of a single ad
     public function publicShow(Ad $ad)
     {
         if ($notPublic = $this->notPublicResponse($ad)) {
@@ -492,7 +504,7 @@ class AdController extends Controller
         return response()->json(['ad' => $this->formatPublicAd($ad, withContact: true)]);
     }
 
-    // GET /api/ads/active — javni endpoint sa filterima
+    // GET /api/ads/active — public endpoint with filters
     public function active(Request $request)
     {
         $filters = $this->publicFilters($request);
@@ -521,8 +533,8 @@ class AdController extends Controller
         ]);
     }
 
-    // GET /api/ads/map — sve sale koje odgovaraju filterima, bez paginacije, samo podaci za mapu.
-    // Bendovi nisu lokacije, pa se ne vraćaju i ne broje kao "bez koordinata".
+    // GET /api/ads/map — all venues matching the filters, no pagination, only the data the map needs.
+    // Bands are not locations, so they are neither returned nor counted as "without coordinates".
     public function map(Request $request)
     {
         $venues = $this->filteredPublicAds($this->publicFilters($request))
@@ -548,7 +560,7 @@ class AdController extends Controller
         ]);
     }
 
-    // Validirani javni filteri. Datum iz prošlosti i broj gostiju < 1 se odbijaju (422).
+    // Validated public filters. A past date and a guest count < 1 are rejected (422).
     private function publicFilters(Request $request): array
     {
         $request->validate([
@@ -557,8 +569,8 @@ class AdController extends Controller
             'max_price'  => ['nullable', 'numeric', 'min:0'],
             'price_type' => ['nullable', Rule::in(['flat', 'per_guest'])],
         ], [
-            'date.after_or_equal' => __('Datum ne može biti u prošlosti.'),
-            'guests.min'          => __('Broj gostiju mora biti najmanje 1.'),
+            'date.after_or_equal' => __('The date cannot be in the past.'),
+            'guests.min'          => __('The number of guests must be at least 1.'),
         ]);
 
         return [
@@ -573,20 +585,20 @@ class AdController extends Controller
     }
 
     /**
-     * Aktivni oglasi koji odgovaraju filterima, sortirani (sponzorisani prvi).
-     * Svaki oglas dobija atribut price_summary (AdPricing::summary za zadati datum i broj gostiju).
-     * Filter cene se primenjuje u PHP-u, istom funkcijom kao cena na kartici — vidi AdPricing.
+     * Active ads matching the filters, sorted (sponsored first).
+     * Each ad gets a price_summary attribute (AdPricing::summary for the given date and guest count).
+     * The price filter runs in PHP, using the same function as the card price — see AdPricing.
      */
     private function filteredPublicAds(array $f): \Illuminate\Support\Collection
     {
         $query = Ad::with('pricingRules')->publiclyVisible();
 
-        // Filter po datumu — isključi sale koje su zauzete tog datuma
+        // Date filter — exclude venues booked on that date
         if ($f['date']) {
             $query->whereDoesntHave('bookings', fn ($q) => $q->where('date', $f['date']));
         }
 
-        // Filter po broju gostiju — kapacitet mora biti dovoljan I broj gostiju >= minimuma sale
+        // Guest count filter — capacity must be enough AND the guest count >= the venue minimum
         if ($f['guests']) {
             $query->where(fn ($q) => $q->whereNull('capacity')->orWhere('capacity', '>=', $f['guests']));
             $query->where(fn ($q) => $q->whereNull('min_guests')->orWhere('min_guests', '<=', $f['guests']));
@@ -622,10 +634,10 @@ class AdController extends Controller
         return $ads->values();
     }
 
-    // POST /api/ads/{ad}/track — anonimno beleženje događaja (view, phone_click, email_click, map_click)
+    // POST /api/ads/{ad}/track — anonymous event tracking (view, phone_click, email_click, map_click)
     public function track(Request $request, Ad $ad)
     {
-        // Događaji se ne beleže za oglase koji nisu javno vidljivi — 404 kao i /public
+        // Events are not tracked for ads that are not publicly visible — 404, same as /public
         if ($notPublic = $this->notPublicResponse($ad)) {
             return $notPublic;
         }
@@ -636,8 +648,8 @@ class AdController extends Controller
 
         $ipHash = AdEvent::hashIp($request->ip());
 
-        // Anti-spam: ne brojimo isti event sa istog IP-a za isti oglas u poslednjih 30 minuta
-        // (osim za phone/email klikove gde je svaki klik signal namere)
+        // Anti-spam: the same event from the same IP for the same ad is not counted within 30 minutes
+        // (except phone/email clicks, where every click signals intent)
         if ($request->event === AdEvent::TYPE_VIEW) {
             $recent = AdEvent::where('ad_id', $ad->id)
                 ->where('event_type', $request->event)
@@ -661,7 +673,7 @@ class AdController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    // Validacija pravila cena (bez nje nedostajuća cena daje grešku 500)
+    // Pricing rule validation (without it a missing price causes a 500 error)
     private static function pricingRuleValidation(): array
     {
         return [
@@ -682,14 +694,14 @@ class AdController extends Controller
     private static function pricingRuleMessages(): array
     {
         return [
-            'pricing_rules.required' => __('Dodajte bar jednu cenu.'),
-            'pricing_rules.min'      => __('Dodajte bar jednu cenu.'),
-            'pricing_rules.*.price.required' => __('Unesite cenu.'),
-            'pricing_rules.*.price.gt'       => __('Cena mora biti veća od 0.'),
+            'pricing_rules.required' => __('Add at least one price.'),
+            'pricing_rules.min'      => __('Add at least one price.'),
+            'pricing_rules.*.price.required' => __('Enter a price.'),
+            'pricing_rules.*.price.gt'       => __('The price must be greater than 0.'),
         ];
     }
 
-    // Bend nema kapacitet ni minimum gostiju — ta polja se za bend ignorišu
+    // A band has no capacity or guest minimum — those fields are ignored for bands
     private static function normalizeForType(array $data, ?string $type): array
     {
         if ($type === 'band') {
@@ -699,11 +711,11 @@ class AdController extends Controller
         return $data;
     }
 
-    // Ista pravila kao getPricingErrors() u frontend/src/components/PricingRules.jsx:
-    //  - min ≤ max, datum do ≥ datum od
-    //  - nivo u okviru [min_guests, capacity] oglasa
-    //  - nivoi u istoj sekciji se ne preklapaju (celi brojevi: 30–80 i 81–150 je OK, 20–50 i 50–100 nije)
-    //  - bend: cena po nastupu, bez broja gostiju
+    // Same rules as getPricingErrors() in frontend/src/components/PricingRules.jsx:
+    //  - min ≤ max, date to ≥ date from
+    //  - tier within the ad's [min_guests, capacity]
+    //  - tiers in the same section do not overlap (whole numbers: 30–80 and 81–150 is OK, 20–50 and 50–100 is not)
+    //  - band: price per performance, no guest count
     private static function validatePricingRuleRanges(array $rules, array $ad): void
     {
         $errors   = [];
@@ -718,30 +730,30 @@ class AdController extends Controller
 
             if ($isBand) {
                 if (($rule['price_type'] ?? 'flat') !== 'flat') {
-                    $errors["pricing_rules.{$i}.price_type"] = __('Cena benda se zadaje po nastupu, ne po gostu.');
+                    $errors["pricing_rules.{$i}.price_type"] = __('A band\'s price is set per performance, not per guest.');
                 }
                 if ($min !== null || $max !== null) {
-                    $errors["pricing_rules.{$i}.guest_min"] = __('Cena benda ne zavisi od broja gostiju.');
+                    $errors["pricing_rules.{$i}.guest_min"] = __('A band\'s price does not depend on the number of guests.');
                 }
             }
 
             if ($min !== null && $max !== null && $max < $min) {
-                $errors["pricing_rules.{$i}.guest_max"] = __('Maksimalan broj gostiju mora biti veći ili jednak minimalnom.');
+                $errors["pricing_rules.{$i}.guest_max"] = __('The maximum number of guests must be greater than or equal to the minimum.');
             }
             if ($adMin !== null && $min !== null && $min < $adMin) {
-                $errors["pricing_rules.{$i}.guest_min"] = __('Minimum gostiju ne može biti manji od :min (minimum oglasa).', ['min' => $adMin]);
+                $errors["pricing_rules.{$i}.guest_min"] = __('The minimum number of guests cannot be less than :min (the listing\'s minimum).', ['min' => $adMin]);
             }
             if ($adMax !== null && $max !== null && $max > $adMax) {
-                $errors["pricing_rules.{$i}.guest_max"] = __('Maksimum gostiju ne može biti veći od :max (kapacitet).', ['max' => $adMax]);
+                $errors["pricing_rules.{$i}.guest_max"] = __('The maximum number of guests cannot be greater than :max (capacity).', ['max' => $adMax]);
             }
 
             $from = $rule['date_from'] ?? null;
             $to   = $rule['date_to'] ?? null;
             if ($from && $to && strtotime($to) < strtotime($from)) {
-                $errors["pricing_rules.{$i}.date_to"] = __('Krajnji datum ne može biti pre početnog.');
+                $errors["pricing_rules.{$i}.date_to"] = __('The end date cannot be before the start date.');
             }
 
-            // Preklapanje sa prethodnim nivoima iste sekcije (isti dani / datumi / naziv / promo)
+            // Overlap with earlier tiers of the same section (same days / dates / label / promo)
             if ($min !== null || $max !== null) {
                 $days = array_map('intval', $rule['days_of_week'] ?? []);
                 sort($days);
@@ -756,7 +768,7 @@ class AdController extends Controller
                 $hi = $max ?? PHP_INT_MAX;
                 foreach ($sections[$sig] ?? [] as [$pLo, $pHi]) {
                     if ($lo <= $pHi && $pLo <= $hi) {
-                        $errors["pricing_rules.{$i}.guest_min"] = __('Opseg :from–:to se preklapa sa drugom cenom u istoj sekciji.', [
+                        $errors["pricing_rules.{$i}.guest_min"] = __('The range :from–:to overlaps another price in the same section.', [
                             'from' => $min ?? 0,
                             'to'   => $max ?? '∞',
                         ]);
@@ -772,16 +784,16 @@ class AdController extends Controller
         }
     }
 
-    // Polja koja javni endpointi nikad ne vraćaju (interna moderacija / vlasništvo)
+    // Fields public endpoints never return (internal moderation / ownership)
     private const PRIVATE_FIELDS = [
         'user_id', 'status', 'rejection_reason', 'moderated_at', 'moderated_by',
-        'price_summary', // pomoćni atribut iz filteredPublicAds — šalje se kao `price`
+        'price_summary', // helper attribute from filteredPublicAds — sent as `price`
     ];
 
-    // Kontakt se prikazuje samo na stranici jednog oglasa, ne u listi
+    // Contact details are shown only on a single ad's page, not in the list
     private const CONTACT_FIELDS = ['contact_name', 'contact_phone', 'contact_email'];
 
-    // Javni prikaz oglasa. $withContact = false za liste (da se kontakti ne mogu masovno preuzeti)
+    // Public view of an ad. $withContact = false for lists (so contacts cannot be harvested in bulk)
     private function formatPublicAd(Ad $ad, bool $withContact): array
     {
         $hidden = $withContact

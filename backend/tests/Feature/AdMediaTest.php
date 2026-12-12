@@ -29,7 +29,7 @@ class AdMediaTest extends TestCase
         $path = $this->actingAs($this->user)
             ->postJson("/api/ads/{$ad->id}/media", [
                 'type' => 'image',
-                'file' => UploadedFile::fake()->image('sala.png', 800, 600),
+                'file' => UploadedFile::fake()->image('venue.png', 800, 600),
             ])
             ->assertCreated()
             ->json('media.path');
@@ -45,7 +45,7 @@ class AdMediaTest extends TestCase
         $this->actingAs($this->user)
             ->postJson("/api/ads/{$ad->id}/media", [
                 'type' => 'image',
-                'file' => UploadedFile::fake()->image('nova.png', 800, 600),
+                'file' => UploadedFile::fake()->image('new.png', 800, 600),
             ])
             ->assertCreated()
             ->assertJsonPath('requires_moderation', true);
@@ -73,7 +73,7 @@ class AdMediaTest extends TestCase
         $this->actingAs($this->user)
             ->postJson("/api/ads/{$ad->id}/media", [
                 'type' => 'video',
-                'file' => UploadedFile::fake()->create('drugi.mp4', 100, 'video/mp4'),
+                'file' => UploadedFile::fake()->create('second.mp4', 100, 'video/mp4'),
             ])
             ->assertStatus(422);
     }
@@ -95,12 +95,12 @@ class AdMediaTest extends TestCase
     public function test_owner_can_delete_own_media(): void
     {
         $ad = $this->makeAd($this->user);
-        Storage::disk('public')->put("ads/{$ad->id}/slika.jpg", 'x');
-        $media = AdMedia::create(['ad_id' => $ad->id, 'type' => 'image', 'path' => "ads/{$ad->id}/slika.jpg", 'order' => 0]);
+        Storage::disk('public')->put("ads/{$ad->id}/image.jpg", 'x');
+        $media = AdMedia::create(['ad_id' => $ad->id, 'type' => 'image', 'path' => "ads/{$ad->id}/image.jpg", 'order' => 0]);
 
         $this->actingAs($this->user)->deleteJson("/api/ads/{$ad->id}/media/{$media->id}")->assertOk();
 
         $this->assertDatabaseMissing('ad_media', ['id' => $media->id]);
-        Storage::disk('public')->assertMissing("ads/{$ad->id}/slika.jpg");
+        Storage::disk('public')->assertMissing("ads/{$ad->id}/image.jpg");
     }
 }

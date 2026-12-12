@@ -23,11 +23,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Svaki limiter ima svoj brojač, pa npr. neuspele prijave ne blokiraju reset lozinke
+        // Each limiter has its own counter, so e.g. failed logins do not block password resets
         RateLimiter::for('login', fn (Request $request) => [
-            // 5 pokušaja u minuti za isti email sa iste IP adrese
+            // 5 attempts per minute for the same email from the same IP address
             Limit::perMinute(5)->by(Str::lower((string) $request->input('email')) . '|' . $request->ip()),
-            // i najviše 20 u minuti sa jedne IP adrese (pogađanje više naloga)
+            // and at most 20 per minute from one IP address (guessing several accounts)
             Limit::perMinute(20)->by('ip:' . $request->ip()),
         ]);
 

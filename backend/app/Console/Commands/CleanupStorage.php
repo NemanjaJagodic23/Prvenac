@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Storage;
 
 class CleanupStorage extends Command
 {
-    protected $signature = 'app:cleanup-storage {--dry-run : Samo prikaži šta bi bilo obrisano}';
-    protected $description = 'Briše orphan direktorijume i fajlove iz storage/ads (oglasi/media koji više ne postoje u bazi)';
+    protected $signature = 'app:cleanup-storage {--dry-run : Only show what would be deleted}';
+    protected $description = 'Deletes orphan directories and files from storage/ads (ads/media that no longer exist in the database)';
 
     public function handle(): int
     {
@@ -18,7 +18,7 @@ class CleanupStorage extends Command
         $dryRun = $this->option('dry-run');
 
         if (!$disk->exists('ads')) {
-            $this->info('Direktorijum ads/ ne postoji — ništa za čišćenje.');
+            $this->info('The ads/ directory does not exist — nothing to clean up.');
             return self::SUCCESS;
         }
 
@@ -30,29 +30,29 @@ class CleanupStorage extends Command
         foreach ($directories as $dir) {
             $id = (int) basename($dir);
 
-            // Slučaj 1: ad više ne postoji → obriši ceo direktorijum
+            // Case 1: the ad no longer exists → delete the whole directory
             if (!in_array($id, $existingIds, true)) {
                 if ($dryRun) {
-                    $this->line("[dry-run] Direktorijum: {$dir}");
+                    $this->line("[dry-run] Directory: {$dir}");
                 } else {
                     $disk->deleteDirectory($dir);
-                    $this->line("Obrisan direktorijum: {$dir}");
+                    $this->line("Deleted directory: {$dir}");
                 }
                 $deletedDirs++;
                 continue;
             }
 
-            // Slučaj 2: ad postoji, proveri orphan fajlove unutar
+            // Case 2: the ad exists, check for orphan files inside it
             $files            = $disk->files($dir);
             $registeredPaths  = AdMedia::where('ad_id', $id)->pluck('path')->all();
 
             foreach ($files as $file) {
                 if (!in_array($file, $registeredPaths, true)) {
                     if ($dryRun) {
-                        $this->line("[dry-run] Fajl: {$file}");
+                        $this->line("[dry-run] File: {$file}");
                     } else {
                         $disk->delete($file);
-                        $this->line("Obrisan fajl: {$file}");
+                        $this->line("Deleted file: {$file}");
                     }
                     $deletedFiles++;
                 }
@@ -62,10 +62,10 @@ class CleanupStorage extends Command
         $total = $deletedDirs + $deletedFiles;
 
         if ($total === 0) {
-            $this->info('Nema orphan fajlova ni direktorijuma.');
+            $this->info('No orphan files or directories.');
         } else {
-            $verb = $dryRun ? 'bilo bi obrisano' : 'obrisano';
-            $this->info("Ukupno {$verb}: {$deletedDirs} direktorijuma + {$deletedFiles} fajlova.");
+            $verb = $dryRun ? 'to be deleted' : 'deleted';
+            $this->info("Total {$verb}: {$deletedDirs} directories + {$deletedFiles} files.");
         }
 
         return self::SUCCESS;

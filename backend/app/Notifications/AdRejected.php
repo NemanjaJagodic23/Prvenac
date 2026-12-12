@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-// Šalje se vlasniku posle odbijanja oglasa, sa razlogom i linkom na izmenu
+// Sent to the owner after the ad is rejected, with the reason and a link to edit it
 class AdRejected extends Notification implements ShouldQueue
 {
     use Queueable;
@@ -27,12 +27,12 @@ class AdRejected extends Notification implements ShouldQueue
         $editUrl = rtrim(config('frontend.url'), '/') . '/ads/' . $this->ad->id . '/edit';
 
         return (new MailMessage)
-            ->subject(__('Vaš oglas nije odobren'))
-            ->greeting(__('Zdravo, :name!', ['name' => $notifiable->name]))
-            ->line(__('Nažalost, vaš oglas „:title“ nije odobren.', ['title' => $this->ad->title]))
-            ->line(__('Razlog: :reason', ['reason' => $this->reason]))
-            ->line(__('Izmenite oglas prema napomeni i biće automatski ponovo poslat na proveru.'))
-            ->action(__('Izmeni oglas'), $editUrl)
-            ->salutation(__('Srdačan pozdrav, :app', ['app' => config('app.name')]));
+            ->subject(__('Your listing was not approved'))
+            ->greeting(__('Hello, :name!', ['name' => $notifiable->name]))
+            ->line(__('Unfortunately, your listing ":title" was not approved.', ['title' => $this->ad->title]))
+            ->line(__('Reason: :reason', ['reason' => $this->reason]))
+            ->line(__('Edit the listing according to the note and it will automatically be sent for review again.'))
+            ->action(__('Edit listing'), $editUrl)
+            ->salutation(__('Kind regards, :app', ['app' => config('app.name')]));
     }
 }

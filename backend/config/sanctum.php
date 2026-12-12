@@ -47,7 +47,7 @@ return [
     |
     */
 
-    // Tokeni ističu posle 30 dana (u minutima)
+    // Tokens expire after 30 days (in minutes)
     'expiration' => (int) env('SANCTUM_EXPIRATION', 60 * 24 * 30),
 
     /*

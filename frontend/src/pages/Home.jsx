@@ -11,8 +11,8 @@ export default function Home() {
     <Layout>
       <div className="max-w-3xl mx-auto px-6 py-10">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">{t('Zdravo,')} {user?.name}!</h1>
-          <p className="text-gray-400 text-sm mt-1">{t('Šta biste voleli da uradite?')}</p>
+          <h1 className="text-2xl font-bold text-gray-900">{t('Hello,')} {user?.name}!</h1>
+          <p className="text-gray-400 text-sm mt-1">{t('What would you like to do?')}</p>
         </div>
 
         <div className="space-y-3">
@@ -22,8 +22,8 @@ export default function Home() {
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-semibold text-gray-900">{t('Moji oglasi')}</p>
-                <p className="text-gray-400 text-sm mt-1">{t('Dodajte, izmenite ili aktivirajte oglase.')}</p>
+                <p className="font-semibold text-gray-900">{t('My listings')}</p>
+                <p className="text-gray-400 text-sm mt-1">{t('Add, edit or activate listings.')}</p>
               </div>
               <span className="text-gray-200 group-hover:text-blue-400 text-lg transition-colors">→</span>
             </div>
@@ -35,8 +35,8 @@ export default function Home() {
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-semibold text-gray-900">{t('Svi aktivni oglasi')}</p>
-                <p className="text-gray-400 text-sm mt-1">{t('Pregledajte sve trenutno aktivne oglase.')}</p>
+                <p className="font-semibold text-gray-900">{t('All active listings')}</p>
+                <p className="text-gray-400 text-sm mt-1">{t('Browse all currently active listings.')}</p>
               </div>
               <span className="text-gray-200 group-hover:text-blue-400 text-lg transition-colors">→</span>
             </div>
@@ -53,7 +53,7 @@ export default function Home() {
                     <p className="font-semibold">{t('Admin panel')}</p>
                     <span className="text-[10px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-bold tracking-wide">ADMIN</span>
                   </div>
-                  <p className="text-gray-400 text-sm">{t('Statistika, plaćanja, korisnici.')}</p>
+                  <p className="text-gray-400 text-sm">{t('Statistics, payments, users.')}</p>
                 </div>
                 <span className="text-gray-500 group-hover:text-white text-lg transition-colors">→</span>
               </div>

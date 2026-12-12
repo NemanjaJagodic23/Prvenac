@@ -23,7 +23,7 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <!-- Testovi koriste posebnu MySQL bazu (isti tip kao produkcija), nikad glavnu `laravel` -->
+        <!-- Tests use a separate MySQL database (same type as production), never the main `laravel` one -->
         <env name="DB_CONNECTION" value="mysql" force="true"/>
         <env name="DB_DATABASE" value="laravel_testing" force="true"/>
         <env name="DB_URL" value="" force="true"/>

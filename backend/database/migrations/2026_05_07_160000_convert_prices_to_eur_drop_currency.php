@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Konvertuj postojeće RSD cene u EUR (kurs ~117)
+        // Convert existing RSD prices to EUR (rate ~117)
         DB::table('ad_pricing_rules')
             ->where('currency', 'RSD')
             ->update([

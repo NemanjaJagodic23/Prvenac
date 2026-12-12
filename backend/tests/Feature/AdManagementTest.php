@@ -26,15 +26,15 @@ class AdManagementTest extends TestCase
     {
         return array_merge([
             'type'          => 'venue',
-            'title'         => 'Nova sala',
+            'title'         => 'New venue',
             'location'      => 'Beograd',
             'capacity'      => 150,
             'min_guests'    => 30,
             'event_types'   => ['wedding'],
             'amenities'     => ['parking'],
             'pricing_rules' => [
-                ['label' => 'Standardno', 'price' => 1500, 'price_type' => 'flat'],
-                ['label' => 'Subota', 'price' => 2000, 'price_type' => 'flat', 'days_of_week' => [6]],
+                ['label' => 'Standard', 'price' => 1500, 'price_type' => 'flat'],
+                ['label' => 'Saturday', 'price' => 2000, 'price_type' => 'flat', 'days_of_week' => [6]],
             ],
         ], $overrides);
     }
@@ -49,7 +49,7 @@ class AdManagementTest extends TestCase
         $this->assertSame(Ad::STATUS_PENDING, $ad->fresh()->status);
         $this->assertSame($this->user->id, $ad->user_id);
         $this->assertCount(2, $ad->pricingRules);
-        $this->assertNull($ad->paid_until, 'Novi oglas ne sme biti aktivan bez plaćanja');
+        $this->assertNull($ad->paid_until, 'A new listing must not be active without payment');
     }
 
     public function test_user_cannot_set_status_or_owner_on_create(): void
@@ -72,12 +72,12 @@ class AdManagementTest extends TestCase
     {
         $cases = [
             'min_guests'               => ['capacity' => 50, 'min_guests' => 100],
-            'location'                 => ['location' => 'Grad koji ne postoji'],
+            'location'                 => ['location' => 'A city that does not exist'],
             'title'                    => ['title' => ''],
-            'event_types.0'            => ['event_types' => ['nepostojeci_tip']],
-            'pricing_rules.0.price'    => ['pricing_rules' => [['label' => 'Bez cene']]],
+            'event_types.0'            => ['event_types' => ['unknown_type']],
+            'pricing_rules.0.price'    => ['pricing_rules' => [['label' => 'No price']]],
             'pricing_rules.1.price'    => ['pricing_rules' => [['price' => 10], ['price' => -5]]],
-            'pricing_rules.0.price_type' => ['pricing_rules' => [['price' => 10, 'price_type' => 'besplatno']]],
+            'pricing_rules.0.price_type' => ['pricing_rules' => [['price' => 10, 'price_type' => 'free']]],
             'pricing_rules.0.days_of_week.0' => ['pricing_rules' => [['price' => 10, 'days_of_week' => [9]]]],
             'pricing_rules.0.guest_max' => ['pricing_rules' => [['price' => 10, 'guest_min' => 100, 'guest_max' => 50]]],
             'pricing_rules.0.date_to'   => ['pricing_rules' => [['price' => 10, 'date_from' => '2027-05-10', 'date_to' => '2027-05-01']]],
@@ -106,15 +106,15 @@ class AdManagementTest extends TestCase
     public function test_update_replaces_pricing_rules(): void
     {
         $ad = $this->makeAd($this->user);
-        $ad->pricingRules()->create(['label' => 'Staro', 'price' => 100, 'price_type' => 'flat']);
+        $ad->pricingRules()->create(['label' => 'Old', 'price' => 100, 'price_type' => 'flat']);
 
         $this->actingAs($this->user)->putJson("/api/ads/{$ad->id}", $this->validPayload([
-            'pricing_rules' => [['label' => 'Novo', 'price' => 200, 'days_of_week' => ['5', '6']]],
+            'pricing_rules' => [['label' => 'New', 'price' => 200, 'days_of_week' => ['5', '6']]],
         ]))->assertOk();
 
         $rules = $ad->fresh()->pricingRules;
         $this->assertCount(1, $rules);
-        $this->assertSame('Novo', $rules[0]->label);
+        $this->assertSame('New', $rules[0]->label);
         $this->assertSame([5, 6], $rules[0]->days_of_week);
     }
 
@@ -122,7 +122,7 @@ class AdManagementTest extends TestCase
     {
         $ad = $this->makeAd($this->user, [
             'status'           => Ad::STATUS_REJECTED,
-            'rejection_reason' => 'Nedostaju slike',
+            'rejection_reason' => 'Images missing',
             'moderated_at'     => now(),
         ]);
 
@@ -139,7 +139,7 @@ class AdManagementTest extends TestCase
         $ad = $this->makeAd($this->user);
         $this->getJson("/api/ads/{$ad->id}/public")->assertOk();
 
-        $this->actingAs($this->user)->putJson("/api/ads/{$ad->id}", $this->validPayload(['title' => 'Novi naslov']))
+        $this->actingAs($this->user)->putJson("/api/ads/{$ad->id}", $this->validPayload(['title' => 'New title']))
             ->assertOk()
             ->assertJsonPath('requires_moderation', true)
             ->assertJsonPath('ad.status', Ad::STATUS_PENDING);
@@ -152,15 +152,15 @@ class AdManagementTest extends TestCase
     public function test_saving_approved_ad_without_changes_keeps_it_approved(): void
     {
         $ad = $this->makeAd($this->user);
-        $ad->pricingRules()->create(['label' => 'Standardno', 'price' => 1500, 'price_type' => 'flat']);
+        $ad->pricingRules()->create(['label' => 'Standard', 'price' => 1500, 'price_type' => 'flat']);
 
         $this->actingAs($this->user)->putJson("/api/ads/{$ad->id}", [
             'type'          => 'venue',
-            'title'         => 'Test sala',
-            'content'       => 'Opis sale',
+            'title'         => 'Test venue',
+            'content'       => 'Venue description',
             'location'      => 'Beograd',
             'capacity'      => 200,
-            'pricing_rules' => [['label' => 'Standardno', 'price' => 1500, 'price_type' => 'flat']],
+            'pricing_rules' => [['label' => 'Standard', 'price' => 1500, 'price_type' => 'flat']],
         ])->assertOk()->assertJsonPath('requires_moderation', false);
 
         $this->assertSame(Ad::STATUS_APPROVED, $ad->fresh()->status);
@@ -193,12 +193,12 @@ class AdManagementTest extends TestCase
     {
         Storage::fake('public');
         $ad = $this->makeAd($this->user);
-        Storage::disk('public')->put("ads/{$ad->id}/slika.jpg", 'x');
+        Storage::disk('public')->put("ads/{$ad->id}/image.jpg", 'x');
 
         $this->actingAs($this->user)->deleteJson("/api/ads/{$ad->id}")->assertOk();
 
         $this->assertDatabaseMissing('ads', ['id' => $ad->id]);
-        Storage::disk('public')->assertMissing("ads/{$ad->id}/slika.jpg");
+        Storage::disk('public')->assertMissing("ads/{$ad->id}/image.jpg");
     }
 
     public function test_booking_toggle_and_calendar(): void

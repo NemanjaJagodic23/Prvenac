@@ -1,10 +1,12 @@
-// Prevod sajta (srpski / engleski). Ključ prevoda je sam srpski tekst:
-//   t('Sačuvaj')                         → "Sačuvaj" | "Save"
-//   t('Zdravo, {name}!', { name })       → zamena {name}
-//   tn(n, '{n} oglas|{n} oglasa|{n} oglasa')  → srpska množina (1 / 2–4 / ostalo), engleski 'one|other' u en.js
-// Bez prevoda za neki tekst prikazuje se srpski original (i upozorenje u konzoli u dev režimu).
+// Site translation (Serbian / English). The code is written in English and the translation key is the English text itself;
+// Serbian (the default site language) comes from sr.js:
+//   t('Save')                                → "Sačuvaj" | "Save"
+//   t('Hello, {name}!', { name })            → replaces {name}
+//   tc('accusative', 'Terms of Service')     → same English text, a different Serbian form (key "accusative|Terms of Service")
+//   tn(n, '{n} listing|{n} listings')        → English 'one|other', Serbian plural (1 / 2–4 / other) in sr.js
+// Text without a translation is shown in English (with a console warning in dev mode).
 import { useSyncExternalStore } from 'react'
-import en from './en'
+import sr from './sr'
 import { pluralSr } from '../utils/plural'
 
 export const LANGUAGES = [
@@ -18,7 +20,7 @@ function storedLang() {
   try {
     const v = localStorage.getItem(STORAGE_KEY)
     if (CODES.includes(v)) return v
-  } catch { /* privatni režim pregledača */ }
+  } catch { /* private browsing mode */ }
   return 'sr'
 }
 
@@ -37,7 +39,7 @@ export function getLang() {
 export function setLang(next) {
   if (!CODES.includes(next) || next === lang) return
   lang = next
-  try { localStorage.setItem(STORAGE_KEY, next) } catch { /* ignoriši */ }
+  try { localStorage.setItem(STORAGE_KEY, next) } catch { /* ignore */ }
   applyToDocument()
   listeners.forEach(l => l())
 }
@@ -47,26 +49,26 @@ function subscribe(listener) {
   return () => listeners.delete(listener)
 }
 
-// Komponenta koja ga pozove ponovo se iscrtava pri promeni jezika (App ga poziva, pa se iscrtava sve ispod)
+// The component that calls it re-renders when the language changes (App calls it, so everything below re-renders)
 export function useLang() {
   return useSyncExternalStore(subscribe, getLang)
 }
 
-// Locale za datume i brojeve (Intl / toLocaleString)
+// Locale for dates and numbers (Intl / toLocaleString)
 export function locale() {
   return lang === 'en' ? 'en-GB' : 'sr-Latn-RS'
 }
 
 const warned = new Set()
-function lookup(text) {
-  if (lang === 'sr') return text
-  const translated = en[text]
+function lookup(key, fallback = key) {
+  if (lang === 'en') return fallback
+  const translated = sr[key]
   if (translated !== undefined) return translated
-  if (import.meta.env.DEV && !warned.has(text)) {
-    warned.add(text)
-    console.warn('[i18n] nema prevoda:', JSON.stringify(text))
+  if (import.meta.env.DEV && !warned.has(key)) {
+    warned.add(key)
+    console.warn('[i18n] missing translation:', JSON.stringify(key))
   }
-  return text
+  return fallback
 }
 
 function interpolate(text, vars) {
@@ -79,13 +81,19 @@ export function t(text, vars) {
   return interpolate(lookup(text), vars)
 }
 
-// Prevod samo ako postoji (bez upozorenja) — za tekst koji može biti i korisnički (npr. labela sekcije)
-export function tMaybe(text) {
-  if (lang === 'sr' || typeof text !== 'string') return text
-  return en[text] ?? text
+// Translation with a context, for English text that needs a different Serbian form in some places
+export function tc(context, text, vars) {
+  if (typeof text !== 'string') return text
+  return interpolate(lookup(`${context}|${text}`, text), vars)
 }
 
-// Množina: ključ su srpski oblici "jednina|2–4|ostalo", prevod engleski "jednina|množina"
+// Translate only if a translation exists (no warning) — for text that may also be user-written (e.g. a section label)
+export function tMaybe(text) {
+  if (lang === 'en' || typeof text !== 'string') return text
+  return sr[text] ?? text
+}
+
+// Plurals: the key is the English forms "singular|plural", the Serbian translation is "singular|2–4|other"
 export function tn(n, forms, vars) {
   const list = lookup(forms).split('|')
   let form

@@ -11,9 +11,9 @@ class CitySeeder extends Seeder
 {
     public function run(): void
     {
-        // Najveći srpski gradovi i mesta — abecedno unutar regiona, gradovi prvi
+        // Largest Serbian cities and towns — alphabetical within a region, cities first
         $cities = [
-            // Najveći — vrh liste
+            // Largest — top of the list
             'Beograd', 'Novi Sad', 'Niš', 'Kragujevac', 'Subotica',
             'Pančevo', 'Čačak', 'Novi Pazar', 'Kraljevo', 'Smederevo',
             'Leskovac', 'Užice', 'Vranje', 'Šabac', 'Sombor',
@@ -29,7 +29,7 @@ class CitySeeder extends Seeder
             'Surdulica', 'Šid', 'Topola', 'Trstenik', 'Tutin',
             'Velika Plana', 'Vladičin Han', 'Vrbas', 'Vrnjačka Banja', 'Žitište',
 
-            // Manji gradovi i opštine — abecedno
+            // Smaller towns and municipalities — alphabetical
             'Ada', 'Alibunar', 'Arilje', 'Babušnica', 'Bač', 'Bačka Petrovac',
             'Bajina Bašta', 'Batočina', 'Bela Crkva', 'Bela Palanka', 'Beočin',
             'Blace', 'Bogatić', 'Bojnik', 'Boljevac', 'Bosilegrad', 'Bujanovac',
@@ -46,7 +46,7 @@ class CitySeeder extends Seeder
             'Vladimirci', 'Vlasotince', 'Vrbas', 'Žabalj', 'Žabari',
             'Žagubica', 'Žitorađa',
 
-            // Turistički centri
+            // Tourist centres
             'Zlatibor', 'Kopaonik', 'Tara', 'Divčibare', 'Banja Koviljača',
         ];
 
@@ -64,7 +64,7 @@ class CitySeeder extends Seeder
 
         $this->command->info('Ukupno gradova: ' . count($cities));
 
-        // Popravi postojeće location vrednosti — uzmi prvi deo pre zareza
+        // Fix existing location values — take the first part before the comma
         $this->command->info('Popravka location polja na postojećim oglasima...');
         $fixed = 0;
         Ad::query()->each(function (Ad $ad) use (&$fixed) {

@@ -18,13 +18,13 @@ class RegisterController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        // Vreme prihvatanja Uslova korišćenja i Politike privatnosti, i jezik na kom se korisnik registrovao
+        // When the Terms of Service and Privacy Policy were accepted, and the language the user signed up in
         $user->forceFill(['terms_accepted_at' => now(), 'locale' => app()->getLocale()])->save();
 
         event(new Registered($user));
 
         return response()->json([
-            'message' => __('Registracija uspešna. Molimo potvrdite vašu email adresu.'),
+            'message' => __('Registration successful. Please verify your email address.'),
             'user'    => [
                 'id'    => $user->id,
                 'name'  => $user->name,

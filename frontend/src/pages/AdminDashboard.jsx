@@ -6,24 +6,24 @@ import Pagination from '../components/Pagination'
 import TableScroll from '../components/TableScroll'
 import DatePicker from '../components/DatePicker'
 import Logo from '../components/Logo'
-import { t, tn, locale } from '../i18n'
+import { t, tc, tn, locale } from '../i18n'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
 const EVENT_LABELS = {
-  get wedding() { return t('Svadba') },
-  get birthday_child() { return t('Dečiji rođendan') },
-  get birthday_adult() { return t('Privatna proslava') },
-  get corporate() { return t('Korporativna proslava') },
-  get baptism() { return t('Krštenje') },
-  get prom() { return t('Matura') },
-  get anniversary() { return t('Godišnjica') },
+  get wedding() { return t('Wedding') },
+  get birthday_child() { return t("Children's birthday") },
+  get birthday_adult() { return t('Private celebration') },
+  get corporate() { return t('Corporate event') },
+  get baptism() { return t('Christening') },
+  get prom() { return t('Prom') },
+  get anniversary() { return t('Anniversary') },
 }
 
 const PLAN_LABELS = {
-  get monthly() { return t('1 mesec') },
-  get quarterly() { return t('3 meseca') },
-  get semi_annual() { return t('6 meseci') },
-  get annual() { return t('1 godina') },
+  get monthly() { return t('1 month') },
+  get quarterly() { return t('3 months') },
+  get semi_annual() { return t('6 months') },
+  get annual() { return t('1 year') },
 }
 
 const inputCls = 'px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white'
@@ -37,7 +37,7 @@ function FilterBar({ children, onClear, hasFilters }) {
           onClick={onClear}
           className="text-xs text-gray-400 hover:text-red-500 transition-colors ml-auto"
         >
-          {t('✕ Ukloni filtere')}
+          {t('✕ Clear filters')}
         </button>
       )}
     </div>
@@ -62,11 +62,11 @@ function StatCard({ label, value, sub, color = 'gray' }) {
 }
 
 const TABS = [
-  { key: 'overview',   get label() { return t('Pregled') } },
-  { key: 'moderation', get label() { return t('Na čekanju') } },
-  { key: 'users',      get label() { return t('Korisnici') } },
-  { key: 'ads',        get label() { return t('Oglasi') } },
-  { key: 'payments',   get label() { return t('Plaćanja') } },
+  { key: 'overview',   get label() { return t('Overview') } },
+  { key: 'moderation', get label() { return t('Pending') } },
+  { key: 'users',      get label() { return t('Users') } },
+  { key: 'ads',        get label() { return t('Listings') } },
+  { key: 'payments',   get label() { return t('Payments') } },
 ]
 
 export default function AdminDashboard() {
@@ -85,26 +85,26 @@ export default function AdminDashboard() {
   const [paymentsMeta, setPaymentsMeta] = useState(null)
   const [tabLoading,   setTabLoading]   = useState(false)
 
-  // Filter za chart prihoda — Sve / Sale / Bendovi
+  // Revenue chart filter — All / Venues / Bands
   const [revenueFilter, setRevenueFilter] = useState('all')
 
-  // Filter state per tab — odvojen "live" (input) i "applied" (debounced za search)
+  // Filter state per tab — separate "live" (input) and "applied" (debounced for search)
   const [usersFilters,    setUsersFilters]    = useState({ search: '', role: '' })
   const [adsFilters,      setAdsFilters]      = useState({ search: '', city: '', status: '', type: '' })
   const [paymentsFilters, setPaymentsFilters] = useState({ search: '', plan: '', date_from: '', date_to: '', sponsored: '' })
   const [adminCities,     setAdminCities]     = useState([])
 
-  // Moderacija
+  // Moderation
   const [modFilters,    setModFilters]    = useState({ search: '', status: 'pending', type: '' })
   const [modPage,       setModPage]       = useState(1)
   const [modMeta,       setModMeta]       = useState(null)
   const [modCounts,     setModCounts]     = useState({ pending: 0, approved: 0, rejected: 0 })
-  const [modBusy,       setModBusy]       = useState(null) // id oglasa koji se obrađuje
+  const [modBusy,       setModBusy]       = useState(null) // id of the ad being processed
   const [rejectingId,   setRejectingId]   = useState(null)
   const [rejectReason,  setRejectReason]  = useState('')
 
-  // Učitaj gradove jednom (za ads filter) — samo gradovi koji imaju oglase, abecedno,
-  // umesto svih gradova Srbije (predugačak padajući meni)
+  // Load cities once (for the ads filter) — only cities that have ads, alphabetically,
+  // instead of all cities in Serbia (dropdown too long)
   useEffect(() => {
     if (!user?.is_admin) return
     api.get('/api/admin/by-city').then(res => setAdminCities(
@@ -112,7 +112,7 @@ export default function AdminDashboard() {
     ))
   }, [user])
 
-  // Debounce search — pomera unos u "applied" filter posle 400ms
+  // Debounce search — moves the input into the "applied" filter after 400ms
   const [usersSearchDebounced,    setUsersSearchDebounced]    = useState('')
   const [adsSearchDebounced,      setAdsSearchDebounced]      = useState('')
   const [paymentsSearchDebounced, setPaymentsSearchDebounced] = useState('')
@@ -140,12 +140,12 @@ export default function AdminDashboard() {
 
   useEffect(() => { setModPage(1) }, [modFilters.status, modFilters.type])
 
-  // Reset paginacije kad se promeni neki drugi filter
+  // Reset pagination when some other filter changes
   useEffect(() => { setUsersPage(1) }, [usersFilters.role])
   useEffect(() => { setAdsPage(1) }, [adsFilters.city, adsFilters.status, adsFilters.type])
   useEffect(() => { setPaymentsPage(1) }, [paymentsFilters.plan, paymentsFilters.date_from, paymentsFilters.date_to, paymentsFilters.sponsored])
 
-  // Overview podaci (kartice, grafici) — učitavaju se jednom
+  // Overview data (cards, charts) — loaded once
   useEffect(() => {
     if (!user?.is_admin) {
       navigate('/')
@@ -168,7 +168,7 @@ export default function AdminDashboard() {
     }).finally(() => setLoading(false))
   }, [user, navigate])
 
-  // Korisnici — refetch na promenu strane/filtera
+  // Users — refetch on page/filter change
   useEffect(() => {
     if (tab !== 'users') return
     setTabLoading(true)
@@ -183,7 +183,7 @@ export default function AdminDashboard() {
       .finally(() => setTabLoading(false))
   }, [tab, usersPage, usersSearchDebounced, usersFilters.role])
 
-  // Oglasi — refetch na promenu strane/filtera
+  // Ads — refetch on page/filter change
   useEffect(() => {
     if (tab !== 'ads') return
     setTabLoading(true)
@@ -200,7 +200,7 @@ export default function AdminDashboard() {
       .finally(() => setTabLoading(false))
   }, [tab, adsPage, adsSearchDebounced, adsFilters.city, adsFilters.status, adsFilters.type])
 
-  // Plaćanja — refetch na promenu strane/filtera
+  // Payments — refetch on page/filter change
   useEffect(() => {
     if (tab !== 'payments') return
     setTabLoading(true)
@@ -218,7 +218,7 @@ export default function AdminDashboard() {
       .finally(() => setTabLoading(false))
   }, [tab, paymentsPage, paymentsSearchDebounced, paymentsFilters.plan, paymentsFilters.date_from, paymentsFilters.date_to, paymentsFilters.sponsored])
 
-  // Moderacija — refetch na promenu strane/filtera
+  // Moderation — refetch on page/filter change
   const fetchModeration = () => {
     setTabLoading(true)
     const qs = new URLSearchParams({ page: modPage, per_page: 10 })
@@ -234,7 +234,7 @@ export default function AdminDashboard() {
       .finally(() => setTabLoading(false))
   }
 
-  // Učitaj broj pending odmah pri ulasku u admin (za badge na tabu)
+  // Load the pending count right when entering the admin (for the tab badge)
   useEffect(() => {
     if (!user?.is_admin) return
     api.get('/api/admin/moderation?per_page=1&status=pending')
@@ -283,7 +283,7 @@ export default function AdminDashboard() {
       <header className="bg-gray-900 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            {/* Na telefonu samo znak, bez teksta — da zaglavlje ne bude šire od ekrana */}
+            {/* On a phone only the icon, no text — so the header is not wider than the screen */}
               <Logo size="md" tone="light" textClassName="hidden sm:inline-flex" />
             <span className="px-2 py-0.5 bg-amber-500 text-xs font-bold rounded">ADMIN</span>
           </div>
@@ -291,16 +291,16 @@ export default function AdminDashboard() {
             <span className="text-xs text-gray-400 hidden sm:block">{user.email}</span>
             <LanguageSwitcher tone="dark" />
             <button onClick={() => navigate('/')} className="text-xs text-gray-300 hover:text-white">
-              {t('← Na sajt')}
+              {t('← To the site')}
             </button>
             <button onClick={handleLogout} className="px-3 py-1.5 text-xs font-semibold border border-gray-600 rounded-lg hover:bg-gray-800">
-              {t('Odjavi se')}
+              {t('Log out')}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Tabs — na uskom ekranu traka ima sopstveni horizontalni skrol, strana ne */}
+      {/* Tabs — on a narrow screen the bar has its own horizontal scroll, the page does not */}
       <div className="bg-white border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto whitespace-nowrap">
           {TABS.map(tb => (
@@ -326,30 +326,30 @@ export default function AdminDashboard() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {loading && (
-          <div className="text-center py-20 text-gray-300 text-sm">{t('Učitavanje statistike...')}</div>
+          <div className="text-center py-20 text-gray-300 text-sm">{t('Loading statistics...')}</div>
         )}
         {!loading && tabLoading && tab !== 'overview' && (
           <div className="text-center py-3 text-gray-300 text-xs">
             <div className="inline-flex items-center gap-2">
               <div className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-              {t('Učitavanje...')}
+              {t('Loading...')}
             </div>
           </div>
         )}
 
         {!loading && tab === 'overview' && data.overview && (
           <div className="space-y-6">
-            {/* Kratak red statistike — na vrhu */}
+            {/* Short statistics row — at the top */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <StatCard label={t('Ukupno korisnika')}  value={data.overview.users_count}     sub={t('+ {admins_count} admin', { admins_count: data.overview.admins_count })} color="blue" />
-              <StatCard label={t('Aktivnih oglasa')}   value={data.overview.active_ads_count} sub={`/ ${data.overview.ads_count} ukupno`} color="green" />
-              <StatCard label={t('Sponzorisani')}      value={data.overview.sponsored_ads_count} sub={t('trenutno aktivnih')} color="amber" />
-              <StatCard label={t('Ukupan prihod')}     value={`${Math.round(data.overview.total_revenue).toLocaleString(locale())} RSD`} sub={t('{payments_count} plaćanja', { payments_count: data.overview.payments_count })} color="purple" />
+              <StatCard label={t('Total users')}  value={data.overview.users_count}     sub={t('+ {admins_count} admin', { admins_count: data.overview.admins_count })} color="blue" />
+              <StatCard label={t('Active listings')}   value={data.overview.active_ads_count} sub={t('/ {count} total', { count: data.overview.ads_count })} color="green" />
+              <StatCard label={t('Sponsored')}      value={data.overview.sponsored_ads_count} sub={t('currently active')} color="amber" />
+              <StatCard label={t('Total revenue')}     value={`${Math.round(data.overview.total_revenue).toLocaleString(locale())} RSD`} sub={t('{payments_count} payments', { payments_count: data.overview.payments_count })} color="purple" />
             </div>
 
-            {/* ── GLAVNI GRAFIKON: prihod po mesecima ── */}
+            {/* ── MAIN CHART: revenue by month ── */}
             {data.monthly?.length > 0 && (() => {
-              // Računamo prikazne vrednosti prema filteru
+              // Compute the displayed values according to the filter
               const getValue = (m) => {
                 if (revenueFilter === 'venue') return Number(m.revenue_venue) || 0
                 if (revenueFilter === 'band')  return Number(m.revenue_band)  || 0
@@ -358,18 +358,18 @@ export default function AdminDashboard() {
               const max = Math.max(...data.monthly.map(getValue))
               const totalRev = data.monthly.reduce((s, m) => s + getValue(m), 0)
               const avgRev = totalRev / data.monthly.length
-              const monthNames = [t('Jan'),t('Feb'),t('Mar'),t('Apr'),t('Maj'),t('Jun'),t('Jul'),t('Avg'),t('Sep'),t('Okt'),t('Nov'),t('Dec')]
+              const monthNames = [t('Jan'),t('Feb'),t('Mar'),t('Apr'),t('May'),t('June'),t('July'),t('Aug'),t('Sep'),t('Oct'),t('Nov'),t('Dec')]
               return (
                 <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 overflow-hidden">
                   <div className="flex items-baseline justify-between mb-1 flex-wrap gap-2">
-                    <h2 className="text-xl font-bold text-gray-900">{t('Prihod po mesecima')}</h2>
+                    <h2 className="text-xl font-bold text-gray-900">{t('Revenue by month')}</h2>
                     <div className="flex gap-5 text-xs items-center flex-wrap">
-                      {/* Toggle filter Sve / Sale / Bendovi */}
+                      {/* Toggle filter All / Venues / Bands */}
                       <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5">
                         {[
-                          { key: 'all',   label: t('Sve') },
-                          { key: 'venue', label: t('🏛 Sale') },
-                          { key: 'band',  label: t('🎵 Bendovi') },
+                          { key: 'all',   label: t('All') },
+                          { key: 'venue', label: t('🏛 Venues') },
+                          { key: 'band',  label: t('🎵 Bands') },
                         ].map(opt => (
                           <button
                             key={opt.key}
@@ -385,25 +385,25 @@ export default function AdminDashboard() {
                         ))}
                       </div>
                       <div>
-                        <span className="text-gray-400">{t('Ukupno:')} </span>
+                        <span className="text-gray-400">{t('Total:')} </span>
                         <span className="font-bold text-gray-900">{Math.round(totalRev).toLocaleString(locale())} RSD</span>
                       </div>
                       <div>
-                        <span className="text-gray-400">{t('Prosek:')} </span>
+                        <span className="text-gray-400">{t('Average:')} </span>
                         <span className="font-bold text-gray-900">{Math.round(avgRev).toLocaleString(locale())} RSD</span>
                       </div>
                     </div>
                   </div>
                   <p className="text-xs text-gray-400 mb-6">
-                    {t('Poslednjih 12 meseci')}
+                    {t('Last 12 months')}
                     {revenueFilter === 'all' && (
-                      <span className="ml-2">· <span className="inline-block w-2 h-2 rounded-sm bg-blue-500 align-middle" /> {t('Sale')} <span className="inline-block w-2 h-2 rounded-sm bg-purple-500 align-middle" /> {t('Bendovi')}</span>
+                      <span className="ml-2">· <span className="inline-block w-2 h-2 rounded-sm bg-blue-500 align-middle" /> {t('Venues')} <span className="inline-block w-2 h-2 rounded-sm bg-purple-500 align-middle" /> {t('Bands')}</span>
                     )}
                   </p>
 
-                  {/* Sam grafikon */}
+                  {/* The chart itself */}
                   <div className="flex gap-2 sm:gap-3">
-                    {/* Y-osa labele */}
+                    {/* Y-axis labels */}
                     <div className="w-10 sm:w-14 shrink-0 flex flex-col justify-between text-[9px] sm:text-[10px] text-gray-300 text-right pr-1 h-72">
                       <span>{Math.round(max).toLocaleString(locale())}</span>
                       <span>{Math.round(max * 0.75).toLocaleString(locale())}</span>
@@ -416,7 +416,7 @@ export default function AdminDashboard() {
                     <div className="flex-1 min-w-0 flex flex-col">
                       {/* Bars container with grid lines */}
                       <div className="relative h-72">
-                        {/* Grid linije */}
+                        {/* Grid lines */}
                         <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
                           {[0, 1, 2, 3, 4].map(i => (
                             <div key={i} className="border-t border-gray-100" />
@@ -434,7 +434,7 @@ export default function AdminDashboard() {
 
                             return (
                               <div key={m.month} className="flex-1 min-w-0 group relative" style={{ height: `${h}%` }}>
-                                {/* Stacked bars — Sve: venue + band sa različitim bojama */}
+                                {/* Stacked bars — All: venue + band in different colours */}
                                 {revenueFilter === 'all' && total > 0 ? (
                                   <div className="absolute inset-0 flex flex-col-reverse rounded-t-md overflow-hidden shadow-sm">
                                     {venue > 0 && (
@@ -462,14 +462,14 @@ export default function AdminDashboard() {
                                   {revenueFilter === 'all' ? (
                                     <>
                                       <p className="font-bold mb-1">{Math.round(total).toLocaleString(locale())} RSD</p>
-                                      <p className="text-[10px]"><span className="inline-block w-2 h-2 rounded-sm bg-blue-400 mr-1" />{t('Sale:')} {Math.round(venue).toLocaleString(locale())}</p>
-                                      <p className="text-[10px]"><span className="inline-block w-2 h-2 rounded-sm bg-purple-400 mr-1" />{t('Bendovi:')} {Math.round(band).toLocaleString(locale())}</p>
+                                      <p className="text-[10px]"><span className="inline-block w-2 h-2 rounded-sm bg-blue-400 mr-1" />{t('Venues:')} {Math.round(venue).toLocaleString(locale())}</p>
+                                      <p className="text-[10px]"><span className="inline-block w-2 h-2 rounded-sm bg-purple-400 mr-1" />{t('Bands:')} {Math.round(band).toLocaleString(locale())}</p>
                                     </>
                                   ) : (
                                     <>
                                       <p className="font-bold">{Math.round(value).toLocaleString(locale())} RSD</p>
                                       <p className="text-[10px] text-gray-300">
-                                        {revenueFilter === 'venue' ? m.count_venue : m.count_band} {t('plaćanja')}
+                                        {revenueFilter === 'venue' ? m.count_venue : m.count_band} {t('payments')}
                                       </p>
                                     </>
                                   )}
@@ -480,7 +480,7 @@ export default function AdminDashboard() {
                         </div>
                       </div>
 
-                      {/* X-osa labele */}
+                      {/* X-axis labels */}
                       <div className="flex gap-1 sm:gap-2 mt-2 overflow-hidden">
                         {data.monthly.map(m => {
                           const [year, month] = m.month.split('-')
@@ -499,17 +499,17 @@ export default function AdminDashboard() {
               )
             })()}
 
-            {/* Dva grafikona side-by-side: gradovi + tipovi proslave */}
+            {/* Two charts side by side: cities + celebration types */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              {/* Oglasi po gradovima */}
+              {/* Ads by city */}
               {data.cities && (() => {
                 const maxCity = Math.max(...data.cities.map(c => c.count))
                 const totalCities = data.cities.reduce((s, c) => s + c.count, 0)
                 return (
                   <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                    <h3 className="text-base font-bold text-gray-900 mb-1">{t('Oglasi po gradovima')}</h3>
+                    <h3 className="text-base font-bold text-gray-900 mb-1">{t('Listings by city')}</h3>
                     <p className="text-xs text-gray-400 mb-4">
-                      {tn(totalCities, '{n} oglas|{n} oglasa|{n} oglasa')} {tn(data.cities.length, 'u {n} gradu|u {n} grada|u {n} gradova')}
+                      {tn(totalCities, '{n} listing|{n} listings')} {tn(data.cities.length, 'in {n} city|in {n} cities')}
                     </p>
                     <div className="space-y-2">
                       {data.cities.slice(0, 10).map(c => {
@@ -534,13 +534,13 @@ export default function AdminDashboard() {
                 )
               })()}
 
-              {/* Oglasi po tipu proslave */}
+              {/* Ads by celebration type */}
               {data.types && (() => {
                 const maxType = Math.max(...data.types.map(t => t.count))
                 return (
                   <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                    <h3 className="text-base font-bold text-gray-900 mb-1">{t('Po kategoriji proslave')}</h3>
-                    <p className="text-xs text-gray-400 mb-4">{t('Sale podržavaju više kategorija')}</p>
+                    <h3 className="text-base font-bold text-gray-900 mb-1">{t('By type of celebration')}</h3>
+                    <p className="text-xs text-gray-400 mb-4">{t('Venues can belong to several categories')}</p>
                     <div className="space-y-2">
                       {data.types.map(t => {
                         const pct = maxType > 0 ? (t.count / maxType) * 100 : 0
@@ -565,51 +565,51 @@ export default function AdminDashboard() {
               })()}
             </div>
 
-            {/* Analitika saobraćaja */}
+            {/* Traffic analytics */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <StatCard
-                label={t('Pregleda danas')}
+                label={t('Views today')}
                 value={(data.overview.views_today ?? 0).toLocaleString(locale())}
                 color="blue"
               />
               <StatCard
-                label={t('Pregleda (30 dana)')}
+                label={t('Views (30 days)')}
                 value={(data.overview.views_30d ?? 0).toLocaleString(locale())}
                 color="blue"
               />
               <StatCard
-                label={t('Pregleda ukupno')}
+                label={t('Total views')}
                 value={(data.overview.views_total ?? 0).toLocaleString(locale())}
               />
               <StatCard
-                label={t('Klikova telefon (30d)')}
+                label={t('Phone clicks (30d)')}
                 value={(data.overview.phone_clicks_30d ?? 0).toLocaleString(locale())}
                 color="green"
               />
               <StatCard
-                label={t('Klikova email (30d)')}
+                label={t('Email clicks (30d)')}
                 value={(data.overview.email_clicks_30d ?? 0).toLocaleString(locale())}
                 color="purple"
               />
             </div>
 
-            {/* Donji red statistike */}
+            {/* Bottom statistics row */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-              <StatCard label={t('Prihod u 30 dana')}   value={`${Math.round(data.overview.month_revenue).toLocaleString(locale())} RSD`} />
-              <StatCard label={t('Prihod u 12 meseci')} value={`${Math.round(data.overview.year_revenue).toLocaleString(locale())} RSD`} />
-              <StatCard label={t('Plaćanja ukupno')}    value={data.overview.payments_count} />
+              <StatCard label={t('Revenue in 30 days')}   value={`${Math.round(data.overview.month_revenue).toLocaleString(locale())} RSD`} />
+              <StatCard label={t('Revenue in 12 months')} value={`${Math.round(data.overview.year_revenue).toLocaleString(locale())} RSD`} />
+              <StatCard label={t('Total payments')}    value={data.overview.payments_count} />
             </div>
           </div>
         )}
 
         {!loading && tab === 'moderation' && (
           <div className="space-y-4">
-            {/* Status filter — sa brojem po svakom */}
+            {/* Status filter — with a count for each */}
             <div className="bg-white rounded-2xl border border-gray-100 p-2 flex gap-1">
               {[
-                { key: 'pending',  label: t('⏳ Na čekanju'), count: modCounts.pending,  color: 'yellow' },
-                { key: 'approved', label: t('✓ Odobreni'),     count: modCounts.approved, color: 'emerald' },
-                { key: 'rejected', label: t('✕ Odbijeni'),     count: modCounts.rejected, color: 'red' },
+                { key: 'pending',  label: t('⏳ Pending'), count: modCounts.pending,  color: 'yellow' },
+                { key: 'approved', label: t('✓ Approved'),     count: modCounts.approved, color: 'emerald' },
+                { key: 'rejected', label: tc('plural', '✕ Rejected'),     count: modCounts.rejected, color: 'red' },
               ].map(opt => {
                 const active = modFilters.status === opt.key
                 const colorMap = {
@@ -636,7 +636,7 @@ export default function AdminDashboard() {
                 type="text"
                 value={modFilters.search}
                 onChange={e => setModFilters(f => ({ ...f, search: e.target.value }))}
-                placeholder={t('🔍 Pretraži po nazivu, vlasniku, gradu...')}
+                placeholder={t('🔍 Search by name, owner, city...')}
                 className={`${inputCls} flex-1 min-w-[200px]`}
               />
               <select
@@ -644,19 +644,19 @@ export default function AdminDashboard() {
                 onChange={e => setModFilters(f => ({ ...f, type: e.target.value }))}
                 className={inputCls}
               >
-                <option value="">{t('Svi tipovi')}</option>
-                <option value="venue">{t('🏛 Sale')}</option>
-                <option value="band">{t('🎵 Bendovi')}</option>
+                <option value="">{t('All types')}</option>
+                <option value="venue">{t('🏛 Venues')}</option>
+                <option value="band">{t('🎵 Bands')}</option>
               </select>
             </div>
 
-            {/* Kartice oglasa */}
+            {/* Ad cards */}
             {data.moderation?.length === 0 && (
               <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
                 <p className="text-gray-400 text-sm">
                   {modFilters.status === 'pending'
-                    ? t('🎉 Nema oglasa koji čekaju moderaciju.')
-                    : t('Nema oglasa za prikazane filtere.')}
+                    ? t('🎉 No listings are waiting for moderation.')
+                    : t('No listings match these filters.')}
                 </p>
               </div>
             )}
@@ -670,27 +670,27 @@ export default function AdminDashboard() {
                         <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
                           a.type === 'band' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'
                         }`}>
-                          {a.type === 'band' ? t('🎵 BEND') : t('🏛 SALA')}
+                          {a.type === 'band' ? t('🎵 BAND') : t('🏛 VENUE')}
                         </span>
                         {a.status === 'pending' && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-yellow-100 text-yellow-800">{t('⏳ NA ČEKANJU')}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-yellow-100 text-yellow-800">{t('⏳ PENDING')}</span>
                         )}
                         {a.status === 'approved' && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800">{t('✓ ODOBREN')}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800">{t('✓ APPROVED')}</span>
                         )}
                         {a.status === 'rejected' && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-red-100 text-red-700">{t('✕ ODBIJEN')}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-red-100 text-red-700">{t('✕ REJECTED')}</span>
                         )}
                         {a.is_paid ? (
                           <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-blue-50 text-blue-700">
-                            {t('💳 Plaćen do')} {new Date(a.paid_until).toLocaleDateString(locale())}
+                            {t('💳 Paid until')} {new Date(a.paid_until).toLocaleDateString(locale())}
                           </span>
                         ) : (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-gray-100 text-gray-500">{t('Nije plaćen')}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-gray-100 text-gray-500">{t('Not paid')}</span>
                         )}
                         {a.is_sponsored && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500 text-white">
-                            {t('⭐ Sponzorisan do')} {new Date(a.sponsored_until).toLocaleDateString(locale())}
+                            {t('⭐ Sponsored until')} {new Date(a.sponsored_until).toLocaleDateString(locale())}
                           </span>
                         )}
                         <span className="text-[11px] text-gray-400">
@@ -700,14 +700,14 @@ export default function AdminDashboard() {
                       <h3 className="text-lg font-bold text-gray-900">{a.title}</h3>
                       <p className="text-xs text-gray-500 mt-0.5">
                         {a.location}{a.address ? ` — ${a.address}` : ''}
-                        {a.capacity && <span className="ml-2">· {a.capacity} {t('mesta')}{a.min_guests ? t(' (min {min_guests})', { min_guests: a.min_guests }) : ''}</span>}
+                        {a.capacity && <span className="ml-2">· {a.capacity} {t('seats')}{a.min_guests ? t(' (min {min_guests})', { min_guests: a.min_guests }) : ''}</span>}
                       </p>
                     </div>
                     <button
-                      onClick={() => navigate(`/oglas/${a.id}`)}
+                      onClick={() => navigate(`/listing/${a.id}`)}
                       className="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 shrink-0"
                     >
-                      {t('Pregled →')}
+                      {t('View →')}
                     </button>
                   </div>
 
@@ -715,19 +715,19 @@ export default function AdminDashboard() {
                   {a.owner && (
                     <div className="bg-gray-50 rounded-xl p-3 mb-3 flex items-center justify-between gap-3 flex-wrap">
                       <div>
-                        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{t('Vlasnik oglasa')}</p>
+                        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{t('Listing owner')}</p>
                         <p className="text-sm font-medium text-gray-900">{a.owner.name}</p>
                         <p className="text-xs text-gray-500">{a.owner.email}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{t('Kontakt iz oglasa')}</p>
+                        <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{t('Contact from the listing')}</p>
                         <p className="text-sm text-gray-900">{a.contact_phone || '—'}</p>
                         <p className="text-xs text-gray-500">{a.contact_email || '—'}</p>
                       </div>
                     </div>
                   )}
 
-                  {/* Media galerija */}
+                  {/* Media gallery */}
                   {a.media?.length > 0 && (
                     <div className="flex gap-2 mb-3 overflow-x-auto pb-1">
                       {a.media.slice(0, 8).map(m => (
@@ -748,16 +748,16 @@ export default function AdminDashboard() {
                   )}
                   {(!a.media || a.media.length === 0) && (
                     <p className="text-xs text-orange-600 bg-orange-50 border border-orange-100 rounded-lg p-2 mb-3">
-                      {t('⚠ Oglas nema postavljenih slika.')}
+                      {t('⚠ The listing has no photos.')}
                     </p>
                   )}
 
-                  {/* Opis */}
+                  {/* Description */}
                   {a.content && (
                     <p className="text-sm text-gray-700 mb-3 line-clamp-3 whitespace-pre-line">{a.content}</p>
                   )}
 
-                  {/* Mapa link */}
+                  {/* Map link */}
                   {a.latitude && a.longitude && (
                     <a
                       href={`https://www.google.com/maps?q=${a.latitude},${a.longitude}`}
@@ -765,11 +765,11 @@ export default function AdminDashboard() {
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline mb-3"
                     >
-                      {t('📍 Otvori lokaciju na mapi (')}{a.latitude.toFixed(5)}, {a.longitude.toFixed(5)})
+                      {t('📍 Open the location on the map (')}{a.latitude.toFixed(5)}, {a.longitude.toFixed(5)})
                     </a>
                   )}
 
-                  {/* Tagovi */}
+                  {/* Tags */}
                   <div className="flex flex-wrap gap-1 mb-1">
                     {a.event_types?.map(et => (
                       <span key={et} className="text-[10px] px-2 py-0.5 bg-blue-50 text-blue-700 rounded-full">
@@ -777,20 +777,20 @@ export default function AdminDashboard() {
                       </span>
                     ))}
                     <span className="text-[10px] px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full">
-                      {tn(a.pricing_rules_count, '{n} cenovnik|{n} cenovnika|{n} cenovnika')}
+                      {tn(a.pricing_rules_count, '{n} price rule|{n} price rules')}
                     </span>
                   </div>
 
-                  {/* Razlog odbijanja */}
+                  {/* Rejection reason */}
                   {a.status === 'rejected' && a.rejection_reason && (
                     <div className="mt-3 p-3 bg-red-50 border border-red-100 rounded-xl">
-                      <p className="text-[10px] font-semibold text-red-700 uppercase tracking-wide mb-1">{t('Razlog odbijanja')}</p>
+                      <p className="text-[10px] font-semibold text-red-700 uppercase tracking-wide mb-1">{t('Rejection reason')}</p>
                       <p className="text-sm text-red-700">{a.rejection_reason}</p>
                     </div>
                   )}
                 </div>
 
-                {/* Akcije */}
+                {/* Actions */}
                 {a.status === 'pending' && (
                   <div className="border-t border-gray-100 bg-gray-50 px-5 py-3">
                     {rejectingId === a.id ? (
@@ -799,7 +799,7 @@ export default function AdminDashboard() {
                           type="text"
                           value={rejectReason}
                           onChange={e => setRejectReason(e.target.value)}
-                          placeholder={t('Razlog odbijanja (videće ga vlasnik oglasa)...')}
+                          placeholder={t('Rejection reason (the listing owner will see it)...')}
                           autoFocus
                           className="flex-1 min-w-[200px] px-3 py-2 border border-red-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
                         />
@@ -808,13 +808,13 @@ export default function AdminDashboard() {
                           disabled={!rejectReason.trim() || modBusy === a.id}
                           className="px-4 py-2 bg-red-600 text-white text-sm font-semibold rounded-lg hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          {modBusy === a.id ? '...' : t('Potvrdi odbijanje')}
+                          {modBusy === a.id ? '...' : t('Confirm rejection')}
                         </button>
                         <button
                           onClick={() => { setRejectingId(null); setRejectReason('') }}
                           className="px-3 py-2 text-sm text-gray-500 hover:text-gray-700"
                         >
-                          {t('Otkaži')}
+                          {t('Cancel')}
                         </button>
                       </div>
                     ) : (
@@ -824,14 +824,14 @@ export default function AdminDashboard() {
                           disabled={modBusy === a.id}
                           className="px-4 py-2 text-sm font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-40"
                         >
-                          {t('✕ Odbij')}
+                          {t('✕ Reject')}
                         </button>
                         <button
                           onClick={() => handleApprove(a.id)}
                           disabled={modBusy === a.id}
                           className="px-4 py-2 text-sm font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-40"
                         >
-                          {modBusy === a.id ? '...' : t('✓ Odobri')}
+                          {modBusy === a.id ? '...' : t('✓ Approve')}
                         </button>
                       </div>
                     )}
@@ -845,7 +845,7 @@ export default function AdminDashboard() {
                       disabled={modBusy === a.id}
                       className="px-4 py-2 text-sm font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-40"
                     >
-                      {modBusy === a.id ? '...' : t('✓ Ipak odobri')}
+                      {modBusy === a.id ? '...' : t('✓ Approve anyway')}
                     </button>
                   </div>
                 )}
@@ -858,7 +858,7 @@ export default function AdminDashboard() {
                           type="text"
                           value={rejectReason}
                           onChange={e => setRejectReason(e.target.value)}
-                          placeholder={t('Razlog povlačenja...')}
+                          placeholder={t('Reason for withdrawal...')}
                           autoFocus
                           className="flex-1 min-w-[200px] px-3 py-2 border border-red-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
                         />
@@ -867,13 +867,13 @@ export default function AdminDashboard() {
                           disabled={!rejectReason.trim() || modBusy === a.id}
                           className="px-4 py-2 bg-red-600 text-white text-sm font-semibold rounded-lg hover:bg-red-700 disabled:opacity-40"
                         >
-                          {modBusy === a.id ? '...' : t('Potvrdi')}
+                          {modBusy === a.id ? '...' : t('Confirm')}
                         </button>
                         <button
                           onClick={() => { setRejectingId(null); setRejectReason('') }}
                           className="px-3 py-2 text-sm text-gray-500 hover:text-gray-700"
                         >
-                          {t('Otkaži')}
+                          {t('Cancel')}
                         </button>
                       </div>
                     ) : (
@@ -883,7 +883,7 @@ export default function AdminDashboard() {
                           disabled={modBusy === a.id}
                           className="px-4 py-2 text-sm font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-40"
                         >
-                          {t('✕ Povuci odobrenje')}
+                          {t('✕ Withdraw approval')}
                         </button>
                       </div>
                     )}
@@ -906,7 +906,7 @@ export default function AdminDashboard() {
                 type="text"
                 value={usersFilters.search}
                 onChange={e => setUsersFilters(f => ({ ...f, search: e.target.value }))}
-                placeholder={t('🔍 Pretraži po imenu ili emailu...')}
+                placeholder={t('🔍 Search by name or email...')}
                 className={`${inputCls} flex-1 min-w-[200px]`}
               />
               <select
@@ -914,19 +914,19 @@ export default function AdminDashboard() {
                 onChange={e => setUsersFilters(f => ({ ...f, role: e.target.value }))}
                 className={inputCls}
               >
-                <option value="">{t('Svi korisnici')}</option>
-                <option value="admin">{t('Samo admini')}</option>
-                <option value="user">{t('Bez admina')}</option>
+                <option value="">{t('All users')}</option>
+                <option value="admin">{t('Admins only')}</option>
+                <option value="user">{t('Without admins')}</option>
               </select>
             </FilterBar>
             <TableScroll><table className="w-full min-w-[640px] text-sm">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  <th className="px-4 py-3">{t('Korisnik')}</th>
+                  <th className="px-4 py-3">{t('User')}</th>
                   <th className="px-4 py-3">{t('Email')}</th>
-                  <th className="px-4 py-3 text-right">{t('Oglasa')}</th>
-                  <th className="px-4 py-3 text-right">{t('Plaćanja')}</th>
-                  <th className="px-4 py-3 text-right">{t('Potrošeno (RSD)')}</th>
+                  <th className="px-4 py-3 text-right">{tc('count', 'Listings')}</th>
+                  <th className="px-4 py-3 text-right">{t('Payments')}</th>
+                  <th className="px-4 py-3 text-right">{t('Spent (RSD)')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -939,7 +939,7 @@ export default function AdminDashboard() {
                     <td className="px-4 py-3 text-gray-800">
                       {u.name}
                       {u.is_admin && <span className="ml-2 text-[9px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-bold">ADMIN</span>}
-                      {u.is_blocked && <span className="ml-2 text-[9px] px-1.5 py-0.5 bg-red-600 text-white rounded font-bold">{t('BLOKIRAN')}</span>}
+                      {u.is_blocked && <span className="ml-2 text-[9px] px-1.5 py-0.5 bg-red-600 text-white rounded font-bold">{t('BLOCKED')}</span>}
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs">{u.email}</td>
                     <td className="px-4 py-3 text-right">{u.ads_count}</td>
@@ -965,7 +965,7 @@ export default function AdminDashboard() {
                 type="text"
                 value={adsFilters.search}
                 onChange={e => setAdsFilters(f => ({ ...f, search: e.target.value }))}
-                placeholder={t('🔍 Pretraži po nazivu...')}
+                placeholder={t('🔍 Search by name...')}
                 className={`${inputCls} flex-1 min-w-[180px]`}
               />
               <select
@@ -973,16 +973,16 @@ export default function AdminDashboard() {
                 onChange={e => setAdsFilters(f => ({ ...f, type: e.target.value }))}
                 className={inputCls}
               >
-                <option value="">{t('Svi tipovi')}</option>
-                <option value="venue">{t('🏛 Sale')}</option>
-                <option value="band">{t('🎵 Bendovi')}</option>
+                <option value="">{t('All types')}</option>
+                <option value="venue">{t('🏛 Venues')}</option>
+                <option value="band">{t('🎵 Bands')}</option>
               </select>
               <select
                 value={adsFilters.city}
                 onChange={e => setAdsFilters(f => ({ ...f, city: e.target.value }))}
                 className={inputCls}
               >
-                <option value="">{t('Svi gradovi')}</option>
+                <option value="">{t('All cities')}</option>
                 {adminCities.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
               <select
@@ -990,35 +990,35 @@ export default function AdminDashboard() {
                 onChange={e => setAdsFilters(f => ({ ...f, status: e.target.value }))}
                 className={inputCls}
               >
-                <option value="">{t('Svi statusi')}</option>
-                <option value="active">{t('Aktivni')}</option>
-                <option value="inactive">{t('Neaktivni')}</option>
-                <option value="sponsored">{t('⭐ Sponzorisani')}</option>
+                <option value="">{t('All statuses')}</option>
+                <option value="active">{tc('plural', 'Active')}</option>
+                <option value="inactive">{tc('plural', 'Inactive')}</option>
+                <option value="sponsored">{tc('plural', '⭐ Sponsored')}</option>
               </select>
             </FilterBar>
             <TableScroll><table className="w-full min-w-[640px] text-sm">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  <th className="px-4 py-3">{t('Oglas')}</th>
-                  <th className="px-4 py-3">{t('Vlasnik')}</th>
-                  <th className="px-4 py-3">{t('Grad')}</th>
+                  <th className="px-4 py-3">{t('Listing')}</th>
+                  <th className="px-4 py-3">{t('Owner')}</th>
+                  <th className="px-4 py-3">{t('City')}</th>
                   <th className="px-4 py-3">{t('Status')}</th>
-                  <th className="px-4 py-3 text-right">{t('Plaćanja')}</th>
-                  <th className="px-4 py-3 text-right">{t('Prihod (RSD)')}</th>
+                  <th className="px-4 py-3 text-right">{t('Payments')}</th>
+                  <th className="px-4 py-3 text-right">{t('Revenue (RSD)')}</th>
                 </tr>
               </thead>
               <tbody>
                 {data.ads?.map(a => (
                   <tr
                     key={a.id}
-                    onClick={() => navigate(`/oglas/${a.id}`)}
+                    onClick={() => navigate(`/listing/${a.id}`)}
                     className="border-b border-gray-50 last:border-0 hover:bg-blue-50 cursor-pointer transition-colors"
                   >
                     <td className="px-4 py-3 text-gray-800 font-medium">
                       <span className={`inline-block text-[9px] px-1.5 py-0.5 rounded font-bold mr-2 ${
                         a.type === 'band' ? 'bg-purple-100 text-purple-700' : 'bg-blue-50 text-blue-700'
                       }`}>
-                        {a.type === 'band' ? t('🎵 BEND') : t('🏛 SALA')}
+                        {a.type === 'band' ? t('🎵 BAND') : t('🏛 VENUE')}
                       </span>
                       {a.title}
                       {a.is_sponsored && <span className="ml-2 text-[9px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-bold">⭐</span>}
@@ -1029,7 +1029,7 @@ export default function AdminDashboard() {
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
                         a.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-600'
                       }`}>
-                        {a.is_active ? t('Aktivan') : t('Neaktivan')}
+                        {a.is_active ? t('Active') : t('Inactive')}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">{a.payments_count}</td>
@@ -1054,19 +1054,19 @@ export default function AdminDashboard() {
                 type="text"
                 value={paymentsFilters.search}
                 onChange={e => setPaymentsFilters(f => ({ ...f, search: e.target.value }))}
-                placeholder={t('🔍 Pretraži korisnik / sala...')}
+                placeholder={t('🔍 Search user / venue...')}
                 className={`${inputCls} flex-1 min-w-[180px]`}
               />
               <DatePicker
                 value={paymentsFilters.date_from}
                 onChange={(d) => setPaymentsFilters(f => ({ ...f, date_from: d }))}
-                placeholder={t('Od datuma')}
+                placeholder={t('From date')}
                 size="sm"
               />
               <DatePicker
                 value={paymentsFilters.date_to}
                 onChange={(d) => setPaymentsFilters(f => ({ ...f, date_to: d }))}
-                placeholder={t('Do datuma')}
+                placeholder={t('To date')}
                 size="sm"
               />
               <select
@@ -1074,11 +1074,11 @@ export default function AdminDashboard() {
                 onChange={e => setPaymentsFilters(f => ({ ...f, plan: e.target.value }))}
                 className={inputCls}
               >
-                <option value="">{t('Svi paketi')}</option>
-                <option value="monthly">{t('1 mesec')}</option>
-                <option value="quarterly">{t('3 meseca')}</option>
-                <option value="semi_annual">{t('6 meseci')}</option>
-                <option value="annual">{t('1 godina')}</option>
+                <option value="">{t('All plans')}</option>
+                <option value="monthly">{t('1 month')}</option>
+                <option value="quarterly">{t('3 months')}</option>
+                <option value="semi_annual">{t('6 months')}</option>
+                <option value="annual">{t('1 year')}</option>
               </select>
               <label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
                 <input
@@ -1087,17 +1087,17 @@ export default function AdminDashboard() {
                   onChange={e => setPaymentsFilters(f => ({ ...f, sponsored: e.target.checked ? '1' : '' }))}
                   className="w-3.5 h-3.5"
                 />
-                {t('⭐ Samo sponzorisane')}
+                {t('⭐ Sponsored only')}
               </label>
             </FilterBar>
             <TableScroll><table className="w-full min-w-[640px] text-sm">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  <th className="px-4 py-3">{t('Datum')}</th>
-                  <th className="px-4 py-3">{t('Korisnik')}</th>
-                  <th className="px-4 py-3">{t('Oglas')}</th>
-                  <th className="px-4 py-3">{t('Paket')}</th>
-                  <th className="px-4 py-3 text-right">{t('Iznos')}</th>
+                  <th className="px-4 py-3">{t('Date')}</th>
+                  <th className="px-4 py-3">{t('User')}</th>
+                  <th className="px-4 py-3">{t('Listing')}</th>
+                  <th className="px-4 py-3">{t('Plan')}</th>
+                  <th className="px-4 py-3 text-right">{t('Amount')}</th>
                 </tr>
               </thead>
               <tbody>

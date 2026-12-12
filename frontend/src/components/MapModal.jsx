@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-// Fix za Leaflet default ikone (Vite ne resolvuje slike default-no)
+// Fix for Leaflet default icons (Vite does not resolve the images by default)
 import iconUrl       from 'leaflet/dist/images/marker-icon.png'
 import iconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png'
 import shadowUrl     from 'leaflet/dist/images/marker-shadow.png'
@@ -18,7 +18,7 @@ const DefaultIcon = L.icon({
 })
 L.Marker.prototype.options.icon = DefaultIcon
 
-// Sponzorisana ikona — žuto/zlatno
+// Sponsored icon — yellow/gold
 const SponsoredIcon = L.divIcon({
   className: 'sponsored-marker',
   html: `<div style="background:#f59e0b;border:2px solid #fff;width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:14px">⭐</span></div>`,
@@ -27,7 +27,7 @@ const SponsoredIcon = L.divIcon({
   popupAnchor:[0, -28],
 })
 
-// Auto-fit mape na sve markere
+// Auto-fit the map to all markers
 function FitBounds({ ads }) {
   const map = useMap()
   useEffect(() => {
@@ -43,8 +43,8 @@ function FitBounds({ ads }) {
   return null
 }
 
-// query = isti filteri kao lista (bez paginacije). Mapa učitava SVE sale koje im
-// odgovaraju sa /api/ads/map, nezavisno od toga koliko je strana liste učitano.
+// query = the same filters as the list (no pagination). The map loads ALL venues matching them
+// from /api/ads/map, regardless of how many list pages are loaded.
 export default function MapModal({ query, onClose, onOpenAd }) {
   const [data, setData] = useState({ ads: [], without_coordinates: 0 })
   const [loading, setLoading] = useState(true)
@@ -65,10 +65,10 @@ export default function MapModal({ query, onClose, onOpenAd }) {
   const valid = data.ads.filter(a => a.latitude && a.longitude)
   const missing = data.without_coordinates
 
-  // Default centar = Beograd
+  // Default centre = Belgrade
   const defaultCenter = [44.7866, 20.4489]
 
-  // Onemogući scroll iza modala
+  // Disable scrolling behind the modal
   useEffect(() => {
     const original = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -81,13 +81,13 @@ export default function MapModal({ query, onClose, onOpenAd }) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100">
           <div>
-            <h2 className="text-base font-bold text-gray-900">{t('Sale na mapi')}</h2>
+            <h2 className="text-base font-bold text-gray-900">{t('Venues on the map')}</h2>
             <p className="text-xs text-gray-400">
-              {loading ? t('Učitavanje...') : (
+              {loading ? t('Loading...') : (
                 <>
-                  {tn(valid.length, '{n} lokacija|{n} lokacije|{n} lokacija')}
+                  {tn(valid.length, '{n} location|{n} locations')}
                   {missing > 0 && (
-                    <span className="text-gray-300"> · {missing} {t('bez koordinata')}</span>
+                    <span className="text-gray-300"> · {missing} {t('without coordinates')}</span>
                   )}
                 </>
               )}
@@ -101,14 +101,14 @@ export default function MapModal({ query, onClose, onOpenAd }) {
           </button>
         </div>
 
-        {/* Mapa */}
+        {/* Map */}
         <div className="flex-1 relative">
           {loading || error || valid.length === 0 ? (
             <div className="absolute inset-0 flex items-center justify-center bg-gray-50">
               <p className="text-gray-400 text-sm">
-                {loading ? t('Učitavanje mape...')
-                  : error ? t('Greška pri učitavanju sala za mapu.')
-                  : t('Nema sala sa koordinatama za prikaz.')}
+                {loading ? t('Loading map...')
+                  : error ? t('Failed to load venues for the map.')
+                  : t('There are no venues with coordinates to show.')}
               </p>
             </div>
           ) : (
@@ -141,7 +141,7 @@ export default function MapModal({ query, onClose, onOpenAd }) {
                         <div className="flex items-center gap-1.5 mb-0.5">
                           {ad.is_sponsored && (
                             <span className="text-[9px] px-1.5 py-0.5 bg-amber-500 text-white rounded-full font-bold uppercase tracking-wide">
-                              {t('⭐ Sponzorisano')}
+                              {t('⭐ Sponsored')}
                             </span>
                           )}
                         </div>
@@ -153,7 +153,7 @@ export default function MapModal({ query, onClose, onOpenAd }) {
                           onClick={() => onOpenAd?.(ad.id)}
                           className="mt-2 w-full py-1.5 bg-blue-600 text-white rounded-md text-xs font-semibold hover:bg-blue-700 transition-colors"
                         >
-                          {t('Pogledaj detalje →')}
+                          {t('View details →')}
                         </button>
                       </div>
                     </Popup>

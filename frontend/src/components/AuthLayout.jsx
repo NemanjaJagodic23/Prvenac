@@ -19,9 +19,9 @@ export default function AuthLayout({ children, footer }) {
           <p className="text-center text-sm text-gray-400 mt-5">{footer}</p>
         )}
         <div className="text-center text-xs text-gray-400 mt-6 space-x-3">
-          <a href="/uslovi-koriscenja" className="hover:text-gray-700 transition-colors">{t('Uslovi korišćenja')}</a>
+          <a href="/terms" className="hover:text-gray-700 transition-colors">{t('Terms of Service')}</a>
           <span>·</span>
-          <a href="/politika-privatnosti" className="hover:text-gray-700 transition-colors">{t('Politika privatnosti')}</a>
+          <a href="/privacy" className="hover:text-gray-700 transition-colors">{t('Privacy Policy')}</a>
         </div>
       </div>
     </div>

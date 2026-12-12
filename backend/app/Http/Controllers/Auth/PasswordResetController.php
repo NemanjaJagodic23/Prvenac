@@ -12,14 +12,14 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class PasswordResetController extends Controller
 {
-    // POST /api/forgot-password — šalje link za resetovanje na email
+    // POST /api/forgot-password — sends a reset link by email
     public function sendLink(Request $request)
     {
         $request->validate(
             ['email' => ['required', 'email']],
             [
-                'email.required' => __('Email adresa je obavezna.'),
-                'email.email'    => __('Unesite ispravnu email adresu.'),
+                'email.required' => __('Email address is required.'),
+                'email.email'    => __('Enter a valid email address.'),
             ]
         );
 
@@ -29,13 +29,13 @@ class PasswordResetController extends Controller
             return response()->json(['message' => __($status)], 429);
         }
 
-        // Isti odgovor i kad korisnik ne postoji — da se ne otkriva koji emailovi su registrovani
+        // Same response when the user does not exist — so registered emails are not revealed
         return response()->json([
-            'message' => __('Ako nalog sa ovom email adresom postoji, poslali smo link za resetovanje lozinke.'),
+            'message' => __('If an account with this email address exists, we have sent a password reset link.'),
         ]);
     }
 
-    // POST /api/reset-password — postavlja novu lozinku
+    // POST /api/reset-password — sets the new password
     public function reset(Request $request)
     {
         $request->validate(
@@ -45,11 +45,11 @@ class PasswordResetController extends Controller
                 'password' => ['required', 'confirmed', PasswordRule::min(8)],
             ],
             [
-                'email.required'     => __('Email adresa je obavezna.'),
-                'email.email'        => __('Unesite ispravnu email adresu.'),
-                'password.required'  => __('Lozinka je obavezna.'),
-                'password.confirmed' => __('Potvrda lozinke se ne poklapa.'),
-                'password.min'       => __('Lozinka mora imati najmanje 8 karaktera.'),
+                'email.required'     => __('Email address is required.'),
+                'email.email'        => __('Enter a valid email address.'),
+                'password.required'  => __('Password is required.'),
+                'password.confirmed' => __('The password confirmation does not match.'),
+                'password.min'       => __('The password must be at least 8 characters.'),
             ]
         );
 
@@ -61,7 +61,7 @@ class PasswordResetController extends Controller
                     'remember_token' => Str::random(60),
                 ])->save();
 
-                // Odjavi sve postojeće sesije (API tokene)
+                // Log out all existing sessions (API tokens)
                 $user->tokens()->delete();
 
                 event(new PasswordReset($user));

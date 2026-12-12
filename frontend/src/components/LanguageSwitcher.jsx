@@ -1,6 +1,6 @@
 import { LANGUAGES, setLang, useLang } from '../i18n'
 
-// Prekidač jezika (SR / EN) za zaglavlja. tone: 'light' (svetlo zaglavlje) ili 'dark' (admin, tamno).
+// Language switcher (SR / EN) for headers. tone: 'light' (light header) or 'dark' (admin, dark).
 export default function LanguageSwitcher({ tone = 'light', className = '' }) {
   const lang = useLang()
   const dark = tone === 'dark'

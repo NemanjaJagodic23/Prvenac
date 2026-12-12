@@ -21,8 +21,8 @@ class Ad extends Model
     ];
 
     public const TYPES = [
-        'venue' => 'Sala',
-        'band'  => 'Bend',
+        'venue' => 'Venue',
+        'band'  => 'Band',
     ];
 
     public const STATUS_PENDING  = 'pending';
@@ -30,9 +30,9 @@ class Ad extends Model
     public const STATUS_REJECTED = 'rejected';
 
     public const STATUSES = [
-        self::STATUS_PENDING  => 'Na čekanju',
-        self::STATUS_APPROVED => 'Odobren',
-        self::STATUS_REJECTED => 'Odbijen',
+        self::STATUS_PENDING  => 'Pending',
+        self::STATUS_APPROVED => 'Approved',
+        self::STATUS_REJECTED => 'Rejected',
     ];
 
     protected $casts = [
@@ -48,69 +48,69 @@ class Ad extends Model
     ];
 
     public const VENUE_AMENITIES = [
-        'food'             => ['label' => 'Hrana',           'icon' => '🍽️'],
-        'drinks'           => ['label' => 'Piće',            'icon' => '🥂'],
-        'music'            => ['label' => 'Muzika / DJ',     'icon' => '🎵'],
-        'decoration'       => ['label' => 'Dekoracija',      'icon' => '🌸'],
-        'photographer'     => ['label' => 'Fotograf',        'icon' => '📸'],
-        'cake'             => ['label' => 'Torta',           'icon' => '🎂'],
+        'food'             => ['label' => 'Food',           'icon' => '🍽️'],
+        'drinks'           => ['label' => 'Drinks',            'icon' => '🥂'],
+        'music'            => ['label' => 'Music / DJ',     'icon' => '🎵'],
+        'decoration'       => ['label' => 'Decoration',      'icon' => '🌸'],
+        'photographer'     => ['label' => 'Photographer',        'icon' => '📸'],
+        'cake'             => ['label' => 'Cake',           'icon' => '🎂'],
         'parking'          => ['label' => 'Parking',         'icon' => '🅿️'],
         'valet'            => ['label' => 'Valet parking',   'icon' => '🚗'],
-        'waiters'          => ['label' => 'Konobari',        'icon' => '🧑‍🍳'],
-        'bar'              => ['label' => 'Otvoreni bar',    'icon' => '🍸'],
-        'sound_system'     => ['label' => 'Ozvučenje',       'icon' => '🔊'],
-        'lighting'         => ['label' => 'Profesionalna rasveta', 'icon' => '💡'],
-        'projector'        => ['label' => 'Projektor i platno',    'icon' => '📽️'],
+        'waiters'          => ['label' => 'Waiters',        'icon' => '🧑‍🍳'],
+        'bar'              => ['label' => 'Open bar',    'icon' => '🍸'],
+        'sound_system'     => ['label' => 'Sound system',       'icon' => '🔊'],
+        'lighting'         => ['label' => 'Professional lighting', 'icon' => '💡'],
+        'projector'        => ['label' => 'Projector and screen',    'icon' => '📽️'],
         'wifi'             => ['label' => 'WiFi',            'icon' => '📶'],
-        'airconditioning'  => ['label' => 'Klima',           'icon' => '❄️'],
-        'accommodation'    => ['label' => 'Smeštaj',         'icon' => '🏨'],
-        'garden'           => ['label' => 'Bašta',           'icon' => '🌳'],
-        'kids_animator'    => ['label' => 'Animator za decu','icon' => '🎈'],
-        'security'         => ['label' => 'Obezbeđenje',     'icon' => '🛡️'],
+        'airconditioning'  => ['label' => 'Air conditioning',           'icon' => '❄️'],
+        'accommodation'    => ['label' => 'Accommodation',         'icon' => '🏨'],
+        'garden'           => ['label' => 'Garden',           'icon' => '🌳'],
+        'kids_animator'    => ['label' => 'Children\'s entertainer','icon' => '🎈'],
+        'security'         => ['label' => 'Security',     'icon' => '🛡️'],
     ];
 
     public const BAND_AMENITIES = [
-        'live_vocal'         => ['label' => 'Vokal uživo',         'icon' => '🎤'],
+        'live_vocal'         => ['label' => 'Live vocals',         'icon' => '🎤'],
         'dj_set'             => ['label' => 'DJ set',              'icon' => '🎧'],
-        'mc'                 => ['label' => 'MC / Voditelj',       'icon' => '🗣️'],
-        'sound_system'       => ['label' => 'Ozvučenje',           'icon' => '🔊'],
-        'lighting'           => ['label' => 'Profesionalna rasveta','icon' => '💡'],
-        'smoke_machine'      => ['label' => 'Mašina za dim',       'icon' => '💨'],
-        'custom_playlist'    => ['label' => 'Playlista po želji',  'icon' => '🎵'],
-        'serbian_repertoire' => ['label' => 'Srpski repertoar',    'icon' => '🇷🇸'],
-        'english_repertoire' => ['label' => 'Engleski repertoar',  'icon' => '🇬🇧'],
-        'folk_traditional'   => ['label' => 'Narodna / tradicija', 'icon' => '🪗'],
-        'wedding_specialists'=> ['label' => 'Specijalisti za svadbe','icon' => '💍'],
+        'mc'                 => ['label' => 'MC / Host',       'icon' => '🗣️'],
+        'sound_system'       => ['label' => 'Sound system',           'icon' => '🔊'],
+        'lighting'           => ['label' => 'Professional lighting','icon' => '💡'],
+        'smoke_machine'      => ['label' => 'Smoke machine',       'icon' => '💨'],
+        'custom_playlist'    => ['label' => 'Custom playlist',  'icon' => '🎵'],
+        'serbian_repertoire' => ['label' => 'Serbian repertoire',    'icon' => '🇷🇸'],
+        'english_repertoire' => ['label' => 'English repertoire',  'icon' => '🇬🇧'],
+        'folk_traditional'   => ['label' => 'Folk / traditional', 'icon' => '🪗'],
+        'wedding_specialists'=> ['label' => 'Wedding specialists','icon' => '💍'],
         'jazz_swing'         => ['label' => 'Jazz / Swing',        'icon' => '🎷'],
         'rock_pop'           => ['label' => 'Rock / Pop',          'icon' => '🎸'],
-        'own_equipment'      => ['label' => 'Sopstvena oprema',    'icon' => '🎛️'],
-        'transport_included' => ['label' => 'Transport uključen',  'icon' => '🚐'],
+        'own_equipment'      => ['label' => 'Own equipment',    'icon' => '🎛️'],
+        'transport_included' => ['label' => 'Transport included',  'icon' => '🚐'],
     ];
 
-    // Sve amenities kombinovane (za validaciju)
+    // All amenities combined (for validation)
     public const AMENITIES = self::VENUE_AMENITIES + self::BAND_AMENITIES;
 
     public const EVENT_TYPES = [
-        'wedding'        => 'Svadba',
-        'birthday_child' => 'Dečiji rođendan',
-        'birthday_adult' => 'Privatna proslava',
-        'corporate'      => 'Korporativna proslava',
-        'baptism'        => 'Krštenje',
-        'prom'           => 'Matura',
-        'anniversary'    => 'Godišnjica',
+        'wedding'        => 'Wedding',
+        'birthday_child' => 'Children\'s birthday',
+        'birthday_adult' => 'Private celebration',
+        'corporate'      => 'Corporate event',
+        'baptism'        => 'Christening',
+        'prom'           => 'Prom',
+        'anniversary'    => 'Anniversary',
     ];
 
-    // Cene oglasnih paketa u dinarima (RSD)
+    // Listing plan prices in dinars (RSD)
     public const PLANS = [
-        'monthly'     => ['label' => '1 mesec',  'price' => 1000, 'months' => 1],
-        'quarterly'   => ['label' => '3 meseca', 'price' => 2500, 'months' => 3],
-        'semi_annual' => ['label' => '6 meseci', 'price' => 4500, 'months' => 6],
-        'annual'      => ['label' => '1 godina', 'price' => 8000, 'months' => 12],
+        'monthly'     => ['label' => '1 month',  'price' => 1000, 'months' => 1],
+        'quarterly'   => ['label' => '3 months', 'price' => 2500, 'months' => 3],
+        'semi_annual' => ['label' => '6 months', 'price' => 4500, 'months' => 6],
+        'annual'      => ['label' => '1 year', 'price' => 8000, 'months' => 12],
     ];
 
-    // Kraj uvodnih akcija (50% popusta i besplatno lansiranje) — jedini izvor istine za obe.
-    // Granica je isključiva: akcije važe zaključno sa 31.12.2026, ističu 1.1.2027. u 00:00.
-    // Fiksan datum: ranije je bilo "1. januar sledeće godine od danas", pa akcija nikad nije isticala.
+    // End of the launch offers (50% discount and free launch) — the single source of truth for both.
+    // The boundary is exclusive: the offers apply up to and including 31.12.2026 and expire on 1.1.2027 at 00:00.
+    // Fixed date: it used to be "January 1st of next year from today", so the offer never expired.
     public const LAUNCH_OFFERS_END = '2027-01-01 00:00:00';
 
     public static function launchOffersEndAt(): \Carbon\Carbon
@@ -118,7 +118,7 @@ class Ad extends Model
         return \Carbon\Carbon::parse(self::LAUNCH_OFFERS_END);
     }
 
-    // Promo akcija — 50% popusta do Nove 2027. godine.
+    // Promo offer — 50% off until New Year 2027.
     public static function promoEndsAt(): \Carbon\Carbon
     {
         return self::launchOffersEndAt();
@@ -138,12 +138,12 @@ class Ad extends Model
         return $sponsored ? $base * 2 : $base;
     }
 
-    // Početni besplatni period — svi novi oglasi se aktiviraju besplatno na 6 meseci
+    // Launch free period — all new ads are activated for free for 6 months
     public const FREE_LAUNCH_MONTHS = 6;
 
     public static function freeLaunchEndsAt(): \Carbon\Carbon
     {
-        // Besplatan period traje zaključno sa 31. decembrom 2026.
+        // The free period lasts up to and including 31 December 2026.
         return self::launchOffersEndAt();
     }
 
@@ -193,8 +193,8 @@ class Ad extends Model
     }
 
     /**
-     * Jedini uslov javne vidljivosti — koriste ga javna lista, mapa, javna strana oglasa
-     * i admin statistika: odobren, plaćen (paid_until u budućnosti) i vlasnik nije blokiran.
+     * The single public visibility condition — used by the public list, the map, the public ad page
+     * and admin statistics: approved, paid (paid_until in the future) and owner not blocked.
      */
     public function scopePubliclyVisible(Builder $query): Builder
     {
@@ -204,16 +204,16 @@ class Ad extends Model
             ->whereHas('user', fn (Builder $q) => $q->whereNull('blocked_at'));
     }
 
-    // Sponzorisan se računa samo ako je oglas i javno vidljiv
+    // Counts as sponsored only if the ad is also publicly visible
     public function scopePubliclySponsored(Builder $query): Builder
     {
         return $query->publiclyVisible()->where('ads.sponsored_until', '>', now());
     }
 
     /**
-     * Vraća odobren oglas na moderaciju posle izmene sadržaja. Dok ga administrator
-     * ponovo ne odobri, oglas nije javan (javno se ne prikazuje ni stara verzija).
-     * Vraća true ako je status promenjen.
+     * Sends an approved ad back to moderation after a content change. Until an administrator
+     * approves it again, the ad is not public (the old version is not shown publicly either).
+     * Returns true if the status was changed.
      */
     public function sendBackToModeration(): bool
     {
@@ -226,8 +226,8 @@ class Ad extends Model
             'rejection_reason' => null,
             'moderated_at'     => null,
             'moderated_by'     => null,
-            // Plaćeno vreme ne sme da teče dok oglas čeka: pamti se trenutak skidanja,
-            // ali samo za oglas koji je tada bio aktivan (neaktivan nema šta da izgubi)
+            // Paid time must not run while the ad is waiting: the moment it was taken down is stored,
+            // but only for an ad that was active at the time (an inactive one has nothing to lose)
             'moderation_paused_at' => $this->isActive() ? now() : null,
         ])->save();
 
@@ -235,9 +235,9 @@ class Ad extends Model
     }
 
     /**
-     * Pri ponovnom odobravanju vraća vreme provedeno na čekanju: paid_until (i sponsored_until,
-     * ako je sponzorstvo bilo aktivno u trenutku skidanja) produžava se za trajanje pauze.
-     * Pauza traje i kroz eventualno odbijanje — produženje se dobija tek kad je oglas odobren.
+     * On re-approval, gives back the time spent waiting: paid_until (and sponsored_until,
+     * if sponsorship was active when the ad was taken down) is extended by the length of the pause.
+     * The pause also runs through a possible rejection — the extension is granted only once the ad is approved.
      */
     public function resumeAfterModeration(): void
     {

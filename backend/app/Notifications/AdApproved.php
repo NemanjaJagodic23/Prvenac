@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-// Šalje se vlasniku posle odobravanja oglasa (kroz red, kao i ostali mejlovi)
+// Sent to the owner after the ad is approved (through the queue, like the other emails)
 class AdApproved extends Notification implements ShouldQueue
 {
     use Queueable;
@@ -27,21 +27,21 @@ class AdApproved extends Notification implements ShouldQueue
         $base = rtrim(config('frontend.url'), '/');
 
         $mail = (new MailMessage)
-            ->subject(__('Vaš oglas je odobren'))
-            ->greeting(__('Zdravo, :name!', ['name' => $notifiable->name]));
+            ->subject(__('Your listing has been approved'))
+            ->greeting(__('Hello, :name!', ['name' => $notifiable->name]));
 
-        // Isti uslov kao javna strana oglasa: link na /oglas/{id} samo ako se oglas tamo zaista vidi.
-        // Inače (nije plaćen/aktiviran ili je istekao) link vodi na aktivaciju.
+        // Same condition as the public ad page: link to /listing/{id} only if the ad is actually visible there.
+        // Otherwise (not paid/activated or expired) the link leads to activation.
         if ($this->ad->isPubliclyVisible()) {
-            $mail->line(__('Vaš oglas „:title“ je odobren.', ['title' => $this->ad->title]))
-                ->line(__('Oglas je sada javno vidljiv svim posetiocima.'))
-                ->action(__('Pogledaj oglas'), $base . '/oglas/' . $this->ad->id);
+            $mail->line(__('Your listing ":title" has been approved.', ['title' => $this->ad->title]))
+                ->line(__('The listing is now publicly visible to all visitors.'))
+                ->action(__('View listing'), $base . '/listing/' . $this->ad->id);
         } else {
-            $mail->line(__('Vaš oglas je odobren. Aktivirajte ga da bi postao javno vidljiv.'))
-                ->line(__('Oglas: „:title“', ['title' => $this->ad->title]))
-                ->action(__('Aktiviraj oglas'), $base . '/ads/' . $this->ad->id . '/pay');
+            $mail->line(__('Your listing has been approved. Activate it to make it publicly visible.'))
+                ->line(__('Listing: ":title"', ['title' => $this->ad->title]))
+                ->action(__('Activate listing'), $base . '/ads/' . $this->ad->id . '/pay');
         }
 
-        return $mail->salutation(__('Srdačan pozdrav, :app', ['app' => config('app.name')]));
+        return $mail->salutation(__('Kind regards, :app', ['app' => config('app.name')]));
     }
 }

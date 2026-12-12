@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('ad_id')->constrained()->cascadeOnDelete();
             $table->string('label')->nullable();
-            // 0=ned, 1=pon, 2=uto, 3=sre, 4=čet, 5=pet, 6=sub
+            // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
             $table->tinyInteger('day_of_week')->unsigned()->nullable();
             $table->date('date_from')->nullable();
             $table->date('date_to')->nullable();

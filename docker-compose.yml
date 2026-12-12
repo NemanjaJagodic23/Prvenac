@@ -15,7 +15,7 @@ services:
       db:
         condition: service_healthy
 
-  # Obrađuje red poslova (slanje mejlova) — posle izmene PHP koda: docker compose restart queue
+  # Processes the job queue (sending emails) — after changing PHP code: docker compose restart queue
   queue:
     build:
       context: .
@@ -36,7 +36,7 @@ services:
       app:
         condition: service_started
 
-  # Pokreće zakazane zadatke (routes/console.php), npr. sanctum:prune-expired
+  # Runs scheduled tasks (routes/console.php), e.g. sanctum:prune-expired
   scheduler:
     build:
       context: .

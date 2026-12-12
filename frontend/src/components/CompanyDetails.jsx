@@ -1,8 +1,8 @@
 import { COMPANY, COMPANY_FIELD_LABELS, MISSING } from '../constants/company'
 import { t } from '../i18n'
 
-// Prikaz identifikacionih podataka pružaoca usluge (naziv, adresa, PIB, MB).
-// Polja koja još nisu popunjena u constants/company.js jasno su označena.
+// Shows the service provider's identification details (name, address, tax ID, registration number).
+// Fields not yet filled in constants/company.js are clearly marked.
 export default function CompanyDetails() {
   return (
     <>

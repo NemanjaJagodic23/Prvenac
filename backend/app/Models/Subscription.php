@@ -15,10 +15,10 @@ class Subscription extends Model
     ];
 
     public const PLANS = [
-        'monthly'     => ['label' => '1 mesec',   'price' => 500,  'months' => 1],
-        'quarterly'   => ['label' => '3 meseca',  'price' => 1200, 'months' => 3],
-        'semi_annual' => ['label' => '6 meseci',  'price' => 2000, 'months' => 6],
-        'annual'      => ['label' => '1 godina',  'price' => 3500, 'months' => 12],
+        'monthly'     => ['label' => '1 month',   'price' => 500,  'months' => 1],
+        'quarterly'   => ['label' => '3 months',  'price' => 1200, 'months' => 3],
+        'semi_annual' => ['label' => '6 months',  'price' => 2000, 'months' => 6],
+        'annual'      => ['label' => '1 year',  'price' => 3500, 'months' => 12],
     ];
 
     public function user()

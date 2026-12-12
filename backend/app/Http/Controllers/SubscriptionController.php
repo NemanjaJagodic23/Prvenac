@@ -40,7 +40,7 @@ class SubscriptionController extends Controller
         ]);
 
         return response()->json([
-            'message'      => 'Pretplata je uspešno aktivirana.',
+            'message'      => __('Subscription activated successfully.'),
             'subscription' => $subscription,
         ], 201);
     }

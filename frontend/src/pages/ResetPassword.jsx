@@ -29,7 +29,7 @@ export default function ResetPassword() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (form.password !== form.password_confirmation) {
-      setErrors({ password_confirmation: [t('Potvrda lozinke se ne poklapa.')] })
+      setErrors({ password_confirmation: [t('The password confirmation does not match.')] })
       return
     }
     setLoading(true)
@@ -42,7 +42,7 @@ export default function ResetPassword() {
       if (err.response?.status === 422 && data?.errors) {
         setErrors(data.errors)
       } else {
-        setErrors({ general: data?.message || t('Greška pri promeni lozinke.') })
+        setErrors({ general: data?.message || t('Failed to change the password.') })
       }
     } finally {
       setLoading(false)
@@ -52,10 +52,10 @@ export default function ResetPassword() {
   if (!token || !email) {
     return (
       <AuthLayout>
-        <h1 className="text-2xl font-bold text-gray-900 mb-4">{t('Neispravan link')}</h1>
-        <Alert type="error">{t('Link za resetovanje lozinke nije ispravan ili je nepotpun.')}</Alert>
+        <h1 className="text-2xl font-bold text-gray-900 mb-4">{t('Invalid link')}</h1>
+        <Alert type="error">{t('The password reset link is invalid or incomplete.')}</Alert>
         <Link to="/forgot-password" className="inline-block mt-4 text-sm text-blue-600 hover:underline font-medium">
-          {t('Zatražite novi link')}
+          {t('Request a new link')}
         </Link>
       </AuthLayout>
     )
@@ -63,22 +63,22 @@ export default function ResetPassword() {
 
   return (
     <AuthLayout>
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">{t('Nova lozinka')}</h1>
-      <p className="text-sm text-gray-400 mb-6">{t('Postavite novu lozinku za nalog')} {email}.</p>
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">{t('New password')}</h1>
+      <p className="text-sm text-gray-400 mb-6">{t('Set a new password for the account')} {email}.</p>
 
       <div className="mb-4">
         <Alert type="error">
           {errors.general || errors.email?.[0]}
           {errors.general && (
             <Link to="/forgot-password" className="block mt-1 underline font-medium">
-              {t('Zatražite novi link')}
+              {t('Request a new link')}
             </Link>
           )}
         </Alert>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <FormField label={t('Nova lozinka')} hint={t('Minimalno 8 karaktera.')} error={errors.password}>
+        <FormField label={t('New password')} hint={t('At least 8 characters.')} error={errors.password}>
           <input
             type="password"
             name="password"
@@ -91,7 +91,7 @@ export default function ResetPassword() {
           />
         </FormField>
 
-        <FormField label={t('Potvrda lozinke')} error={errors.password_confirmation}>
+        <FormField label={t('Confirm password')} error={errors.password_confirmation}>
           <input
             type="password"
             name="password_confirmation"
@@ -109,7 +109,7 @@ export default function ResetPassword() {
           disabled={loading}
           className="w-full py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors mt-2"
         >
-          {loading ? t('Čuvanje...') : t('Sačuvaj novu lozinku')}
+          {loading ? t('Saving...') : t('Save new password')}
         </button>
       </form>
     </AuthLayout>

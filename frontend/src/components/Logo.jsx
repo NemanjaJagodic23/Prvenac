@@ -1,7 +1,7 @@
-// Logo komponente — koriste hand-crafted SVG path-eve za ns monogram.
+// Logo components — use hand-crafted SVG paths for the ns monogram.
 
-// Inline simbol (ns monogram + zlatni tittle) — koristi se kao mali brendiran "mark" pored teksta.
-// `tone`: 'dark' (plavi gradijent) ili 'light' (belo na obojenoj pozadini).
+// Inline symbol (ns monogram + gold tittle) — used as a small branded "mark" next to text.
+// `tone`: 'dark' (blue gradient) or 'light' (white on a coloured background).
 export function LogoMark({ size = 28, tone = 'dark', className = '' }) {
   const letterFill = tone === 'light' ? 'white' : 'url(#mark-letter-grad)'
   return (
@@ -57,15 +57,15 @@ export function LogoMark({ size = 28, tone = 'dark', className = '' }) {
           fill="none"
         />
 
-        {/* Zlatni tittle iznad n */}
+        {/* Gold tittle above the n */}
         <circle cx="100" cy="-20" r="14" fill="url(#mark-gold-grad)" />
       </g>
     </svg>
   )
 }
 
-// Wordmark + simbol — za header-e.
-// textClassName: klase za tekst "nađi salu.rs" (podrazumevano vidljiv); npr. 'hidden sm:inline-flex'
+// Wordmark + symbol — for headers.
+// textClassName: classes for the "nađi salu.rs" text (visible by default); e.g. 'hidden sm:inline-flex'
 export default function Logo({ size = 'md', tone = 'dark', className = '', textClassName = 'inline-flex' }) {
   const sizes = {
     sm: { mark: 28, text: 'text-sm',   rs: 'text-[9px]'  },
