@@ -87,6 +87,50 @@ docker compose exec app php artisan test
 
 Tests use a separate database (`laravel_testing`) and run in English; `LocalizationTest` covers Serbian.
 
+## Payments
+
+No payment provider is connected yet. `POST /api/ads/{id}/pay` works only in simulation mode
+(`config/payments.php` → `simulate`):
+
+| Variable | Local `.env` | `.env.example` / production |
+|---|---|---|
+| `PAYMENT_SIMULATION` | `true`: the ad is activated immediately, nothing is charged | `false`: the endpoint returns **503** and nothing is written |
+
+Simulation is always off when `APP_ENV=production`, even if the variable is `true`, so an ad
+can never be activated for free on the live site.
+
+The simulated activation and its `payments` row are saved in one DB transaction. The ad row is
+locked with `SELECT … FOR UPDATE` (`lockForUpdate()`), so two parallel payments for the same ad
+run one after the other and both extensions are counted.
+
+### How real payments would work
+
+1. **Provider.** A card processor that supports the Serbian market and RSD (for example a
+   local bank's e-commerce gateway, or a provider such as Stripe or Paddle where available).
+   Card data never reaches our server: the user pays on the provider's hosted page.
+2. **Starting a payment.** `POST /api/ads/{id}/pay` no longer activates anything. It creates a
+   `payments` row with status `pending`, the plan, the amount calculated on the server and a
+   unique `provider_reference`, then returns the provider's checkout URL. The frontend sends the
+   user there.
+3. **Webhook.** After the payment, the provider calls `POST /api/payments/webhook` on our server.
+   - The handler first checks the request signature with the provider's secret and rejects
+     anything it cannot verify.
+   - It also checks that the amount and currency match the `pending` row.
+   - Only then does it activate the ad: `paid_until`, and `sponsored_until` if the payment was
+     sponsored.
+   The redirect back to the site ("payment successful") only shows a status. It never activates
+   the ad, because the user can fake it.
+4. **Protection against double processing.** Providers retry webhooks, and the same event can
+   arrive twice or two events can arrive at the same time.
+   - A unique index on `provider_reference` (and on the provider's event id) means one payment
+     can exist only once.
+   - In one transaction, the handler locks the `payments` row with `lockForUpdate()`. If it is
+     already `paid`, it returns 200 and does nothing. Otherwise it locks the ad, extends it,
+     marks the payment `paid` and commits.
+   - The provider always gets a 2xx response once the event is recorded, so it stops retrying.
+   - Failed and expired payments move to `failed`. A scheduled job can mark `pending` rows that
+     are older than a few hours as expired.
+
 ## Useful commands
 
 ```bash

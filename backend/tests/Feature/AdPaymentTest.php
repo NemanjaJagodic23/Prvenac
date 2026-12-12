@@ -88,6 +88,28 @@ class AdPaymentTest extends TestCase
         $this->assertFalse(Ad::isPromoActive());
     }
 
+    public function test_failed_payment_record_does_not_activate_ad(): void
+    {
+        $ad = $this->makeAd($this->user, ['paid_until' => null]);
+
+        // Simulates a failure while saving the payment (e.g. a lost DB connection)
+        Payment::creating(fn () => throw new \RuntimeException('payment insert failed'));
+
+        $this->withoutExceptionHandling();
+        try {
+            $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/pay", ['plan' => 'monthly', 'sponsored' => true]);
+            $this->fail('The payment should have failed.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('payment insert failed', $e->getMessage());
+        }
+
+        // The transaction was rolled back: the ad was not activated without a payment record
+        $ad->refresh();
+        $this->assertNull($ad->paid_until);
+        $this->assertNull($ad->sponsored_until);
+        $this->assertSame(0, Payment::count());
+    }
+
     public function test_rejected_ad_cannot_be_paid(): void
     {
         $ad = $this->makeAd($this->user, ['status' => Ad::STATUS_REJECTED, 'paid_until' => null]);

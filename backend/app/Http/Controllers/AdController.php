@@ -189,11 +189,6 @@ class AdController extends Controller
             return response()->json(['message' => __('Access denied.')], 403);
         }
 
-        // Same check as in activateFree: only an approved ad can be paid for (neither pending nor rejected)
-        if ($ad->status !== Ad::STATUS_APPROVED) {
-            return response()->json(['message' => __('The listing must be approved before payment.')], 422);
-        }
-
         // A real payment system is not connected yet — without simulation the ad must not be activated for free
         if (!config('payments.simulate')) {
             return response()->json(['message' => __('Online payment is currently unavailable.')], 503);
@@ -204,32 +199,49 @@ class AdController extends Controller
             'sponsored' => 'nullable|boolean',
         ]);
 
-        $plan      = Ad::PLANS[$request->plan];
-        $months    = $plan['months'];
+        $months    = Ad::PLANS[$request->plan]['months'];
         $sponsored = $request->boolean('sponsored');
         $amount    = Ad::effectivePrice($request->plan, $sponsored);
 
-        // Activation (paid_until)
-        $startsAt = $ad->isActive() ? $ad->paid_until : now();
-        $ad->paid_until = $startsAt->copy()->addMonths($months);
+        // Activation and the payment record are one unit: either both are saved or neither.
+        // The ad row is locked (SELECT ... FOR UPDATE) so that two concurrent payments
+        // are applied one after the other: the second one waits and extends from the
+        // paid_until the first one saved, instead of both starting from the same old value.
+        $paid = DB::transaction(function () use ($ad, $request, $months, $sponsored, $amount) {
+            $locked = Ad::whereKey($ad->id)->lockForUpdate()->first();
 
-        // If sponsored — extend sponsored_until as well
-        if ($sponsored) {
-            $sponsorStart = $ad->isSponsored() ? $ad->sponsored_until : now();
-            $ad->sponsored_until = $sponsorStart->copy()->addMonths($months);
+            // Same check as in activateFree: only an approved ad can be paid for (neither pending nor rejected).
+            // Checked on the locked row, so a status change made in the meantime is taken into account.
+            if ($locked->status !== Ad::STATUS_APPROVED) {
+                return false;
+            }
+
+            $startsAt = $locked->isActive() ? $locked->paid_until : now();
+            $locked->paid_until = $startsAt->copy()->addMonths($months);
+
+            // If sponsored — extend sponsored_until as well
+            if ($sponsored) {
+                $sponsorStart = $locked->isSponsored() ? $locked->sponsored_until : now();
+                $locked->sponsored_until = $sponsorStart->copy()->addMonths($months);
+            }
+
+            $locked->save();
+
+            Payment::create([
+                'user_id'   => $locked->user_id,
+                'ad_id'     => $locked->id,
+                'plan'      => $request->plan,
+                'amount'    => $amount,
+                'sponsored' => $sponsored,
+                'paid_at'   => now(),
+            ]);
+
+            return true;
+        });
+
+        if (!$paid) {
+            return response()->json(['message' => __('The listing must be approved before payment.')], 422);
         }
-
-        $ad->save();
-
-        // Payment record
-        Payment::create([
-            'user_id'   => $ad->user_id,
-            'ad_id'     => $ad->id,
-            'plan'      => $request->plan,
-            'amount'    => $amount,
-            'sponsored' => $sponsored,
-            'paid_at'   => now(),
-        ]);
 
         return response()->json([
             'message' => $sponsored
