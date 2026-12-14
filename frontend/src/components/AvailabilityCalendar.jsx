@@ -54,7 +54,7 @@ export default function AvailabilityCalendar({
         const res = await fetch(`/api/ads/${adId}/calendar?month=${monthKey}`)
         data = res.ok ? await res.json() : {}
       }
-      setBookedDates(new Set(data.booked_dates || []))
+      setBookedDates(new Set(data.data || []))
     } catch {
       setBookedDates(new Set())
     } finally {

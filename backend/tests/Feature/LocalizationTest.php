@@ -94,8 +94,8 @@ class LocalizationTest extends TestCase
 
     public function test_plan_labels_are_translated(): void
     {
-        $this->getJson('/api/plans', $this->en())->assertOk()->assertJsonPath('plans.0.label', '1 month');
-        $this->getJson('/api/plans', $this->sr())->assertOk()->assertJsonPath('plans.0.label', '1 mesec');
+        $this->getJson('/api/plans', $this->en())->assertOk()->assertJsonPath('data.plans.0.label', '1 month');
+        $this->getJson('/api/plans', $this->sr())->assertOk()->assertJsonPath('data.plans.0.label', '1 mesec');
     }
 
     public function test_register_stores_language_and_sends_verification_in_it(): void
@@ -131,11 +131,11 @@ class LocalizationTest extends TestCase
         $user = User::factory()->create(['password' => 'password123', 'locale' => 'sr']);
 
         $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password123'], $this->en())
-            ->assertOk()->assertJsonPath('user.locale', 'en');
+            ->assertOk()->assertJsonPath('data.user.locale', 'en');
         $this->assertSame('en', $user->refresh()->locale);
 
         $this->actingAs($user)->putJson('/api/user/locale', ['locale' => 'sr'], $this->sr())
-            ->assertOk()->assertJsonPath('locale', 'sr');
+            ->assertOk()->assertJsonPath('data.locale', 'sr');
         $this->assertSame('sr', $user->fresh()->locale);
 
         $this->actingAs($user)->putJson('/api/user/locale', ['locale' => 'de'])

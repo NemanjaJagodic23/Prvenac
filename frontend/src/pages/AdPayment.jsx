@@ -19,12 +19,12 @@ export default function AdPayment() {
 
   useEffect(() => {
     api.get('/api/plans').then(res => {
-      setPlans(res.data.plans || [])
-      setPromo(res.data.promo)
-      setFreeLaunch(res.data.free_launch)
+      setPlans(res.data.data.plans || [])
+      setPromo(res.data.data.promo)
+      setFreeLaunch(res.data.data.free_launch)
     })
     api.get(`/api/ads/${id}`)
-      .then(res => setAd(res.data.ad))
+      .then(res => setAd(res.data.data))
       .catch(() => setAd(null))
   }, [id])
 

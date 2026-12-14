@@ -95,7 +95,7 @@ class AdFormRulesTest extends TestCase
 
         $id = $this->actingAs($this->user)->postJson('/api/ads', $band + [
             'pricing_rules' => [['price' => 500, 'price_type' => 'flat']],
-        ])->assertCreated()->json('ad.id');
+        ])->assertCreated()->json('data.id');
         $ad = Ad::findOrFail($id);
         $this->assertNull($ad->capacity);
         $this->assertNull($ad->min_guests);
@@ -165,7 +165,7 @@ class AdFormRulesTest extends TestCase
             $this->actingAs($this->user)
                 ->getJson('/api/geocode?q=Knez+Mihailova+25&city=Beograd')
                 ->assertOk()
-                ->assertJsonPath('results.0.lat', '44.81');
+                ->assertJsonPath('data.0.lat', '44.81');
         }
 
         Http::assertSentCount(1); // second time from the cache

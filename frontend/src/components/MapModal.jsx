@@ -56,7 +56,7 @@ export default function MapModal({ query, onClose, onOpenAd }) {
     setError(false)
     fetch(`/api/ads/map${query ? '?' + query : ''}`)
       .then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json() })
-      .then(json => { if (!cancelled) setData(json) })
+      .then(json => { if (!cancelled) setData({ ads: json.data || [], without_coordinates: json.meta?.without_coordinates || 0 }) })
       .catch(() => { if (!cancelled) setError(true) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }

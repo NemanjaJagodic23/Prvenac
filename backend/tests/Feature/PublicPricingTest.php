@@ -23,13 +23,13 @@ class PublicPricingTest extends TestCase
 
     private function ids(string $query): array
     {
-        return collect($this->getJson('/api/ads/active?per_page=50&' . $query)->assertOk()->json('ads'))
+        return collect($this->getJson('/api/ads/active?per_page=50&' . $query)->assertOk()->json('data'))
             ->pluck('id')->sort()->values()->all();
     }
 
     private function price(Ad $ad, string $query = ''): ?array
     {
-        return collect($this->getJson('/api/ads/active?per_page=50&' . $query)->assertOk()->json('ads'))
+        return collect($this->getJson('/api/ads/active?per_page=50&' . $query)->assertOk()->json('data'))
             ->firstWhere('id', $ad->id)['price'] ?? null;
     }
 
@@ -146,7 +146,7 @@ class PublicPricingTest extends TestCase
         $ad = $this->makeAd();
         $ad->pricingRules()->create(['price' => 500, 'price_type' => 'flat', 'guest_max' => 50]);
 
-        $row = collect($this->getJson('/api/ads/active?guests=100')->json('ads'))->firstWhere('id', $ad->id);
+        $row = collect($this->getJson('/api/ads/active?guests=100')->json('data'))->firstWhere('id', $ad->id);
 
         $this->assertNull($row['price']);
         $this->assertTrue($row['has_pricing']);
@@ -171,11 +171,11 @@ class PublicPricingTest extends TestCase
 
         $response = $this->getJson('/api/ads/map')->assertOk();
 
-        $this->assertCount(15, $response->json('ads'));
-        $response->assertJsonPath('without_coordinates', 1); // a band is not counted
+        $this->assertCount(15, $response->json('data'));
+        $response->assertJsonPath('meta.without_coordinates', 1); // a band is not counted
         $this->assertEqualsCanonicalizing(
             ['id', 'title', 'address', 'location', 'latitude', 'longitude', 'is_sponsored', 'thumbnail'],
-            array_keys($response->json('ads.0'))
+            array_keys($response->json('data.0'))
         );
     }
 
@@ -184,6 +184,6 @@ class PublicPricingTest extends TestCase
         $this->makeAd(null, ['location' => 'Beograd', 'latitude' => 44.8, 'longitude' => 20.4]);
         $this->makeAd(null, ['location' => 'Novi Sad', 'latitude' => 45.2, 'longitude' => 19.8]);
 
-        $this->assertCount(1, $this->getJson('/api/ads/map?city=Beograd')->json('ads'));
+        $this->assertCount(1, $this->getJson('/api/ads/map?city=Beograd')->json('data'));
     }
 }

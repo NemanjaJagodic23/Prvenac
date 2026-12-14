@@ -324,7 +324,7 @@ export default function PublicAds() {
 
     fetchPage(1, PER_PAGE * pages).then(data => {
       if (cancelled) return
-      const list = data.ads || []
+      const list = data.data || []
       const total = data.meta?.total || 0
       setAds(list)
       setPage(pages)
@@ -359,7 +359,7 @@ export default function PublicAds() {
     try {
       const nextPage = page + 1
       const data = await fetchPage(nextPage)
-      const more = data.ads || []
+      const more = data.data || []
       setAds(prev => {
         const next = [...prev, ...more]
         setHasMore(more.length > 0 && next.length < (data.meta?.total || 0))

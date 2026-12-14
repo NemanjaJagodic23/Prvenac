@@ -202,9 +202,9 @@ class AdPaymentTest extends TestCase
 
         $res = $this->getJson('/api/plans')->assertOk();
 
-        $this->assertSame($res->json('promo.ends_at'), $res->json('free_launch.ends_at'));
-        $this->assertSame($res->json('promo.last_day'), $res->json('free_launch.last_day'));
-        $this->assertSame('2026-12-31', $res->json('free_launch.last_day'));
+        $this->assertSame($res->json('data.promo.ends_at'), $res->json('data.free_launch.ends_at'));
+        $this->assertSame($res->json('data.promo.last_day'), $res->json('data.free_launch.last_day'));
+        $this->assertSame('2026-12-31', $res->json('data.free_launch.last_day'));
 
         $this->travelTo(Carbon::create(2026, 12, 31, 23, 59, 59));
         $this->assertTrue(Ad::isPromoActive());

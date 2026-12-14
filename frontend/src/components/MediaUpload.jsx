@@ -44,7 +44,7 @@ export default function MediaUpload({
     if (!res.ok) throw new Error(`${file.name} – ${await serverUploadError(res)}`)
 
     const data = await res.json()
-    onUploaded(data.media)
+    onUploaded(data.data)
   }
 
   const addLocal = (file, type, preview) => {

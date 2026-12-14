@@ -13,7 +13,7 @@ export function AuthProvider({ children }) {
     const token = localStorage.getItem('token')
     if (token) {
       api.get('/api/user')
-        .then((res) => setUser(res.data.user))
+        .then((res) => setUser(res.data.data))
         .catch(() => localStorage.removeItem('token'))
         .finally(() => setLoading(false))
     } else {
@@ -31,8 +31,8 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const res = await api.post('/api/login', { email, password })
-    localStorage.setItem('token', res.data.token)
-    setUser(res.data.user)
+    localStorage.setItem('token', res.data.data.token)
+    setUser(res.data.data.user)
     return res.data
   }
 

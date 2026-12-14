@@ -108,7 +108,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!user?.is_admin) return
     api.get('/api/admin/by-city').then(res => setAdminCities(
-      (res.data.cities || []).map(c => c.city).sort((a, b) => a.localeCompare(b, 'sr-Latn'))
+      (res.data.data || []).map(c => c.city).sort((a, b) => a.localeCompare(b, 'sr-Latn'))
     ))
   }, [user])
 
@@ -160,10 +160,10 @@ export default function AdminDashboard() {
     ]).then(([overview, byCity, byType, monthly]) => {
       setData(d => ({
         ...d,
-        overview: overview.data,
-        cities:   byCity.data.cities,
-        types:    byType.data.types,
-        monthly:  monthly.data.months,
+        overview: overview.data.data,
+        cities:   byCity.data.data,
+        types:    byType.data.data,
+        monthly:  monthly.data.data,
       }))
     }).finally(() => setLoading(false))
   }, [user, navigate])
@@ -177,7 +177,7 @@ export default function AdminDashboard() {
     if (usersFilters.role)    qs.set('role', usersFilters.role)
     api.get(`/api/admin/top-users?${qs}`)
       .then(res => {
-        setData(d => ({ ...d, users: res.data.users }))
+        setData(d => ({ ...d, users: res.data.data }))
         setUsersMeta(res.data.meta)
       })
       .finally(() => setTabLoading(false))
@@ -194,7 +194,7 @@ export default function AdminDashboard() {
     if (adsFilters.type)    qs.set('type', adsFilters.type)
     api.get(`/api/admin/top-ads?${qs}`)
       .then(res => {
-        setData(d => ({ ...d, ads: res.data.ads }))
+        setData(d => ({ ...d, ads: res.data.data }))
         setAdsMeta(res.data.meta)
       })
       .finally(() => setTabLoading(false))
@@ -212,7 +212,7 @@ export default function AdminDashboard() {
     if (paymentsFilters.sponsored) qs.set('sponsored', paymentsFilters.sponsored)
     api.get(`/api/admin/payments?${qs}`)
       .then(res => {
-        setData(d => ({ ...d, payments: res.data.payments }))
+        setData(d => ({ ...d, payments: res.data.data }))
         setPaymentsMeta(res.data.meta)
       })
       .finally(() => setTabLoading(false))
@@ -227,9 +227,9 @@ export default function AdminDashboard() {
     if (modFilters.type)    qs.set('type', modFilters.type)
     return api.get(`/api/admin/moderation?${qs}`)
       .then(res => {
-        setData(d => ({ ...d, moderation: res.data.ads }))
+        setData(d => ({ ...d, moderation: res.data.data }))
         setModMeta(res.data.meta)
-        setModCounts(res.data.counts)
+        setModCounts(res.data.meta.counts)
       })
       .finally(() => setTabLoading(false))
   }
@@ -238,7 +238,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!user?.is_admin) return
     api.get('/api/admin/moderation?per_page=1&status=pending')
-      .then(res => setModCounts(res.data.counts))
+      .then(res => setModCounts(res.data.meta.counts))
       .catch(() => {})
   }, [user])
 

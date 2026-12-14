@@ -202,7 +202,7 @@ export default function AdDetail() {
         return res.json()
       })
       .then(data => {
-        setAd(data.ad)
+        setAd(data.data)
         // Anonymous view tracking (deduplicated on the backend — 30 min per IP)
         fetch(`/api/ads/${id}/track`, {
           method: 'POST',

@@ -18,7 +18,7 @@ export default function Ads() {
 
   useEffect(() => {
     api.get('/api/ads')
-      .then((res) => setAds(res.data.ads))
+      .then((res) => setAds(res.data.data))
       .finally(() => setLoading(false))
   }, [])
 

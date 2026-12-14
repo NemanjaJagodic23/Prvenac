@@ -2,42 +2,38 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Middleware\SetLocale;
+use App\Http\Requests\UpdateLocaleRequest;
+use App\Http\Resources\UserResource;
+use App\Http\Responses\ApiResponse;
+use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
+    public function __construct(private readonly UserService $users)
+    {
+    }
+
     /**
      * GET /api/user — the logged-in user.
      *
      * @param  Request  $request
-     * @return JsonResponse  { user }
+     * @return JsonResponse  data: UserResource
      */
     public function show(Request $request): JsonResponse
     {
-        return response()->json([
-            'user' => $request->user(),
-        ]);
+        return ApiResponse::success(new UserResource($request->user()));
     }
 
     /**
      * PUT /api/user/locale — the user changed the site language; their emails are sent in it from now on.
      *
-     * @param  Request  $request  locale (sr|en)
-     * @return JsonResponse  { locale }
-     *
-     * @throws \Illuminate\Validation\ValidationException
+     * @param  UpdateLocaleRequest  $request  locale (sr|en)
+     * @return JsonResponse  data: { locale }
      */
-    public function updateLocale(Request $request): JsonResponse
+    public function updateLocale(UpdateLocaleRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'locale' => ['required', Rule::in(SetLocale::LOCALES)],
-        ]);
-
-        $request->user()->forceFill(['locale' => $data['locale']])->save();
-
-        return response()->json(['locale' => $data['locale']]);
+        return ApiResponse::success($this->users->updateLocale($request->user(), $request->validated('locale')));
     }
 }

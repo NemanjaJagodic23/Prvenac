@@ -32,7 +32,7 @@ class AdMediaTest extends TestCase
                 'file' => UploadedFile::fake()->image('venue.png', 800, 600),
             ])
             ->assertCreated()
-            ->json('media.path');
+            ->json('data.path');
 
         $this->assertStringStartsWith("ads/{$ad->id}/", $path);
         Storage::disk('public')->assertExists($path);
@@ -48,7 +48,7 @@ class AdMediaTest extends TestCase
                 'file' => UploadedFile::fake()->image('new.png', 800, 600),
             ])
             ->assertCreated()
-            ->assertJsonPath('requires_moderation', true);
+            ->assertJsonPath('meta.requires_moderation', true);
 
         $this->assertSame(\App\Models\Ad::STATUS_PENDING, $ad->fresh()->status);
     }

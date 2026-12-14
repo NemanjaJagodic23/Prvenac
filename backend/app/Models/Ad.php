@@ -290,34 +290,9 @@ class Ad extends Model
     }
 
     /**
-     * Sends an approved ad back to moderation after a content change. Until an administrator
-     * approves it again, the ad is not public (the old version is not shown publicly either).
-     * Returns true if the status was changed.
-     *
-     * @return bool
-     */
-    public function sendBackToModeration(): bool
-    {
-        if ($this->status !== self::STATUS_APPROVED) {
-            return false;
-        }
-
-        $this->forceFill([
-            'status'           => self::STATUS_PENDING,
-            'rejection_reason' => null,
-            'moderated_at'     => null,
-            'moderated_by'     => null,
-            // Paid time must not run while the ad is waiting: the moment it was taken down is stored,
-            // but only for an ad that was active at the time (an inactive one has nothing to lose)
-            'moderation_paused_at' => $this->isActive() ? now() : null,
-        ])->save();
-
-        return true;
-    }
-
-    /**
      * On re-approval, gives back the time spent waiting: paid_until (and sponsored_until,
      * if sponsorship was active when the ad was taken down) is extended by the length of the pause.
+     * The pause starts in AdModerationService::sendBackToModeration().
      * The pause also runs through a possible rejection — the extension is granted only once the ad is approved.
      * Changes the attributes only; the caller saves the model.
      *

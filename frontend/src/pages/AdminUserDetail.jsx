@@ -47,7 +47,7 @@ export default function AdminUserDetail() {
       return
     }
     api.get(`/api/admin/users/${id}`)
-      .then(res => setData(res.data.user))
+      .then(res => setData(res.data.data))
       .catch(err => setError(err.response?.data?.message || t('Error')))
       .finally(() => setLoading(false))
   }, [id, currentUser, navigate])
@@ -62,7 +62,7 @@ export default function AdminUserDetail() {
     setBlockError(null)
     try {
       const res = await api.post(`/api/admin/users/${data.id}/${blocking ? 'block' : 'unblock'}`)
-      setData(d => ({ ...d, blocked_at: res.data.blocked_at }))
+      setData(d => ({ ...d, blocked_at: res.data.data.blocked_at }))
     } catch (err) {
       setBlockError(err.response?.data?.message || t("Failed to change the user's status."))
     } finally {
