@@ -145,6 +145,8 @@ Tests use a separate database (`laravel_testing`, created by `mysql/init`) and r
 - The hook needs the containers running (`docker compose up -d`). To push without it once,
   e.g. a README-only change: `git push --no-verify`.
 - Results of the GitHub runs are on the pull request and in the repository's **Actions** tab.
+- `main` has a GitHub ruleset (Settings → Rules → Rulesets, "main: tests must pass"): a pull request
+  can be merged only when both GitHub jobs are green, and nobody can push to `main` directly.
 
 ## Payments
 
