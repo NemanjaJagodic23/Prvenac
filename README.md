@@ -124,10 +124,27 @@ The code is written in English; English text is also the translation key, and Se
 ## Tests
 
 ```bash
-docker compose exec app php artisan test
+docker compose exec app php artisan test                          # all tests
+docker compose exec app php artisan test --filter=AdPaymentTest   # one class (or one method name)
 ```
 
-Tests use a separate database (`laravel_testing`) and run in English; `LocalizationTest` covers Serbian.
+Tests use a separate database (`laravel_testing`, created by `mysql/init`) and run in English;
+`LocalizationTest` covers Serbian.
+
+### Automatic runs
+
+| When | Where | What runs |
+|---|---|---|
+| Before every `git push` | your machine, `.githooks/pre-push` | backend tests in the `app` container; a failing test cancels the push |
+| Every pull request to `main` and every push to `main` | GitHub Actions, `.github/workflows/tests.yml` | backend tests (PHP 8.5 + MySQL 8.4) and the frontend build |
+
+- The hook has to be turned on once per clone:
+  ```bash
+  git config core.hooksPath .githooks
+  ```
+- The hook needs the containers running (`docker compose up -d`). To push without it once,
+  e.g. a README-only change: `git push --no-verify`.
+- Results of the GitHub runs are on the pull request and in the repository's **Actions** tab.
 
 ## Payments
 
