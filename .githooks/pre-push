@@ -1,0 +1,18 @@
+#!/bin/sh
+# Runs the backend tests before every `git push`; the push is cancelled if a test fails.
+# Turned on once per clone with:  git config core.hooksPath .githooks
+# Skip it once (e.g. a README-only push):  git push --no-verify
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+if ! docker compose ps --status running --services 2>/dev/null | grep -qx app; then
+    echo "pre-push: the 'app' container is not running, so the tests cannot run." >&2
+    echo "          Start it with 'docker compose up -d', or push without tests: git push --no-verify" >&2
+    exit 1
+fi
+
+echo "pre-push: running backend tests (docker compose exec app php artisan test)..."
+if ! docker compose exec -T app php artisan test --compact; then
+    echo "pre-push: tests failed, push cancelled. Fix them, or push anyway with: git push --no-verify" >&2
+    exit 1
+fi
