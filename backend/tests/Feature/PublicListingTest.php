@@ -14,7 +14,7 @@ class PublicListingTest extends TestCase
 
     private function titles(string $query = ''): array
     {
-        return collect($this->getJson('/api/ads/active' . $query)->assertOk()->json('ads'))
+        return collect($this->getJson('/api/ads/active' . $query)->assertOk()->json('data'))
             ->pluck('title')->sort()->values()->all();
     }
 
@@ -90,7 +90,7 @@ class PublicListingTest extends TestCase
         $this->makeAd(null, ['title' => 'Sponsored', 'paid_until' => now()->addMonth(), 'sponsored_until' => now()->addMonth()]);
         $this->makeAd(null, ['title' => 'Formerly sponsored', 'paid_until' => now()->addMonths(3), 'sponsored_until' => now()->subDay()]);
 
-        $first = $this->getJson('/api/ads/active')->assertOk()->json('ads.0');
+        $first = $this->getJson('/api/ads/active')->assertOk()->json('data.0');
 
         $this->assertSame('Sponsored', $first['title']);
         $this->assertTrue($first['is_sponsored']);
@@ -104,7 +104,7 @@ class PublicListingTest extends TestCase
 
         $response = $this->getJson('/api/ads/active?per_page=2&page=3')->assertOk();
 
-        $this->assertCount(1, $response->json('ads'));
+        $this->assertCount(1, $response->json('data'));
         $response->assertJsonPath('meta.total', 5)->assertJsonPath('meta.last_page', 3);
     }
 
@@ -113,7 +113,7 @@ class PublicListingTest extends TestCase
         $ad = $this->makeAd();
 
         $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'view'])->assertOk();
-        $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'view'])->assertOk()->assertJsonPath('deduped', true);
+        $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'view'])->assertOk()->assertJsonPath('data.deduped', true);
 
         $this->travel(31)->minutes();
         $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'view'])->assertOk();
@@ -183,7 +183,7 @@ class PublicListingTest extends TestCase
 
         $this->actingAs($owner)
             ->getJson("/api/ads/{$ad->id}/bookings?month=2027-03")
-            ->assertOk()->assertJsonPath('booked_dates', ['2027-03-14']);
+            ->assertOk()->assertJsonPath('data', ['2027-03-14']);
     }
 
     public function test_tracking_does_not_store_raw_ip(): void

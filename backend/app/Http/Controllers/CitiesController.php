@@ -2,20 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\City;
+use App\Http\Responses\ApiResponse;
+use App\Services\CityService;
 use Illuminate\Http\JsonResponse;
 
 class CitiesController extends Controller
 {
+    public function __construct(private readonly CityService $cities)
+    {
+    }
+
     /**
      * GET /api/cities — city names in display order.
      *
-     * @return JsonResponse  { cities: list<string> }
+     * @return JsonResponse  data: list of city names
      */
     public function index(): JsonResponse
     {
-        $cities = City::orderBy('sort_order')->orderBy('name')->pluck('name');
-
-        return response()->json(['cities' => $cities]);
+        return ApiResponse::success($this->cities->names());
     }
 }

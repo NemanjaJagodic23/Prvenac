@@ -2,10 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Ad;
-use App\Models\AdMedia;
+use App\Services\StorageCleanupService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 
 class CleanupStorage extends Command
 {
@@ -16,58 +14,41 @@ class CleanupStorage extends Command
      * Deletes storage/ads directories of ads that no longer exist and files
      * that no AdMedia row points to. With --dry-run it only lists them.
      *
+     * @param  StorageCleanupService  $cleanup
      * @return int  Command::SUCCESS
      */
-    public function handle(): int
+    public function handle(StorageCleanupService $cleanup): int
     {
-        $disk = Storage::disk('public');
-        $dryRun = $this->option('dry-run');
+        $dryRun  = $this->option('dry-run');
+        $orphans = $cleanup->findOrphans();
 
-        if (!$disk->exists('ads')) {
+        if (!$orphans['exists']) {
             $this->info('The ads/ directory does not exist — nothing to clean up.');
             return self::SUCCESS;
         }
 
-        $directories  = $disk->directories('ads');
-        $existingIds  = Ad::pluck('id')->all();
-        $deletedDirs  = 0;
-        $deletedFiles = 0;
-
-        foreach ($directories as $dir) {
-            $id = (int) basename($dir);
-
-            // Case 1: the ad no longer exists → delete the whole directory
-            if (!in_array($id, $existingIds, true)) {
-                if ($dryRun) {
-                    $this->line("[dry-run] Directory: {$dir}");
-                } else {
-                    $disk->deleteDirectory($dir);
-                    $this->line("Deleted directory: {$dir}");
-                }
-                $deletedDirs++;
-                continue;
-            }
-
-            // Case 2: the ad exists, check for orphan files inside it
-            $files            = $disk->files($dir);
-            $registeredPaths  = AdMedia::where('ad_id', $id)->pluck('path')->all();
-
-            foreach ($files as $file) {
-                if (!in_array($file, $registeredPaths, true)) {
-                    if ($dryRun) {
-                        $this->line("[dry-run] File: {$file}");
-                    } else {
-                        $disk->delete($file);
-                        $this->line("Deleted file: {$file}");
-                    }
-                    $deletedFiles++;
-                }
+        foreach ($orphans['directories'] as $dir) {
+            if ($dryRun) {
+                $this->line("[dry-run] Directory: {$dir}");
+            } else {
+                $cleanup->deleteDirectory($dir);
+                $this->line("Deleted directory: {$dir}");
             }
         }
 
-        $total = $deletedDirs + $deletedFiles;
+        foreach ($orphans['files'] as $file) {
+            if ($dryRun) {
+                $this->line("[dry-run] File: {$file}");
+            } else {
+                $cleanup->deleteFile($file);
+                $this->line("Deleted file: {$file}");
+            }
+        }
 
-        if ($total === 0) {
+        $deletedDirs  = count($orphans['directories']);
+        $deletedFiles = count($orphans['files']);
+
+        if ($deletedDirs + $deletedFiles === 0) {
             $this->info('No orphan files or directories.');
         } else {
             $verb = $dryRun ? 'to be deleted' : 'deleted';

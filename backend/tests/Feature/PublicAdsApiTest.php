@@ -33,7 +33,7 @@ class PublicAdsApiTest extends TestCase
     {
         $this->approvedAd();
 
-        $ad = $this->getJson('/api/ads/active')->assertOk()->json('ads.0');
+        $ad = $this->getJson('/api/ads/active')->assertOk()->json('data.0');
 
         foreach (['contact_name', 'contact_phone', 'contact_email', 'status',
                   'rejection_reason', 'moderated_at', 'moderated_by', 'user_id', 'user'] as $field) {
@@ -46,7 +46,7 @@ class PublicAdsApiTest extends TestCase
     {
         $created = $this->approvedAd();
 
-        $ad = $this->getJson("/api/ads/{$created->id}/public")->assertOk()->json('ad');
+        $ad = $this->getJson("/api/ads/{$created->id}/public")->assertOk()->json('data');
 
         $this->assertSame('+381601234567', $ad['contact_phone']);
         foreach (['status', 'rejection_reason', 'moderated_at', 'moderated_by', 'user_id'] as $field) {

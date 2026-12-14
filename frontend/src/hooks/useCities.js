@@ -9,7 +9,7 @@ async function fetchCities() {
   pending = fetch('/api/cities')
     .then(r => r.json())
     .then(d => {
-      cached = d.cities || []
+      cached = d.data || []
       pending = null
       return cached
     })

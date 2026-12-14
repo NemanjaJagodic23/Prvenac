@@ -43,7 +43,7 @@ class AdManagementTest extends TestCase
     {
         $id = $this->actingAs($this->user)->postJson('/api/ads', $this->validPayload())
             ->assertCreated()
-            ->json('ad.id');
+            ->json('data.id');
 
         $ad = Ad::findOrFail($id);
         $this->assertSame(Ad::STATUS_PENDING, $ad->fresh()->status);
@@ -60,7 +60,7 @@ class AdManagementTest extends TestCase
             'status'     => 'approved',
             'user_id'    => $other->id,
             'paid_until' => now()->addYear()->toDateTimeString(),
-        ]))->assertCreated()->json('ad.id');
+        ]))->assertCreated()->json('data.id');
 
         $ad = Ad::findOrFail($id);
         $this->assertSame(Ad::STATUS_PENDING, $ad->status);
@@ -141,12 +141,12 @@ class AdManagementTest extends TestCase
 
         $this->actingAs($this->user)->putJson("/api/ads/{$ad->id}", $this->validPayload(['title' => 'New title']))
             ->assertOk()
-            ->assertJsonPath('requires_moderation', true)
-            ->assertJsonPath('ad.status', Ad::STATUS_PENDING);
+            ->assertJsonPath('meta.requires_moderation', true)
+            ->assertJsonPath('data.status', Ad::STATUS_PENDING);
 
         $this->assertSame(Ad::STATUS_PENDING, $ad->fresh()->status);
         $this->getJson("/api/ads/{$ad->id}/public")->assertNotFound();
-        $this->assertSame([], collect($this->getJson('/api/ads/active')->json('ads'))->pluck('id')->all());
+        $this->assertSame([], collect($this->getJson('/api/ads/active')->json('data'))->pluck('id')->all());
     }
 
     public function test_saving_approved_ad_without_changes_keeps_it_approved(): void
@@ -161,7 +161,7 @@ class AdManagementTest extends TestCase
             'location'      => 'Beograd',
             'capacity'      => 200,
             'pricing_rules' => [['label' => 'Standard', 'price' => 1500, 'price_type' => 'flat']],
-        ])->assertOk()->assertJsonPath('requires_moderation', false);
+        ])->assertOk()->assertJsonPath('meta.requires_moderation', false);
 
         $this->assertSame(Ad::STATUS_APPROVED, $ad->fresh()->status);
     }
@@ -206,16 +206,16 @@ class AdManagementTest extends TestCase
         $ad = $this->makeAd($this->user);
 
         $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/bookings", ['date' => '2027-03-14'])
-            ->assertOk()->assertJsonPath('status', 'booked');
+            ->assertOk()->assertJsonPath('data.status', 'booked');
 
         $this->getJson("/api/ads/{$ad->id}/calendar?month=2027-03")
-            ->assertOk()->assertJsonPath('booked_dates', ['2027-03-14']);
+            ->assertOk()->assertJsonPath('data', ['2027-03-14']);
 
         $this->actingAs($this->user)->postJson("/api/ads/{$ad->id}/bookings", ['date' => '2027-03-14'])
-            ->assertOk()->assertJsonPath('status', 'available');
+            ->assertOk()->assertJsonPath('data.status', 'available');
 
         $this->getJson("/api/ads/{$ad->id}/calendar?month=2027-03")
-            ->assertOk()->assertJsonPath('booked_dates', []);
+            ->assertOk()->assertJsonPath('data', []);
     }
 
     public function test_booking_requires_valid_date(): void

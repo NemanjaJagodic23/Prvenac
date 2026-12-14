@@ -137,8 +137,8 @@ class AuthFlowTest extends TestCase
 
         $token = $this->postJson('/api/login', ['email' => 'ok@example.com', 'password' => 'password123'])
             ->assertOk()
-            ->assertJsonMissingPath('user.password')
-            ->json('token');
+            ->assertJsonMissingPath('data.user.password')
+            ->json('data.token');
 
         $this->withToken($token)->getJson('/api/user')->assertOk();
     }

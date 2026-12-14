@@ -149,7 +149,7 @@ export default function AdForm() {
     if (!isEdit) return
     api.get(`/api/ads/${id}`)
       .then((res) => {
-        const ad = res.data.ad
+        const ad = res.data.data
         setAdStatus(ad.status)
         setForm({
           type:          ad.type || 'venue',
@@ -297,12 +297,12 @@ export default function AdForm() {
       let moderationMessage = null
       if (isEdit) {
         const res = await api.put(`/api/ads/${id}`, payload)
-        moderationMessage = res.data.requires_moderation || movedToModeration
+        moderationMessage = res.data.meta?.requires_moderation || movedToModeration
           ? t('Your changes have been saved and are awaiting administrator approval. Until then, the listing is not publicly visible.')
           : null
       } else {
         const res = await api.post('/api/ads', payload)
-        newAdId = res.data.ad?.id
+        newAdId = res.data.data?.id
       }
 
       // Upload all local (pending) files after creating — the error reason comes from the server

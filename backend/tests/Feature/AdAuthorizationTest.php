@@ -76,7 +76,7 @@ class AdAuthorizationTest extends TestCase
         $this->makeAd($user, ['title' => 'My listing']);
         $this->makeAd(null, ['title' => 'Someone else\'s listing']);
 
-        $titles = collect($this->actingAs($user)->getJson('/api/ads')->assertOk()->json('ads'))->pluck('title');
+        $titles = collect($this->actingAs($user)->getJson('/api/ads')->assertOk()->json('data'))->pluck('title');
 
         $this->assertEquals(['My listing'], $titles->all());
     }

@@ -16,6 +16,48 @@ Prvenac/
 └── entrypoint.sh          # Composer install, APP_KEY, migrations on startup
 ```
 
+### Backend layers
+
+A request goes **form request → controller → service → repository**, and the answer goes back
+through a **resource** into an **ApiResponse**:
+
+| Layer | Folder | Does |
+|---|---|---|
+| Form request | `app/Http/Requests` | Validation, and who may make the request (e.g. `OwnedAdRequest`: only the ad's owner — checked before validation, so someone else's ad always gets 403). |
+| Controller | `app/Http/Controllers` | One line per method: call a service, return an `ApiResponse`. No rules, no queries, no field mapping. |
+| Service | `app/Services` | Business rules: moderation, payment, pricing rules, limits, filters and paging. Returns models/collections/paginators, or a `ServiceResult` (data + message + meta) when the outcome decides the message. |
+| Repository | `app/Repositories` | All database queries and writes (Eloquent). No business rules. |
+| Resource | `app/Http/Resources` | Which fields of a model the API returns (`AdResource`, `PublicAdCardResource`, `Admin\AdminAdResource` …). |
+
+- When a business rule stops an operation (ad not approved, payments unavailable …), the service throws
+  `App\Exceptions\ServiceException` with a translated message and an HTTP status.
+- Models keep only what describes the data itself: relations, casts, constants, query scopes
+  and checks such as `isActive()`; they do not save themselves.
+- Services and repositories are plain classes resolved by Laravel's container (constructor injection).
+
+### API response format
+
+Every JSON response has the same shape (`App\Http\Responses\ApiResponse`):
+
+```jsonc
+// success
+{ "success": true, "message": "The listing has been activated.", "data": { … }, "meta": {} }
+
+// paginated list: pagination in meta
+{ "success": true, "message": null, "data": [ … ],
+  "meta": { "current_page": 1, "last_page": 3, "per_page": 12, "total": 30 } }
+
+// error (validation, business rule, 401, 403, 404, 429, 500 …)
+{ "success": false, "message": "The given data was invalid.", "errors": { "email": ["…"] } }
+```
+
+- `message` is translated (Accept-Language), `null` when there is nothing to say.
+- `meta` is always an object; besides pagination it carries extra facts about an action,
+  e.g. `requires_moderation` after editing an ad or `counts` in the moderation queue.
+- `errors` lists validation errors per field and is `null` for other errors.
+- Headers such as `Retry-After` (429) are kept. The email verification link is the only
+  route that answers with a redirect instead of JSON, because a browser opens it.
+
 ## Requirements
 
 - Docker Desktop (installed and running)

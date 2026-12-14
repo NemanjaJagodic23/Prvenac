@@ -4,17 +4,21 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ResendVerificationRequest;
-use App\Models\User;
-use Illuminate\Auth\Events\Verified;
+use App\Http\Responses\ApiResponse;
+use App\Services\EmailVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class VerificationController extends Controller
 {
+    public function __construct(private readonly EmailVerificationService $verification)
+    {
+    }
+
     /**
      * GET /email/verify/{id}/{hash} — the link from the verification email. Marks the email
-     * as verified and redirects to the frontend login page with the result.
+     * as verified and redirects to the frontend login page with the result (a browser page, not JSON).
      *
      * @param  Request  $request  must carry a valid signature
      * @param  string  $id  user id
@@ -25,22 +29,7 @@ class VerificationController extends Controller
      */
     public function verify(Request $request, string $id, string $hash): RedirectResponse
     {
-        $user = User::findOrFail($id);
-
-        if (!hash_equals($hash, sha1($user->getEmailForVerification()))) {
-            return redirect(config('frontend.url') . '/login?verified=invalid');
-        }
-
-        if (!$request->hasValidSignature()) {
-            return redirect(config('frontend.url') . '/login?verified=expired');
-        }
-
-        if (!$user->hasVerifiedEmail()) {
-            $user->markEmailAsVerified();
-            event(new Verified($user));
-        }
-
-        return redirect(config('frontend.url') . '/login?verified=1');
+        return redirect($this->verification->verify($id, $hash, fn () => $request->hasValidSignature()));
     }
 
     /**
@@ -48,22 +37,10 @@ class VerificationController extends Controller
      * The answer does not reveal whether the account exists.
      *
      * @param  ResendVerificationRequest  $request
-     * @return JsonResponse  { message }
+     * @return JsonResponse  message
      */
     public function resend(ResendVerificationRequest $request): JsonResponse
     {
-        $user = User::where('email', $request->email)->first();
-
-        if (!$user || $user->hasVerifiedEmail()) {
-            return response()->json([
-                'message' => __('A verification link has been sent if the account exists and is not yet verified.'),
-            ]);
-        }
-
-        $user->sendEmailVerificationNotification();
-
-        return response()->json([
-            'message' => __('A verification link has been sent to your email address.'),
-        ]);
+        return ApiResponse::fromResult($this->verification->resend($request->validated('email')));
     }
 }

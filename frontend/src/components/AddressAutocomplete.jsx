@@ -66,7 +66,7 @@ export default function AddressAutocomplete({ value, onChange, city, placeholder
     setLoading(true)
     try {
       const res = await api.get('/api/geocode', { params: { q, city: city || undefined } })
-      const results = Array.isArray(res.data.results) ? res.data.results : []
+      const results = Array.isArray(res.data.data) ? res.data.data : []
       cache.set(key, results)
       setSuggestions(results)
     } catch (err) {

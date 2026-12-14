@@ -19,7 +19,7 @@ class ModerationTest extends TestCase
         $ad = $this->makeAd(null, ['status' => Ad::STATUS_PENDING]);
 
         $this->actingAs($admin)->postJson("/api/admin/ads/{$ad->id}/approve")
-            ->assertOk()->assertJsonPath('ad.status', 'approved');
+            ->assertOk()->assertJsonPath('data.status', 'approved');
 
         $ad->refresh();
         $this->assertSame(Ad::STATUS_APPROVED, $ad->status);
@@ -66,8 +66,8 @@ class ModerationTest extends TestCase
 
         $response = $this->actingAs($this->admin())->getJson('/api/admin/moderation')->assertOk();
 
-        $this->assertSame(['Waiting'], collect($response->json('ads'))->pluck('title')->all());
-        $response->assertJsonPath('counts', ['pending' => 1, 'approved' => 1, 'rejected' => 1]);
+        $this->assertSame(['Waiting'], collect($response->json('data'))->pluck('title')->all());
+        $response->assertJsonPath('meta.counts', ['pending' => 1, 'approved' => 1, 'rejected' => 1]);
     }
 
     public function test_owner_gets_email_when_ad_is_approved(): void
@@ -138,7 +138,7 @@ class ModerationTest extends TestCase
             'title' => 'New title', 'type' => 'venue',
             'pricing_rules' => [['label' => 'Standard', 'price' => 1500, 'price_type' => 'flat']],
         ])
-            ->assertOk()->assertJsonPath('requires_moderation', true);
+            ->assertOk()->assertJsonPath('meta.requires_moderation', true);
         $this->assertNotNull($ad->fresh()->moderation_paused_at);
 
         // The admin approves after 7 days
@@ -155,7 +155,7 @@ class ModerationTest extends TestCase
     {
         $this->travelTo(\Illuminate\Support\Carbon::create(2027, 3, 1, 12));
         $ad = $this->makeAd(null, ['paid_until' => '2027-04-01 12:00:00']);
-        $ad->sendBackToModeration();
+        app(\App\Services\AdModerationService::class)->sendBackToModeration($ad);
 
         $this->travel(2)->days();
         $this->actingAs($this->admin())->postJson("/api/admin/ads/{$ad->id}/reject", ['reason' => 'Bad images'])->assertOk();
@@ -172,7 +172,7 @@ class ModerationTest extends TestCase
     {
         $this->travelTo(\Illuminate\Support\Carbon::create(2027, 3, 1, 12));
         $ad = $this->makeAd(null, ['paid_until' => '2027-02-01 12:00:00', 'sponsored_until' => null]);
-        $ad->sendBackToModeration();
+        app(\App\Services\AdModerationService::class)->sendBackToModeration($ad);
         $this->assertNull($ad->fresh()->moderation_paused_at);
 
         $this->travel(5)->days();
@@ -214,8 +214,8 @@ class ModerationTest extends TestCase
 
         $this->actingAs($this->admin())->getJson('/api/admin/moderation')
             ->assertOk()
-            ->assertJsonPath('ads.0.is_paid', true)
-            ->assertJsonPath('ads.0.is_sponsored', true);
+            ->assertJsonPath('data.0.is_paid', true)
+            ->assertJsonPath('data.0.is_sponsored', true);
     }
 
     public function test_queue_search(): void
@@ -223,7 +223,7 @@ class ModerationTest extends TestCase
         $this->makeAd(null, ['title' => 'Kristal Hall', 'status' => Ad::STATUS_PENDING]);
         $this->makeAd(null, ['title' => 'Zvezda Band', 'status' => Ad::STATUS_PENDING]);
 
-        $titles = collect($this->actingAs($this->admin())->getJson('/api/admin/moderation?search=Kristal')->json('ads'))
+        $titles = collect($this->actingAs($this->admin())->getJson('/api/admin/moderation?search=Kristal')->json('data'))
             ->pluck('title')->all();
 
         $this->assertSame(['Kristal Hall'], $titles);

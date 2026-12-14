@@ -26,9 +26,9 @@ class AdminPanelTest extends TestCase
 
         $this->actingAs($this->admin())->getJson('/api/admin/overview')
             ->assertOk()
-            ->assertJsonPath('active_ads_count', $publicCount)
-            ->assertJsonPath('active_ads_count', 2)
-            ->assertJsonPath('sponsored_ads_count', 1);
+            ->assertJsonPath('data.active_ads_count', $publicCount)
+            ->assertJsonPath('data.active_ads_count', 2)
+            ->assertJsonPath('data.sponsored_ads_count', 1);
     }
 
     public function test_monthly_revenue_includes_months_without_payments(): void
@@ -38,7 +38,7 @@ class AdminPanelTest extends TestCase
         Payment::create(['user_id' => $ad->user_id, 'ad_id' => $ad->id, 'plan' => 'monthly', 'amount' => 1000, 'paid_at' => Carbon::create(2026, 3, 5)]);
         Payment::create(['user_id' => $ad->user_id, 'ad_id' => $ad->id, 'plan' => 'monthly', 'amount' => 500,  'paid_at' => Carbon::create(2026, 12, 1)]);
 
-        $months = collect($this->actingAs($this->admin())->getJson('/api/admin/monthly-revenue')->assertOk()->json('months'));
+        $months = collect($this->actingAs($this->admin())->getJson('/api/admin/monthly-revenue')->assertOk()->json('data'));
 
         $this->assertCount(12, $months);
         $this->assertSame('2026-01', $months->first()['month']);
@@ -54,7 +54,7 @@ class AdminPanelTest extends TestCase
         $this->makeAd($owner, ['title' => 'Rejected', 'status' => Ad::STATUS_REJECTED, 'paid_until' => null]);
         $this->makeAd($owner, ['title' => 'Expired', 'paid_until' => now()->subDay()]);
 
-        $ads = collect($this->actingAs($this->admin())->getJson("/api/admin/users/{$owner->id}")->assertOk()->json('user.ads'))
+        $ads = collect($this->actingAs($this->admin())->getJson("/api/admin/users/{$owner->id}")->assertOk()->json('data.ads'))
             ->keyBy('title');
 
         $this->assertSame('rejected', $ads['Rejected']['status']);
@@ -79,7 +79,7 @@ class AdminPanelTest extends TestCase
         $this->app['auth']->shouldUse('web');
         $this->postJson('/api/login', ['email' => $user->email, 'password' => 'secret-password-123'])
             ->assertStatus(403)
-            ->assertJsonMissingPath('token');
+            ->assertJsonMissingPath('data.token');
     }
 
     public function test_unblocked_user_can_log_in_again(): void
