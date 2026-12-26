@@ -137,5 +137,8 @@ return [
         'password'              => 'lozinka',
         'password_confirmation' => 'potvrda lozinke',
         'remember'              => 'zapamti me',
+        'days'                  => 'period',
+        'sort'                  => 'sortiranje',
+        'event'                 => 'događaj',
     ],
 ];

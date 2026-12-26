@@ -43,6 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/ads/{ad}', [AdController::class, 'destroy']);
     Route::post('/ads/{ad}/pay', [AdController::class, 'pay']);
     Route::post('/ads/{ad}/activate-free', [AdController::class, 'activateFree']);
+    Route::get('/ads/{ad}/stats', [AdController::class, 'stats']);
 
     Route::post('/ads/{ad}/media', [AdController::class, 'uploadMedia']);
     Route::delete('/ads/{ad}/media/{media}', [AdController::class, 'deleteMedia']);
@@ -61,6 +62,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/top-ads',         [AdminController::class, 'topAds']);
         Route::get('/payments',        [AdminController::class, 'recentPayments']);
         Route::get('/monthly-revenue', [AdminController::class, 'monthlyRevenue']);
+        Route::get('/daily-views',     [AdminController::class, 'dailyViews']);
+        Route::get('/ads/{ad}/stats',  [AdminController::class, 'adStats']);
 
         Route::get('/moderation',         [AdminController::class, 'moderationQueue']);
         Route::post('/ads/{ad}/approve',  [AdminController::class, 'approveAd']);

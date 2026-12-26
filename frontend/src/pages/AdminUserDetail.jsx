@@ -4,6 +4,7 @@ import api from '../api/axios'
 import { useAuth } from '../context/AuthContext'
 import Logo from '../components/Logo'
 import ConfirmDialog from '../components/ConfirmDialog'
+import AdStatsModal from '../components/AdStatsModal'
 import { t, tc, locale } from '../i18n'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
@@ -54,6 +55,7 @@ export default function AdminUserDetail() {
 
   const [blockBusy, setBlockBusy] = useState(false)
   const [blockError, setBlockError] = useState(null)
+  const [statsAd, setStatsAd] = useState(null) // ad whose daily chart is open
   const [confirmBlock, setConfirmBlock] = useState(false) // confirmation modal (instead of window.confirm)
 
   const handleToggleBlock = async () => {
@@ -196,6 +198,17 @@ export default function AdminUserDetail() {
                             <span className="font-semibold text-blue-600">{Math.round(ad.revenue).toLocaleString(locale())} RSD</span>
                           </p>
                         </button>
+                        <div className="px-4 pb-3 -mt-1 flex items-center gap-2 text-xs text-gray-500">
+                          <span>{t('Views (30 days)')}: <span className="font-semibold text-blue-700">{(ad.views_30d ?? 0).toLocaleString(locale())}</span></span>
+                          <span>· {t('Total views')}: {(ad.views_total ?? 0).toLocaleString(locale())}</span>
+                          <button
+                            type="button"
+                            onClick={() => setStatsAd(ad)}
+                            className="ml-auto px-2 py-0.5 font-semibold text-blue-600 border border-blue-200 rounded-md hover:bg-blue-50"
+                          >
+                            📈 {t('Statistics')}
+                          </button>
+                        </div>
                       </li>
                     )
                   })}
@@ -208,6 +221,8 @@ export default function AdminUserDetail() {
                       <th className="px-6 py-3">{t('City')}</th>
                       <th className="px-6 py-3">{t('Status')}</th>
                       <th className="px-6 py-3">{t('Active until')}</th>
+                      <th className="px-6 py-3 text-right">{t('Views (30 days)')}</th>
+                      <th className="px-6 py-3 text-right">{t('Total views')}</th>
                       <th className="px-6 py-3 text-right">{t('Payments')}</th>
                       <th className="px-6 py-3 text-right">{t('Revenue (RSD)')}</th>
                     </tr>
@@ -237,6 +252,17 @@ export default function AdminUserDetail() {
                         <td className="px-6 py-3 text-gray-500 text-xs">
                           {ad.paid_until ? new Date(ad.paid_until).toLocaleDateString(locale()) : '—'}
                         </td>
+                        <td className="px-6 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={e => { e.stopPropagation(); setStatsAd(ad) }}
+                            title={t('Views by day')}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-blue-700 hover:bg-blue-100"
+                          >
+                            📈 {(ad.views_30d ?? 0).toLocaleString(locale())}
+                          </button>
+                        </td>
+                        <td className="px-6 py-3 text-right text-gray-500">{(ad.views_total ?? 0).toLocaleString(locale())}</td>
                         <td className="px-6 py-3 text-right">{ad.payments_count}</td>
                         <td className="px-6 py-3 text-right font-semibold text-blue-600">
                           {Math.round(ad.revenue).toLocaleString(locale())}
@@ -333,6 +359,7 @@ export default function AdminUserDetail() {
           onCancel={() => setConfirmBlock(false)}
         />
       )}
+      <AdStatsModal ad={statsAd} url={statsAd ? `/api/admin/ads/${statsAd.id}/stats` : null} onClose={() => setStatsAd(null)} />
     </div>
   )
 }

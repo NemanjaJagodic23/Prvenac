@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Ads;
 
 use App\Exceptions\ServiceException;
-use App\Models\AdEvent;
+use App\Models\AdDailyStat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,7 +39,7 @@ class TrackAdRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'event' => ['required', Rule::in(AdEvent::TYPES)],
+            'event' => ['required', Rule::in(array_keys(AdDailyStat::EVENT_COLUMNS))],
         ];
     }
 }

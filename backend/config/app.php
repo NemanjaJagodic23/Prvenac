@@ -69,6 +69,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Addresses or networks (CIDR) of the load balancer / CDN in front of the app,
+    | comma separated, e.g. TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12. Only requests
+    | coming from these addresses may set the visitor's IP with X-Forwarded-For
+    | (App\Http\Middleware\TrustProxies). Empty = trust no proxy. "*" trusts
+    | everyone and is ignored in production.
+    |
+    */
+
+    'trusted_proxies' => array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

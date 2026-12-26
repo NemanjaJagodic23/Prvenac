@@ -3,8 +3,8 @@
 namespace App\Repositories;
 
 use App\Models\Ad;
-use App\Models\AdEvent;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,28 +15,46 @@ use Illuminate\Support\Facades\DB;
 class AdRepository
 {
     /**
-     * The user's ads, newest first, with media, pricing rules and event counts
-     * (views, phone and email clicks) for the last 30 days and in total.
+     * The user's ads, newest first, with media, pricing rules and the sums of the daily counters
+     * (views, phone and email clicks) since the given day and in total.
      *
      * @param  User  $user
+     * @param  CarbonInterface  $since  first day of the "recent" sums (views_30d …)
      * @return Collection<int, Ad>
      */
-    public function forOwnerWithStats(User $user): Collection
+    public function forOwnerWithStats(User $user, CarbonInterface $since): Collection
     {
-        $since = now()->subDays(30);
-
-        return $user->ads()
-            ->with(['media', 'pricingRules'])
-            ->withCount([
-                'events as views_30d'   => fn ($q) => $q->where('event_type', AdEvent::TYPE_VIEW)->where('created_at', '>=', $since),
-                'events as phone_30d'   => fn ($q) => $q->where('event_type', AdEvent::TYPE_PHONE_CLICK)->where('created_at', '>=', $since),
-                'events as email_30d'   => fn ($q) => $q->where('event_type', AdEvent::TYPE_EMAIL_CLICK)->where('created_at', '>=', $since),
-                'events as views_total' => fn ($q) => $q->where('event_type', AdEvent::TYPE_VIEW),
-                'events as phone_total' => fn ($q) => $q->where('event_type', AdEvent::TYPE_PHONE_CLICK),
-                'events as email_total' => fn ($q) => $q->where('event_type', AdEvent::TYPE_EMAIL_CLICK),
-            ])
+        return $this->withStatSums($user->ads()->with(['media', 'pricingRules']), $since, clicks: true)
             ->latest()
             ->get();
+    }
+
+    /**
+     * Adds the sums of the daily counters to an ad query: views_30d and views_total,
+     * and with clicks also phone_30d, email_30d, phone_total and email_total
+     * (null when the ad has no counters yet).
+     *
+     * @template TQuery of \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Eloquent\Relations\HasMany
+     * @param  TQuery  $query
+     * @param  CarbonInterface  $since  first day of the "_30d" sums
+     * @param  bool  $clicks
+     * @return TQuery
+     */
+    private function withStatSums($query, CarbonInterface $since, bool $clicks = false)
+    {
+        $recent = fn ($q) => $q->where('date', '>=', $since->toDateString());
+
+        $query->withSum(['dailyStats as views_30d' => $recent], 'views')
+            ->withSum('dailyStats as views_total', 'views');
+
+        if ($clicks) {
+            $query->withSum(['dailyStats as phone_30d' => $recent], 'phone_clicks')
+                ->withSum(['dailyStats as email_30d' => $recent], 'email_clicks')
+                ->withSum('dailyStats as phone_total', 'phone_clicks')
+                ->withSum('dailyStats as email_total', 'email_clicks');
+        }
+
+        return $query;
     }
 
     /**
@@ -247,15 +265,17 @@ class AdRepository
     }
 
     /**
-     * Ads sorted by revenue, with owner, revenue and payment count, for the admin panel.
+     * Ads for the admin panel with owner, revenue, payment count and views (since the given day and in total),
+     * sorted by revenue or by views.
      *
-     * @param  array{search: string, city: ?string, type: ?string, status: ?string}  $f
+     * @param  array{search: string, city: ?string, type: ?string, status: ?string, sort: string, since: CarbonInterface}  $f
+     *         sort: revenue | views (views since the given day)
      * @param  int  $perPage
      * @return LengthAwarePaginator
      */
-    public function paginateByRevenue(array $f, int $perPage): LengthAwarePaginator
+    public function paginateForAdmin(array $f, int $perPage): LengthAwarePaginator
     {
-        $query = Ad::with('user:id,name,blocked_at')
+        $query = $this->withStatSums(Ad::with('user:id,name,blocked_at'), $f['since'])
             ->withSum('payments as revenue', 'amount')
             ->withCount(['payments as payments_count']);
 
@@ -273,7 +293,9 @@ class AdRepository
         if ($f['status'] === 'inactive')  $query->whereNotIn('id', Ad::publiclyVisible()->select('ads.id'));
         if ($f['status'] === 'sponsored') $query->publiclySponsored();
 
-        return $query->orderByDesc('revenue')->paginate($perPage);
+        return $query->orderByDesc($f['sort'] === 'views' ? 'views_30d' : 'revenue')
+            ->orderByDesc('id')
+            ->paginate($perPage);
     }
 
     /**

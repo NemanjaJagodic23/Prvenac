@@ -4,8 +4,6 @@ namespace App\Services;
 
 use App\Exceptions\ServiceException;
 use App\Models\Ad;
-use App\Models\AdEvent;
-use App\Repositories\AdEventRepository;
 use App\Repositories\AdRepository;
 use App\Support\AdPricing;
 use App\Support\ServiceResult;
@@ -13,14 +11,13 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 /**
- * What visitors see without logging in: the list, the map, a single ad, its calendar,
- * and the anonymous tracking of views and contact clicks.
+ * What visitors see without logging in: the list, the map, a single ad and its calendar.
+ * Counting views and clicks is in AdStatsService.
  */
 class PublicAdService
 {
     public function __construct(
         private readonly AdRepository $ads,
-        private readonly AdEventRepository $events,
         private readonly AdBookingService $bookings,
     ) {
     }
@@ -89,41 +86,6 @@ class PublicAdService
         $located = $venues->filter(fn (Ad $ad) => $ad->latitude !== null && $ad->longitude !== null)->values();
 
         return new ServiceResult($located, null, ['without_coordinates' => $venues->count() - $located->count()]);
-    }
-
-    /**
-     * Records an anonymous event. The IP address is stored only as a hash.
-     * Whether the ad is public is checked by TrackAdRequest.
-     *
-     * Anti-spam: the same view from the same IP for the same ad is not counted within 30 minutes
-     * (phone/email clicks always are, every click signals intent).
-     *
-     * @param  Ad  $ad
-     * @param  string  $event  one of AdEvent::TYPES
-     * @param  string|null  $ip
-     * @param  string|null  $userAgent
-     * @param  string|null  $referer
-     * @return array{deduped: bool}  deduped = true if it was a repeated view and was not recorded
-     */
-    public function track(Ad $ad, string $event, ?string $ip, ?string $userAgent, ?string $referer): array
-    {
-        $ipHash = AdEvent::hashIp($ip);
-
-        if ($event === AdEvent::TYPE_VIEW
-            && $this->events->existsSince($ad->id, $event, $ipHash, now()->subMinutes(30))) {
-            return ['deduped' => true];
-        }
-
-        $this->events->create([
-            'ad_id'      => $ad->id,
-            'event_type' => $event,
-            'ip_hash'    => $ipHash,
-            'user_agent' => substr((string) $userAgent, 0, 500),
-            'referer'    => substr((string) $referer, 0, 500),
-            'created_at' => now(),
-        ]);
-
-        return ['deduped' => false];
     }
 
     /**
