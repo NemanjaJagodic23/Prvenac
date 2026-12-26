@@ -100,11 +100,19 @@ class TrustedProxyTest extends TestCase
 
     public function test_trusted_proxies_setting_is_read_from_the_comma_separated_env_value(): void
     {
-        putenv('TRUSTED_PROXIES= 10.0.0.0/8 , 172.16.0.0/12,,');
+        // env() reads $_SERVER and $_ENV before getenv(), and .env (e.g. copied from .env.example in CI)
+        // may already have put an empty TRUSTED_PROXIES there — set all three and restore them afterwards
+        $value  = ' 10.0.0.0/8 , 172.16.0.0/12,,';
+        $before = [$_SERVER['TRUSTED_PROXIES'] ?? null, $_ENV['TRUSTED_PROXIES'] ?? null, getenv('TRUSTED_PROXIES')];
+        $_SERVER['TRUSTED_PROXIES'] = $_ENV['TRUSTED_PROXIES'] = $value;
+        putenv("TRUSTED_PROXIES={$value}");
         try {
             $config = require config_path('app.php');
         } finally {
-            putenv('TRUSTED_PROXIES');
+            [$server, $env, $getenv] = $before;
+            if ($server === null) unset($_SERVER['TRUSTED_PROXIES']); else $_SERVER['TRUSTED_PROXIES'] = $server;
+            if ($env === null) unset($_ENV['TRUSTED_PROXIES']); else $_ENV['TRUSTED_PROXIES'] = $env;
+            putenv($getenv === false ? 'TRUSTED_PROXIES' : "TRUSTED_PROXIES={$getenv}");
         }
 
         $this->assertSame(['10.0.0.0/8', '172.16.0.0/12'], $config['trusted_proxies']);
