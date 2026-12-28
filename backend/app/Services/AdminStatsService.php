@@ -3,9 +3,7 @@
 namespace App\Services;
 
 use App\Models\Ad;
-use App\Models\AdEvent;
 use App\Models\User;
-use App\Repositories\AdEventRepository;
 use App\Repositories\AdRepository;
 use App\Repositories\PaymentRepository;
 use App\Repositories\UserRepository;
@@ -21,7 +19,7 @@ class AdminStatsService
         private readonly AdRepository $ads,
         private readonly UserRepository $users,
         private readonly PaymentRepository $payments,
-        private readonly AdEventRepository $events,
+        private readonly AdStatsService $adStats,
     ) {
     }
 
@@ -46,12 +44,8 @@ class AdminStatsService
             'month_revenue'       => round($this->payments->sumAmount($sinceMonth), 2),
             'year_revenue'        => round($this->payments->sumAmount(now()->subYear()), 2),
 
-            // Traffic analytics
-            'views_total'      => $this->events->countOfType(AdEvent::TYPE_VIEW),
-            'views_30d'        => $this->events->countOfType(AdEvent::TYPE_VIEW, $sinceMonth),
-            'views_today'      => $this->events->countOfType(AdEvent::TYPE_VIEW, now()->startOfDay()),
-            'phone_clicks_30d' => $this->events->countOfType(AdEvent::TYPE_PHONE_CLICK, $sinceMonth),
-            'email_clicks_30d' => $this->events->countOfType(AdEvent::TYPE_EMAIL_CLICK, $sinceMonth),
+            // Traffic: views and contact clicks (AdStatsService)
+            ...$this->adStats->siteTotals(),
         ];
     }
 
@@ -100,18 +94,21 @@ class AdminStatsService
     }
 
     /**
-     * Ads sorted by revenue.
+     * Ads sorted by revenue or by views in the last 30 days.
      *
-     * @param  array<string, mixed>  $query  search, city, type, status (active|inactive|sponsored), per_page (5–100, default 20)
-     * @return LengthAwarePaginator  ads with owner, revenue and payments_count
+     * @param  array<string, mixed>  $query  search, city, type, status (active|inactive|sponsored),
+     *                                       sort (revenue|views, default revenue), per_page (5–100, default 20)
+     * @return LengthAwarePaginator  ads with owner, revenue, payments_count, views_30d and views_total
      */
     public function topAds(array $query): LengthAwarePaginator
     {
-        return $this->ads->paginateByRevenue([
+        return $this->ads->paginateForAdmin([
             'search' => self::search($query),
             'city'   => ($query['city'] ?? null) ?: null,
             'type'   => ($query['type'] ?? null) ?: null,
             'status' => ($query['status'] ?? null) ?: null,
+            'sort'   => ($query['sort'] ?? null) === 'views' ? 'views' : 'revenue',
+            'since'  => AdStatsService::since(30),
         ], self::perPage($query, 5, 100, 20));
     }
 
@@ -140,7 +137,7 @@ class AdminStatsService
      */
     public function userDetail(User $user): User
     {
-        return $this->users->loadAdsAndPayments($user);
+        return $this->users->loadAdsAndPayments($user, AdStatsService::since(30));
     }
 
     /**

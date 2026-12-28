@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\ServiceException;
+use App\Http\Requests\Ads\AdStatsRequest;
 use App\Http\Requests\Ads\OwnedAdRequest;
 use App\Http\Requests\Ads\PayAdRequest;
 use App\Http\Requests\Ads\PublicAdsRequest;
@@ -22,6 +23,7 @@ use App\Services\AdBookingService;
 use App\Services\AdMediaService;
 use App\Services\AdPaymentService;
 use App\Services\AdService;
+use App\Services\AdStatsService;
 use App\Services\PublicAdService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,6 +43,7 @@ class AdController extends Controller
         private readonly AdBookingService $bookings,
         private readonly AdPaymentService $payments,
         private readonly PublicAdService $public,
+        private readonly AdStatsService $stats,
     ) {
     }
 
@@ -263,21 +266,28 @@ class AdController extends Controller
     }
 
     /**
-     * POST /api/ads/{ad}/track — anonymous event tracking (view, phone_click, email_click, map_click).
-     * The IP address is stored only as a hash; repeated views from the same IP within 30 minutes are ignored.
+     * POST /api/ads/{ad}/track — anonymous counting of a view or a contact click (view, phone_click, email_click)
+     * in the ad's counter for today. Repeated views from the same IP within 30 minutes are not counted;
+     * nothing about the visitor is stored in the database.
      *
-     * @param  TrackAdRequest  $request  event (one of AdEvent::TYPES); 404 if the ad is not public
+     * @param  TrackAdRequest  $request  event (a key of AdDailyStat::EVENT_COLUMNS); 404 if the ad is not public
      * @param  Ad  $ad
      * @return JsonResponse  data: { deduped }
      */
     public function track(TrackAdRequest $request, Ad $ad): JsonResponse
     {
-        return ApiResponse::success($this->public->track(
-            $ad,
-            $request->validated('event'),
-            $request->ip(),
-            $request->userAgent(),
-            $request->headers->get('referer'),
-        ));
+        return ApiResponse::success($this->stats->track($ad, $request->validated('event'), $request->ip()));
+    }
+
+    /**
+     * GET /api/ads/{ad}/stats — the owner's chart: views and contact clicks per day.
+     *
+     * @param  AdStatsRequest  $request  days (7|30|90, default 30); 403 if the ad belongs to someone else
+     * @param  Ad  $ad
+     * @return JsonResponse  data: list of {date, views, phone_clicks, email_clicks}; meta: days, from, to, totals, all_time
+     */
+    public function stats(AdStatsRequest $request, Ad $ad): JsonResponse
+    {
+        return ApiResponse::fromResult($this->stats->daily($ad, $request->validated('days')));
     }
 }

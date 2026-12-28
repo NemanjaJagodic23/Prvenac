@@ -20,9 +20,18 @@ class AdResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return array_merge($this->resource->toArray(), [
+        $data = array_merge($this->resource->toArray(), [
             'is_active'    => $this->isActive(),
             'is_sponsored' => $this->isSponsored(),
         ]);
+
+        // Counter sums from the owner's list (AdRepository::forOwnerWithStats): SUM gives a string or null
+        foreach (['views_30d', 'phone_30d', 'email_30d', 'views_total', 'phone_total', 'email_total'] as $key) {
+            if (array_key_exists($key, $data)) {
+                $data[$key] = (int) $data[$key];
+            }
+        }
+
+        return $data;
     }
 }

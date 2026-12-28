@@ -9,5 +9,8 @@ return [
         'password'              => 'password',
         'password_confirmation' => 'password confirmation',
         'remember'              => 'remember me',
+        'days'                  => 'period',
+        'sort'                  => 'sort order',
+        'event'                 => 'event',
     ],
 ];

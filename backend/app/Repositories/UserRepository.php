@@ -116,16 +116,20 @@ class UserRepository
     }
 
     /**
-     * Loads the user's ads (with revenue and payment count) and payments (with the ad), newest first.
+     * Loads the user's ads (with revenue, payment count and views since the given day and in total)
+     * and payments (with the ad), newest first.
      *
      * @param  User  $user
+     * @param  CarbonInterface  $since  first day of views_30d
      * @return User
      */
-    public function loadAdsAndPayments(User $user): User
+    public function loadAdsAndPayments(User $user, CarbonInterface $since): User
     {
         return $user->load([
             'ads' => fn ($q) => $q->withSum('payments as revenue', 'amount')
                 ->withCount('payments')
+                ->withSum(['dailyStats as views_30d' => fn ($s) => $s->where('date', '>=', $since->toDateString())], 'views')
+                ->withSum('dailyStats as views_total', 'views')
                 ->latest(),
             'payments' => fn ($q) => $q->with('ad:id,title')->latest('paid_at'),
         ]);

@@ -32,6 +32,8 @@ class AdminAdResource extends JsonResource
             'is_active'      => $visible,
             'payments_count' => $this->payments_count,
             'revenue'        => round((float) ($this->revenue ?? 0), 2),
+            'views_30d'      => (int) ($this->views_30d ?? 0),
+            'views_total'    => (int) ($this->views_total ?? 0),
         ];
     }
 }

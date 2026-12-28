@@ -8,6 +8,8 @@ import DatePicker from '../components/DatePicker'
 import Logo from '../components/Logo'
 import { t, tc, tn, locale } from '../i18n'
 import LanguageSwitcher from '../components/LanguageSwitcher'
+import StatsChart from '../components/StatsChart'
+import AdStatsModal from '../components/AdStatsModal'
 
 const EVENT_LABELS = {
   get wedding() { return t('Wedding') },
@@ -93,6 +95,8 @@ export default function AdminDashboard() {
   const [adsFilters,      setAdsFilters]      = useState({ search: '', city: '', status: '', type: '' })
   const [paymentsFilters, setPaymentsFilters] = useState({ search: '', plan: '', date_from: '', date_to: '', sponsored: '' })
   const [adminCities,     setAdminCities]     = useState([])
+  const [adsSort,         setAdsSort]         = useState('revenue') // revenue | views
+  const [statsAd,         setStatsAd]         = useState(null)      // ad whose daily chart is open
 
   // Moderation
   const [modFilters,    setModFilters]    = useState({ search: '', status: 'pending', type: '' })
@@ -192,13 +196,14 @@ export default function AdminDashboard() {
     if (adsFilters.city)    qs.set('city', adsFilters.city)
     if (adsFilters.status)  qs.set('status', adsFilters.status)
     if (adsFilters.type)    qs.set('type', adsFilters.type)
+    if (adsSort !== 'revenue') qs.set('sort', adsSort)
     api.get(`/api/admin/top-ads?${qs}`)
       .then(res => {
         setData(d => ({ ...d, ads: res.data.data }))
         setAdsMeta(res.data.meta)
       })
       .finally(() => setTabLoading(false))
-  }, [tab, adsPage, adsSearchDebounced, adsFilters.city, adsFilters.status, adsFilters.type])
+  }, [tab, adsPage, adsSearchDebounced, adsFilters.city, adsFilters.status, adsFilters.type, adsSort])
 
   // Payments — refetch on page/filter change
   useEffect(() => {
@@ -591,6 +596,13 @@ export default function AdminDashboard() {
                 value={(data.overview.email_clicks_30d ?? 0).toLocaleString(locale())}
                 color="purple"
               />
+            </div>
+
+            {/* Views per day, whole site */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
+              <h2 className="text-xl font-bold text-gray-900 mb-1">{t('Views by day')}</h2>
+              <p className="text-xs text-gray-400 mb-4">{t('All listings together. Open a listing in the Listings tab to see its own chart.')}</p>
+              <StatsChart url="/api/admin/daily-views" />
             </div>
 
             {/* Bottom statistics row */}
@@ -995,6 +1007,15 @@ export default function AdminDashboard() {
                 <option value="inactive">{tc('plural', 'Inactive')}</option>
                 <option value="sponsored">{tc('plural', '⭐ Sponsored')}</option>
               </select>
+              <select
+                value={adsSort}
+                onChange={e => { setAdsSort(e.target.value); setAdsPage(1) }}
+                className={inputCls}
+                aria-label={t('Sort')}
+              >
+                <option value="revenue">{t('Sort: revenue')}</option>
+                <option value="views">{t('Sort: views (30 days)')}</option>
+              </select>
             </FilterBar>
             <TableScroll><table className="w-full min-w-[640px] text-sm">
               <thead className="bg-gray-50 border-b border-gray-100">
@@ -1003,6 +1024,8 @@ export default function AdminDashboard() {
                   <th className="px-4 py-3">{t('Owner')}</th>
                   <th className="px-4 py-3">{t('City')}</th>
                   <th className="px-4 py-3">{t('Status')}</th>
+                  <th className="px-4 py-3 text-right">{t('Views (30 days)')}</th>
+                  <th className="px-4 py-3 text-right">{t('Total views')}</th>
                   <th className="px-4 py-3 text-right">{t('Payments')}</th>
                   <th className="px-4 py-3 text-right">{t('Revenue (RSD)')}</th>
                 </tr>
@@ -1032,6 +1055,17 @@ export default function AdminDashboard() {
                         {a.is_active ? t('Active') : t('Inactive')}
                       </span>
                     </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); setStatsAd(a) }}
+                        title={t('Views by day')}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-blue-700 hover:bg-blue-100"
+                      >
+                        📈 {(a.views_30d ?? 0).toLocaleString(locale())}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-right text-gray-500">{(a.views_total ?? 0).toLocaleString(locale())}</td>
                     <td className="px-4 py-3 text-right">{a.payments_count}</td>
                     <td className="px-4 py-3 text-right font-semibold text-blue-600">
                       {Math.round(a.revenue).toLocaleString(locale())}
@@ -1126,6 +1160,7 @@ export default function AdminDashboard() {
           </div>
         )}
       </div>
+      <AdStatsModal ad={statsAd} url={statsAd ? `/api/admin/ads/${statsAd.id}/stats` : null} onClose={() => setStatsAd(null)} />
     </div>
   )
 }

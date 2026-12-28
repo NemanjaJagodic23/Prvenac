@@ -465,7 +465,6 @@ export default function AdDetail() {
                     href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => trackEvent('map_click')}
                     className="flex items-center gap-2 w-full px-4 py-3 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
                   >
                     <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

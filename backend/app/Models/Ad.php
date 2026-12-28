@@ -234,13 +234,13 @@ class Ad extends Model
     }
 
     /**
-     * Tracked events (views, contact clicks).
+     * Daily counters of views and contact clicks, one row per day.
      *
      * @return HasMany
      */
-    public function events(): HasMany
+    public function dailyStats(): HasMany
     {
-        return $this->hasMany(AdEvent::class);
+        return $this->hasMany(AdDailyStat::class);
     }
 
     /**

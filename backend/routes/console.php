@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Delete expired Sanctum tokens (expired more than 24 h ago)
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+// Delete expired database cache entries (e.g. the 30-minute "already viewed" keys of ad view counting)
+Schedule::command('cache:prune-expired')->hourly();

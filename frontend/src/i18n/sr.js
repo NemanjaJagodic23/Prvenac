@@ -854,4 +854,20 @@ export default {
   'lowercase|Thursday': 'četvrtak',
   'lowercase|Friday': 'petak',
   'lowercase|Saturday': 'subota',
+
+  // ─── View statistics (StatsChart, AdStatsModal) ─────────────────
+  'Statistics': 'Statistika',
+  'Statistics could not be loaded.': 'Statistika nije mogla da se učita.',
+  '{days} days': '{days} dana',
+  'last {days} days': 'poslednjih {days} dana',
+  'Views': 'Pregledi',
+  'Phone clicks': 'Klikovi na telefon',
+  'Email clicks': 'Klikovi na email',
+  'since the start': 'od početka',
+  'No visits in this period.': 'U ovom periodu nije bilo poseta.',
+  'Views by day': 'Pregledi po danima',
+  'All listings together. Open a listing in the Listings tab to see its own chart.': 'Svi oglasi zajedno. Grafik pojedinačnog oglasa otvorite na kartici Oglasi.',
+  'Sort': 'Sortiranje',
+  'Sort: revenue': 'Sortiraj: prihod',
+  'Sort: views (30 days)': 'Sortiraj: pregledi (30 dana)',
 }

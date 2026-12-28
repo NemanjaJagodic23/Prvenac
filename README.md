@@ -192,6 +192,67 @@ run one after the other and both extensions are counted.
    - Failed and expired payments move to `failed`. A scheduled job can mark `pending` rows that
      are older than a few hours as expired.
 
+## Views and contact clicks
+
+The listing page sends `POST /api/ads/{id}/track` with `view`, `phone_click` or `email_click`
+(no login needed; only for publicly visible ads). `AdStatsService` adds 1 to the ad's counter for today:
+
+| ad_id | date | views | phone_clicks | email_clicks |
+|---|---|---|---|---|
+| 271 | 2026-12-26 | 14 | 2 | 1 |
+
+- Table `ad_daily_stats`: one row per ad per day, created by the first visit of the day
+  (`INSERT … ON DUPLICATE KEY UPDATE views = views + 1`, so parallel requests are all counted).
+  Days are counted in Serbian time (`Europe/Belgrade`).
+- Nothing about the visitor is stored in the database. A repeated view of the same ad from the same IP
+  within 30 minutes is not counted: that is remembered in the cache (key = ad + IP hash) for 30 minutes.
+  Clicks are counted every time.
+- Laravel's database cache never deletes keys that are not read again, so the scheduler runs
+  `php artisan cache:prune-expired` every hour.
+
+Who sees what:
+
+| Where | What |
+|---|---|
+| My listings (owner) | views / calls / emails in the last 30 days per listing; **Statistics** opens the daily chart (`GET /api/ads/{id}/stats`) |
+| Admin → Overview | site-wide totals and the daily chart of all listings (`GET /api/admin/daily-views`) |
+| Admin → Listings, Admin → user | views in the last 30 days and in total per listing, sorting by views; the 📈 button opens the listing's daily chart (`GET /api/admin/ads/{id}/stats`) |
+
+The charts show 7, 30 or 90 days (`?days=`, default 30); days without visits are returned as zeros.
+
+### Visitor IP behind a load balancer / CDN (production)
+
+View counting (one view per visitor per 30 minutes) and the attempt limits (`throttle:*`) use the visitor's IP.
+Behind a load balancer or CDN every request arrives from the proxy's address, so without configuration
+all visitors would count as one.
+
+- Put the proxy's addresses or networks in `backend/.env`, comma separated:
+  ```env
+  TRUSTED_PROXIES=10.0.0.0/8
+  ```
+  Use the addresses the requests actually arrive from (the provider documents them, e.g. the load balancer's
+  private network or the CDN's IP ranges).
+- Laravel then takes the visitor's IP from `X-Forwarded-For`, **but only when the request came from one of
+  those addresses** (`App\Http\Middleware\TrustProxies`). From anyone else the header is ignored, so it
+  cannot be faked to get around view counting or the limits.
+- Leave it empty when nothing is in front of nginx (local Docker): the connection's address is the visitor's IP.
+- `*` (trust everyone) is ignored with `APP_ENV=production`.
+- nginx needs no change: with `fastcgi_pass` PHP gets the connecting address as `REMOTE_ADDR` and all request
+  headers, `X-Forwarded-For` included (see the comment in `nginx/nginx.conf`).
+- After changing `.env`: `docker compose restart app queue scheduler` (and `php artisan config:cache` if config is cached).
+
+### Moving the old per-event table (`ad_events`)
+
+Migration `2026_12_26_100000_replace_ad_events_with_ad_daily_stats` adds up the old events into daily rows
+**in Serbian time**, the same days as the live counters. It groups events by UTC hour in SQL and converts
+the hours to Belgrade days in PHP, instead of `CONVERT_TZ()`: that needs the MySQL time zone tables, which
+many servers (e.g. managed databases) do not have loaded, and then returns `NULL`. Serbia's offset is
+always whole hours, so every UTC hour falls into exactly one Serbian day.
+
+The migration had not run anywhere except local development when this was decided, so it was changed in
+place. It is not reversible in a useful way: `migrate:rollback` brings back an empty `ad_events` table,
+because daily totals cannot be split back into single events.
+
 ## Useful commands
 
 ```bash

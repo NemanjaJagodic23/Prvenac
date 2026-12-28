@@ -24,14 +24,14 @@ class AdService
     }
 
     /**
-     * The user's ads with statistics, newest first.
+     * The user's ads with statistics (last 30 days and in total), newest first.
      *
      * @param  User  $user
      * @return Collection<int, Ad>
      */
     public function listForOwner(User $user): Collection
     {
-        return $this->ads->forOwnerWithStats($user);
+        return $this->ads->forOwnerWithStats($user, AdStatsService::since(30));
     }
 
     /**

@@ -4,6 +4,7 @@ import api from '../api/axios'
 import Navbar from '../components/Navbar'
 import Layout from '../components/Layout'
 import ConfirmDialog from '../components/ConfirmDialog'
+import AdStatsModal from '../components/AdStatsModal'
 import { t, tc, locale } from '../i18n'
 
 export default function Ads() {
@@ -12,6 +13,7 @@ export default function Ads() {
   const [deleting, setDeleting] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null) // ad awaiting delete confirmation
   const [deleteError, setDeleteError] = useState(null)
+  const [statsAd, setStatsAd] = useState(null) // ad whose daily chart is open
   const navigate = useNavigate()
   // Message after saving an edit (e.g. "changes are awaiting administrator approval")
   const flash = useLocation().state?.flash
@@ -148,7 +150,10 @@ export default function Ads() {
                     </p>
                   )}
 
-                  {ad.status === 'approved' && (
+                  {/* Statistics: every approved listing, active or expired, and also a listing that went back
+                      to review or was rejected after an edit if it already had visits. Hidden only for
+                      listings that were never public, because they have nothing to show. */}
+                  {(ad.status === 'approved' || (ad.views_total || 0) + (ad.phone_total || 0) + (ad.email_total || 0) > 0) && (
                     <div className="mt-3 flex items-center gap-3 flex-wrap">
                       <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 border border-blue-100 rounded-lg">
                         <span className="text-blue-500">👁</span>
@@ -166,6 +171,13 @@ export default function Ads() {
                         <span className="text-[10px] text-purple-500">{t('emails')}</span>
                       </div>
                       <span className="text-[10px] text-gray-400">{t('last 30 days')}</span>
+                      <button
+                        type="button"
+                        onClick={() => setStatsAd(ad)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
+                      >
+                        📈 {t('Statistics')}
+                      </button>
                     </div>
                   )}
                 </div>
@@ -212,6 +224,7 @@ export default function Ads() {
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(null)}
       />
+      <AdStatsModal ad={statsAd} url={statsAd ? `/api/ads/${statsAd.id}/stats` : null} onClose={() => setStatsAd(null)} />
     </Layout>
   )
 }

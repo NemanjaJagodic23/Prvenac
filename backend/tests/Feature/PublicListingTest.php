@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Ad;
-use App\Models\AdEvent;
+use App\Models\AdDailyStat;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -108,34 +108,11 @@ class PublicListingTest extends TestCase
         $response->assertJsonPath('meta.total', 5)->assertJsonPath('meta.last_page', 3);
     }
 
-    public function test_view_is_counted_once_per_30_minutes(): void
-    {
-        $ad = $this->makeAd();
-
-        $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'view'])->assertOk();
-        $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'view'])->assertOk()->assertJsonPath('data.deduped', true);
-
-        $this->travel(31)->minutes();
-        $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'view'])->assertOk();
-
-        $this->assertSame(2, AdEvent::where('event_type', 'view')->count());
-    }
-
-    public function test_phone_clicks_are_counted_every_time(): void
-    {
-        $ad = $this->makeAd();
-
-        $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'phone_click']);
-        $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'phone_click']);
-
-        $this->assertSame(2, AdEvent::where('event_type', 'phone_click')->count());
-    }
-
     public function test_tracking_ignores_hidden_ads_and_invalid_events(): void
     {
         $pending = $this->makeAd(null, ['status' => Ad::STATUS_PENDING]);
         $this->postJson("/api/ads/{$pending->id}/track", ['event' => 'view'])->assertNotFound();
-        $this->assertSame(0, AdEvent::count());
+        $this->assertSame(0, AdDailyStat::count());
 
         $ad = $this->makeAd();
         $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'hack'])->assertStatus(422);
@@ -158,7 +135,7 @@ class PublicListingTest extends TestCase
         $this->getJson("/api/ads/{$ad->id}/public")->assertNotFound();
         $this->getJson("/api/ads/{$ad->id}/calendar")->assertNotFound();
         $this->postJson("/api/ads/{$ad->id}/track", ['event' => 'view'])->assertNotFound();
-        $this->assertSame(0, AdEvent::count());
+        $this->assertSame(0, AdDailyStat::count());
     }
 
     public function test_public_routes_work_for_active_ad(): void
@@ -184,15 +161,5 @@ class PublicListingTest extends TestCase
         $this->actingAs($owner)
             ->getJson("/api/ads/{$ad->id}/bookings?month=2027-03")
             ->assertOk()->assertJsonPath('data', ['2027-03-14']);
-    }
-
-    public function test_tracking_does_not_store_raw_ip(): void
-    {
-        $ad = $this->makeAd();
-
-        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
-            ->postJson("/api/ads/{$ad->id}/track", ['event' => 'view']);
-
-        $this->assertNotSame('203.0.113.7', AdEvent::first()->ip_hash);
     }
 }

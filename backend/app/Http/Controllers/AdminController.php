@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\ServiceException;
 use App\Http\Requests\Admin\RejectAdRequest;
+use App\Http\Requests\Admin\StatsRangeRequest;
+use App\Http\Requests\Admin\TopAdsRequest;
 use App\Http\Resources\Admin\AdminAdResource;
 use App\Http\Resources\Admin\AdminPaymentResource;
 use App\Http\Resources\Admin\AdminUserDetailResource;
@@ -15,6 +17,7 @@ use App\Models\User;
 use App\Services\AdminStatsService;
 use App\Services\AdminUserService;
 use App\Services\AdModerationService;
+use App\Services\AdStatsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -28,6 +31,7 @@ class AdminController extends Controller
         private readonly AdminStatsService $stats,
         private readonly AdminUserService $users,
         private readonly AdModerationService $moderation,
+        private readonly AdStatsService $adStats,
     ) {
     }
 
@@ -73,14 +77,37 @@ class AdminController extends Controller
     }
 
     /**
-     * GET /api/admin/top-ads — ads sorted by revenue, with search and filters.
+     * GET /api/admin/top-ads — ads sorted by revenue or views, with search and filters.
      *
-     * @param  Request  $request  search, city, type, status (active|inactive|sponsored), per_page (5–100, default 20)
+     * @param  TopAdsRequest  $request  search, city, type, status (active|inactive|sponsored), sort (revenue|views, else 422), per_page (5–100, default 20)
      * @return JsonResponse  data: list of AdminAdResource; meta: pagination
      */
-    public function topAds(Request $request): JsonResponse
+    public function topAds(TopAdsRequest $request): JsonResponse
     {
         return ApiResponse::success(AdminAdResource::collection($this->stats->topAds($request->query())));
+    }
+
+    /**
+     * GET /api/admin/daily-views — views and contact clicks per day over the whole site.
+     *
+     * @param  StatsRangeRequest  $request  days (7|30|90, default 30)
+     * @return JsonResponse  data: list of {date, views, phone_clicks, email_clicks}; meta: days, from, to, totals, all_time
+     */
+    public function dailyViews(StatsRangeRequest $request): JsonResponse
+    {
+        return ApiResponse::fromResult($this->adStats->daily(null, $request->validated('days')));
+    }
+
+    /**
+     * GET /api/admin/ads/{ad}/stats — views and contact clicks per day for one ad (any owner).
+     *
+     * @param  StatsRangeRequest  $request  days (7|30|90, default 30)
+     * @param  Ad  $ad
+     * @return JsonResponse  data: list of {date, views, phone_clicks, email_clicks}; meta: days, from, to, totals, all_time
+     */
+    public function adStats(StatsRangeRequest $request, Ad $ad): JsonResponse
+    {
+        return ApiResponse::fromResult($this->adStats->daily($ad, $request->validated('days')));
     }
 
     /**
